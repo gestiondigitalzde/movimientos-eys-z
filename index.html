@@ -1255,8 +1255,9 @@
               <thead class="table-light text-center small fw-bold text-uppercase" id="gen-hoja-thead">
                 <tr>
                   <th style="width: 155px;" id="gen-th-col1">FECHA EVENTO</th>
+                  <th style="width: 170px; min-width: 170px;" id="gen-th-col-hotel">HOTEL</th>
                   <th style="width: 155px; min-width: 155px;" id="gen-th-col-ods">
-                    <label class="d-inline-flex align-items-center justify-content-center gap-2 m-0 cursor-pointer select-none" for="chk-ods-general-bodega" title="Llena la ODS abajo y marca este check para fijarla como ODS GENERAL y bloquear Fecha y ODS">
+                    <label class="d-inline-flex align-items-center justify-content-center gap-2 m-0 cursor-pointer select-none" for="chk-ods-general-bodega" title="Llena la ODS abajo y marca este check para fijarla como ODS GENERAL y bloquear Fecha, Hotel y ODS">
                       <input type="checkbox" id="chk-ods-general-bodega" class="form-check-input m-0 cursor-pointer" style="width: 16px; height: 16px;" onchange="alAlternarCheckOdsGeneralBodega(this.checked)">
                       <span id="lbl-th-ods-bodega">ODS</span>
                     </label>
@@ -1285,6 +1286,10 @@
                         Ahora
                       </button>
                     </div>
+                  </td>
+                  <td id="gen-td-input-hotel" class="position-relative" style="min-width: 170px;">
+                    <input type="text" id="gen-hoja-input-hotel" class="form-control form-control-sm input-theme text-center fw-bold" style="font-size: 0.86rem;" placeholder="Escribe o elige hotel..." autocomplete="off" oninput="filtrarSugerenciasHotelFilaGenerador(this.value)" onfocus="filtrarSugerenciasHotelFilaGenerador(this.value)">
+                    <div id="gen-hoja-suggest-hotel-fila" class="suggest-box d-none text-start" style="min-width: 280px;"></div>
                   </td>
                   <td id="gen-td-input-ods" class="position-relative" style="min-width: 135px;">
                     <input type="text" id="gen-hoja-input-ods" class="form-control form-control-sm input-theme text-center fw-bold text-primary" style="font-size: 0.92rem;" placeholder="ODS o S/N" autocomplete="off" oninput="alEscribirOdsEnFilaGenerador(this.value)" onfocus="alEscribirOdsEnFilaGenerador(this.value)">
@@ -1920,6 +1925,7 @@
                 <thead class="table-light text-center small fw-bold text-uppercase">
                   <tr>
                     <th style="width: 145px;" id="hoja-th-fecha">FECHA EVENTO</th>
+                    <th style="width: 165px; min-width: 165px;" id="hoja-th-hotel">HOTEL</th>
                     <th style="width: 135px; min-width: 135px;" id="hoja-th-ods">ODS</th>
                     <th style="width: 150px;">CODIGO OP</th>
                     <th style="min-width: 220px;">DESCRIPCIÓN (ARTÍCULO) *</th>
@@ -1938,6 +1944,10 @@
                   <tr id="fila-captura-hoja-traslado" style="background-color: rgba(0, 169, 224, 0.06);">
                     <td>
                       <input type="text" id="hoja-input-fecha-evento" class="form-control form-control-sm input-theme text-center fw-semibold" placeholder="Automático">
+                    </td>
+                    <td id="hoja-td-hotel" class="position-relative" style="min-width: 165px;">
+                      <input type="text" id="hoja-input-hotel" class="form-control form-control-sm input-theme text-center fw-bold" style="font-size: 0.86rem;" placeholder="Escribe o elige hotel..." autocomplete="off" oninput="filtrarSugerenciasHotelFilaHojaViaje(this.value)" onfocus="filtrarSugerenciasHotelFilaHojaViaje(this.value)">
+                      <div id="hoja-suggest-hotel-fila" class="suggest-box d-none text-start" style="min-width: 280px;"></div>
                     </td>
                     <td id="hoja-td-ods" class="position-relative" style="min-width: 135px;">
                       <input type="text" id="hoja-input-ods" class="form-control form-control-sm input-theme text-center fw-bold text-primary" style="font-size: 0.92rem;" placeholder="ODS o S/N" autocomplete="off" oninput="alEscribirOdsEnFilaHojaViaje(this.value)" onfocus="alEscribirOdsEnFilaHojaViaje(this.value)">
@@ -2741,11 +2751,23 @@
       if (id === "gen-hoja-destino" || id === "gen-hoja-lugar-input") {
         return enfocarElementoPorId("gen-hoja-vehiculo", false);
       }
-      if (id === "gen-hoja-vehiculo" || id === "gen-hoja-input-fecha-ev") {
+      if (id === "gen-hoja-vehiculo") {
         const irDirectoACodigo = (MODO_HOJA_OPERACION === "EVENTO") || (MODO_ODS_BODEGA_HOJA === "GENERAL");
         return enfocarElementoPorId(irDirectoACodigo ? "gen-hoja-input-codigo" : "gen-hoja-input-ods", true);
       }
+      if (id === "gen-hoja-input-fecha-ev") {
+        const irDirectoACodigo = (MODO_HOJA_OPERACION === "EVENTO") || (MODO_ODS_BODEGA_HOJA === "GENERAL");
+        if (irDirectoACodigo) return enfocarElementoPorId("gen-hoja-input-codigo", true);
+        return enfocarElementoPorId("gen-hoja-input-hotel", true);
+      }
+      if (id === "gen-hoja-input-hotel") {
+        return enfocarElementoPorId("gen-hoja-input-ods", true);
+      }
       if (id === "gen-hoja-input-ods") {
+        const hotelVal = (document.getElementById("gen-hoja-input-hotel")?.value || "").trim();
+        if (!hotelVal && MODO_HOJA_OPERACION !== "EVENTO" && MODO_ODS_BODEGA_HOJA !== "GENERAL") {
+          return enfocarElementoPorId("gen-hoja-input-hotel", true);
+        }
         return enfocarElementoPorId("gen-hoja-input-codigo", true);
       }
       if (id === "gen-hoja-input-codigo") {
@@ -2801,11 +2823,23 @@
 
       // --- B) MÓDULO 3: HOJA DE TRASLADO VIRTUAL (SUBIR AL CAMIÓN) ---
       if (id === "hoja-input-fecha-evento") {
+        const tdHotel = document.getElementById("hoja-td-hotel");
+        const hotelVisible = tdHotel && !tdHotel.classList.contains("d-none");
+        if (hotelVisible) return enfocarElementoPorId("hoja-input-hotel", true);
         const tdOds = document.getElementById("hoja-td-ods");
         const odsVisible = tdOds && !tdOds.classList.contains("d-none");
         return enfocarElementoPorId(odsVisible ? "hoja-input-ods" : "hoja-input-codigo", true);
       }
+      if (id === "hoja-input-hotel") {
+        return enfocarElementoPorId("hoja-input-ods", true);
+      }
       if (id === "hoja-input-ods") {
+        const hotelVal = (document.getElementById("hoja-input-hotel")?.value || "").trim();
+        const tdHotel = document.getElementById("hoja-td-hotel");
+        const hotelVisible = tdHotel && !tdHotel.classList.contains("d-none");
+        if (!hotelVal && hotelVisible) {
+          return enfocarElementoPorId("hoja-input-hotel", true);
+        }
         return enfocarElementoPorId("hoja-input-codigo", true);
       }
       if (id === "hoja-input-codigo") {
@@ -4971,6 +5005,7 @@
       const ids = [
         "hoja-input-id-reg-zona",
         "hoja-input-fecha-evento",
+        "hoja-input-hotel",
         "hoja-input-ods",
         "hoja-input-codigo",
         "hoja-input-descripcion",
@@ -4990,9 +5025,11 @@
       const boxCod = document.getElementById("hoja-suggest-codigo");
       const boxDes = document.getElementById("hoja-suggest-descripcion");
       const boxOds = document.getElementById("hoja-suggest-ods-fila");
+      const boxHotel = document.getElementById("hoja-suggest-hotel-fila");
       if (boxCod) boxCod.classList.add("d-none");
       if (boxDes) boxDes.classList.add("d-none");
       if (boxOds) boxOds.classList.add("d-none");
+      if (boxHotel) boxHotel.classList.add("d-none");
 
       const tdOds = document.getElementById("hoja-td-ods");
       const odsVisible = tdOds && !tdOds.classList.contains("d-none");
@@ -5001,13 +5038,53 @@
       enfocarElementoPorId(odsVisible ? "hoja-input-ods" : "hoja-input-codigo", true);
     }
 
+    function filtrarSugerenciasHotelFilaHojaViaje(valor) {
+      const box = document.getElementById("hoja-suggest-hotel-fila");
+      if (!box) return;
+      const q = String(valor || "").trim().toLowerCase();
+      const lista = (STATE.catalogos.locaciones || []).filter(l =>
+        !q || String(l.nombre || "").toLowerCase().includes(q)
+      ).slice(0, 14);
+
+      if (lista.length === 0) {
+        if (!q) {
+          box.classList.add("d-none");
+          return;
+        }
+        box.innerHTML = `<div class="p-2 text-center small text-muted">Se usará "${valor}" como hotel.</div>`;
+        box.classList.remove("d-none");
+        return;
+      }
+
+      box.innerHTML = lista.map(l => `
+        <div class="suggest-item d-flex justify-content-between align-items-center" onclick="seleccionarHotelFilaHojaViaje('${escaparArgOnclick(l.nombre)}')">
+          <span><i class="bi bi-geo-alt-fill text-danger me-2"></i><strong>${l.nombre}</strong></span>
+          <span class="badge bg-light text-dark border">Elegir</span>
+        </div>
+      `).join("");
+      box.classList.remove("d-none");
+    }
+
+    function seleccionarHotelFilaHojaViaje(nombreHotel) {
+      const inp = document.getElementById("hoja-input-hotel");
+      if (inp) inp.value = nombreHotel;
+      const box = document.getElementById("hoja-suggest-hotel-fila");
+      if (box) box.classList.add("d-none");
+    }
+
     function alEscribirOdsEnFilaHojaViaje(valorOds) {
       const q = String(valorOds || "").trim().toLowerCase();
       const box = document.getElementById("hoja-suggest-ods-fila");
 
       const exacto = (STATE.ods || []).find(o => String(o.id_ods).trim().toLowerCase() === q);
-      if (exacto && exacto.fecha_montaje) {
-        document.getElementById("hoja-input-fecha-evento").value = formatearFechaHoraHojaDMY(exacto.fecha_montaje);
+      if (exacto) {
+        if (exacto.fecha_montaje) {
+          document.getElementById("hoja-input-fecha-evento").value = formatearFechaHoraHojaDMY(exacto.fecha_montaje);
+        }
+        if (exacto.locacion_nombre) {
+          const inpHotel = document.getElementById("hoja-input-hotel");
+          if (inpHotel) inpHotel.value = exacto.locacion_nombre;
+        }
       }
 
       if (!box) return;
@@ -5041,8 +5118,14 @@
       if (box) box.classList.add("d-none");
 
       const odsInfo = (STATE.ods || []).find(o => String(o.id_ods) === String(idOds));
-      if (odsInfo && odsInfo.fecha_montaje) {
-        document.getElementById("hoja-input-fecha-evento").value = formatearFechaHoraHojaDMY(odsInfo.fecha_montaje);
+      if (odsInfo) {
+        if (odsInfo.fecha_montaje) {
+          document.getElementById("hoja-input-fecha-evento").value = formatearFechaHoraHojaDMY(odsInfo.fecha_montaje);
+        }
+        if (odsInfo.locacion_nombre) {
+          const inpHotel = document.getElementById("hoja-input-hotel");
+          if (inpHotel) inpHotel.value = odsInfo.locacion_nombre;
+        }
       }
     }
 
@@ -5120,9 +5203,12 @@
       if (!z) return;
       const odsInfo = (STATE.ods || []).find(o => String(o.id_ods) === String(z.id_ods)) || {};
       const fechaEv = formatearFechaHoraHojaDMY(z.fecha_montaje || odsInfo.fecha_montaje || "");
+      const hotelEv = z.locacion_nombre || odsInfo.locacion_nombre || "";
 
       document.getElementById("hoja-input-id-reg-zona").value = z.id_reg;
       document.getElementById("hoja-input-fecha-evento").value = fechaEv;
+      const inpHotel = document.getElementById("hoja-input-hotel");
+      if (inpHotel) inpHotel.value = hotelEv;
       document.getElementById("hoja-input-ods").value = z.id_ods || "S/N";
       document.getElementById("hoja-input-codigo").value = z.codigo_art || "";
       document.getElementById("hoja-input-descripcion").value = z.nombre_art || "";
@@ -5172,6 +5258,7 @@
         const desExtra = artCatMatch ? artCatMatch.nombre : (desRaw || codRaw);
         const odsExtra = document.getElementById("hoja-input-ods").value.trim() || "EXTRA";
         const odsObjEx = (STATE.ods || []).find(o => String(o.id_ods) === String(odsExtra)) || {};
+        const hotelExtraInput = (document.getElementById("hoja-input-hotel")?.value || "").trim();
         const fechaEvExtra = document.getElementById("hoja-input-fecha-evento").value.trim() ||
           (odsObjEx.fecha_montaje ? formatearFechaHoraHojaDMY(odsObjEx.fecha_montaje) : obtenerFechaActualFormatoHoja());
 
@@ -5190,7 +5277,7 @@
                 cantidad: cantInput,
                 id_ods: odsExtra,
                 fecha_montaje: fechaEvExtra,
-                locacion_nombre: odsObjEx.locacion_nombre || "",
+                locacion_nombre: hotelExtraInput || odsObjEx.locacion_nombre || "",
                 nombre_evento: odsObjEx.nombre_evento || "EXTRA",
                 observaciones: obs || "EXTRA"
               }]
@@ -5222,6 +5309,7 @@
       }
 
       const odsInfo = (STATE.ods || []).find(o => String(o.id_ods) === String(z.id_ods)) || {};
+      const hotelManualZ = (document.getElementById("hoja-input-hotel")?.value || "").trim();
 
       mostrarCargandoSwal("Anotando en Hoja de Traslado...", `${cantInput} pza(s) de ${z.nombre_art}`);
       try {
@@ -5237,7 +5325,7 @@
               cantidad: cantInput,
               id_ods: z.id_ods,
               fecha_montaje: z.fecha_montaje || odsInfo.fecha_montaje || "",
-              locacion_nombre: z.locacion_nombre || odsInfo.locacion_nombre || "",
+              locacion_nombre: hotelManualZ || z.locacion_nombre || odsInfo.locacion_nombre || "",
               nombre_evento: z.nombre_evento || odsInfo.nombre_evento || "",
               observaciones: obs
             }]
@@ -5297,9 +5385,13 @@
 
       // Alternar columnas de tabla virtual (Bodegas vs Operación/Evento)
       const thFecha = document.getElementById("hoja-th-fecha");
+      const thHotel = document.getElementById("hoja-th-hotel");
+      const tdHotel = document.getElementById("hoja-td-hotel");
       const thOds = document.getElementById("hoja-th-ods");
       const tdOds = document.getElementById("hoja-td-ods");
       if (thFecha) thFecha.textContent = esEvento ? "FECHA ENTREGA" : "FECHA EVENTO";
+      if (thHotel) thHotel.classList.toggle("d-none", esEvento);
+      if (tdHotel) tdHotel.classList.toggle("d-none", esEvento);
       if (thOds) thOds.classList.toggle("d-none", esEvento);
       if (tdOds) tdOds.classList.toggle("d-none", esEvento);
       document.querySelectorAll(".hoja-col-op").forEach(el => el.classList.toggle("d-none", !esEvento));
@@ -5344,7 +5436,7 @@
       const totalPzas = itemsCamion.reduce((acc, it) => acc + (Number(it.cant_enviada) || 0), 0);
       document.getElementById("badge-total-arriba-camion").textContent = totalPzas + " pzas en hoja";
 
-      const colSpanVacio = esEvento ? 11 : 7;
+      const colSpanVacio = esEvento ? 11 : 8;
       if (itemsCamion.length === 0) {
         contMan.innerHTML = `
           <tr>
@@ -5354,9 +5446,13 @@
           </tr>`;
       } else {
         const fechaEntregaHoy = obtenerFechaActualFormatoHoja();
-        contMan.innerHTML = itemsCamion.map(it => `
+        contMan.innerHTML = itemsCamion.map(it => {
+          const odsInfoRow = (STATE.ods || []).find(o => String(o.id_ods) === String(it.id_ods)) || {};
+          const hotelRow = it.locacion_nombre || odsInfoRow.locacion_nombre || '---';
+          return `
           <tr>
             <td class="text-center small fw-semibold">${esEvento ? fechaEntregaHoy : (it.fecha_montaje || '---')}</td>
+            ${esEvento ? '' : `<td class="text-center small fw-bold">${hotelRow}</td>`}
             ${esEvento ? '' : `<td class="text-center"><span class="badge bg-primary rounded-pill">ODS #${it.id_ods || 'S/N'}</span></td>`}
             <td class="text-center fw-bold">${it.codigo_art}</td>
             <td>
@@ -5380,7 +5476,8 @@
               ` : '<span class="badge bg-secondary">A bordo</span>'}
             </td>
           </tr>
-        `).join("");
+        `;
+        }).join("");
       }
     }
 
@@ -5460,12 +5557,13 @@
 
       const theadHtml = !esEvento ? `
               <tr>
-                <th style="width: 17%;">FECHA EVENTO</th>
-                <th style="width: 12%;">ODS</th>
-                <th style="width: 14%;">CODIGO OP</th>
-                <th style="width: 31%;">DESCRIPCIÓN</th>
-                <th style="width: 8%;">CANT.</th>
-                <th style="width: 18%;">OBSERVACIONES</th>
+                <th style="width: 15%;">FECHA EVENTO</th>
+                <th style="width: 16%;">HOTEL</th>
+                <th style="width: 10%;">ODS</th>
+                <th style="width: 12%;">CODIGO OP</th>
+                <th style="width: 26%;">DESCRIPCIÓN</th>
+                <th style="width: 7%;">CANT.</th>
+                <th style="width: 14%;">OBSERVACIONES</th>
               </tr>
       ` : `
               <tr>
@@ -5592,11 +5690,15 @@
             if (it) {
               const idxGlobal = (idxPag * MAX_FILAS_POR_HOJA) + i;
               const esRepeticionOdsGen = usarDittoOdsGeneral && idxGlobal > 0;
+              const odsInfoPrint = (STATE.ods || []).find(o => String(o.id_ods) === String(it.id_ods)) || {};
+              const hotelItem = it.locacion_nombre || odsInfoPrint.locacion_nombre || "";
               const fechaEvFmt = esRepeticionOdsGen ? "〃" : formatearFechaHoraHojaDMY(it.fecha_montaje || "");
+              const hotelFmt = esRepeticionOdsGen ? "〃" : hotelItem;
               const odsFmt = esRepeticionOdsGen ? "〃" : (it.id_ods || "");
               filasHtml += `
                 <tr>
                   <td class="center${esRepeticionOdsGen ? ' bold' : ''}">${fechaEvFmt}</td>
+                  <td class="center${esRepeticionOdsGen ? ' bold' : ''}">${hotelFmt}</td>
                   <td class="center bold">${odsFmt}</td>
                   <td class="center bold">${it.codigo_art || ""}</td>
                   <td>${it.nombre_art || ""}</td>
@@ -5606,6 +5708,7 @@
             } else {
               filasHtml += `
                 <tr>
+                  <td>&nbsp;</td>
                   <td>&nbsp;</td>
                   <td>&nbsp;</td>
                   <td>&nbsp;</td>
@@ -5861,10 +5964,12 @@
     let MODO_ODS_BODEGA_HOJA = "INDIVIDUAL"; // 'INDIVIDUAL' | 'GENERAL'
     let ODS_GENERAL_FIJA_BODEGA = "";
     let FECHA_GENERAL_FIJA_BODEGA = "";
+    let HOTEL_GENERAL_FIJO_BODEGA = "";
     let RENGLONES_GENERADOR_HOJA = [];
 
     function aplicarCandadoCamposOdsGeneralFila(bloquear) {
       const inpFecha = document.getElementById("gen-hoja-input-fecha-ev");
+      const inpHotel = document.getElementById("gen-hoja-input-hotel");
       const inpOds = document.getElementById("gen-hoja-input-ods");
       const btnCal = document.getElementById("btn-cal-fecha-ev-fila");
       const btnAhora = document.getElementById("btn-ahora-fecha-ev-fila");
@@ -5880,6 +5985,10 @@
         inpFecha.readOnly = !!bloquear;
         inpFecha.style.opacity = bloquear ? "0.85" : "1";
       }
+      if (inpHotel) {
+        inpHotel.readOnly = !!bloquear;
+        inpHotel.style.opacity = bloquear ? "0.85" : "1";
+      }
       if (inpOds) {
         inpOds.readOnly = !!bloquear;
         inpOds.style.opacity = bloquear ? "0.85" : "1";
@@ -5888,21 +5997,25 @@
       if (btnAhora) btnAhora.disabled = !!bloquear;
       if (bloquear) {
         document.getElementById("gen-hoja-suggest-ods-fila")?.classList.add("d-none");
+        document.getElementById("gen-hoja-suggest-hotel-fila")?.classList.add("d-none");
       }
     }
 
     function alAlternarCheckOdsGeneralBodega(activado) {
       const inpFecha = document.getElementById("gen-hoja-input-fecha-ev");
+      const inpHotel = document.getElementById("gen-hoja-input-hotel");
       const inpOds = document.getElementById("gen-hoja-input-ods");
 
       if (activado) {
         let odsBase = (inpOds?.value || "").trim();
         let fechaBase = (inpFecha?.value || "").trim();
+        let hotelBase = (inpHotel?.value || "").trim();
 
-        // Si ya había anotado al menos 1 artículo y el input quedó vacío, tomar la ODS y Fecha del 1er artículo
+        // Si ya había anotado al menos 1 artículo y el input quedó vacío, tomar la ODS, Hotel y Fecha del 1er artículo
         if (!odsBase && RENGLONES_GENERADOR_HOJA.length > 0) {
           odsBase = RENGLONES_GENERADOR_HOJA[0].id_ods || "";
           fechaBase = RENGLONES_GENERADOR_HOJA[0].fecha_montaje || "";
+          hotelBase = RENGLONES_GENERADOR_HOJA[0].locacion_nombre || "";
         }
 
         if (!odsBase) {
@@ -5920,29 +6033,35 @@
           return;
         }
 
+        const odsInfo = (STATE.ods || []).find(o => String(o.id_ods).trim().toLowerCase() === odsBase.toLowerCase());
         if (!fechaBase) {
-          const odsInfo = (STATE.ods || []).find(o => String(o.id_ods).trim().toLowerCase() === odsBase.toLowerCase());
           fechaBase = (odsInfo && odsInfo.fecha_montaje)
             ? formatearFechaHoraHojaDMY(odsInfo.fecha_montaje)
             : obtenerFechaActualFormatoHoja();
         } else {
           fechaBase = formatearFechaHoraHojaDMY(fechaBase);
         }
+        if (!hotelBase && odsInfo && odsInfo.locacion_nombre) {
+          hotelBase = odsInfo.locacion_nombre;
+        }
 
         MODO_ODS_BODEGA_HOJA = "GENERAL";
         ODS_GENERAL_FIJA_BODEGA = odsBase;
         FECHA_GENERAL_FIJA_BODEGA = fechaBase;
+        HOTEL_GENERAL_FIJO_BODEGA = hotelBase;
 
         if (inpOds) inpOds.value = odsBase;
         if (inpFecha) inpFecha.value = fechaBase;
+        if (inpHotel) inpHotel.value = hotelBase;
 
         aplicarCandadoCamposOdsGeneralFila(true);
 
-        // Si ya había artículos en la hoja, unificarlos con la ODS General y Fecha General
+        // Si ya había artículos en la hoja, unificarlos con la ODS General, Hotel General y Fecha General
         if (RENGLONES_GENERADOR_HOJA.length > 0) {
           RENGLONES_GENERADOR_HOJA.forEach(r => {
             r.id_ods = odsBase;
             r.fecha_montaje = fechaBase;
+            r.locacion_nombre = hotelBase;
           });
         }
         renderizarRenglonesGeneradorHoja();
@@ -5951,6 +6070,7 @@
         MODO_ODS_BODEGA_HOJA = "INDIVIDUAL";
         ODS_GENERAL_FIJA_BODEGA = "";
         FECHA_GENERAL_FIJA_BODEGA = "";
+        HOTEL_GENERAL_FIJO_BODEGA = "";
         aplicarCandadoCamposOdsGeneralFila(false);
         renderizarRenglonesGeneradorHoja();
       }
@@ -6146,9 +6266,13 @@
 
       // Alternar columnas de la tabla virtual
       const thCol1 = document.getElementById("gen-th-col1");
+      const thColHotel = document.getElementById("gen-th-col-hotel");
+      const tdInputHotel = document.getElementById("gen-td-input-hotel");
       const thColOds = document.getElementById("gen-th-col-ods");
       const tdInputOds = document.getElementById("gen-td-input-ods");
       if (thCol1) thCol1.textContent = esEvento ? "FECHA ENTREGA" : "FECHA EVENTO";
+      if (thColHotel) thColHotel.classList.toggle("d-none", esEvento);
+      if (tdInputHotel) tdInputHotel.classList.toggle("d-none", esEvento);
       if (thColOds) thColOds.classList.toggle("d-none", esEvento);
       if (tdInputOds) tdInputOds.classList.toggle("d-none", esEvento);
       document.querySelectorAll(".gen-col-op").forEach(el => el.classList.toggle("d-none", !esEvento));
@@ -6253,16 +6377,58 @@
       }
     }
 
+    function filtrarSugerenciasHotelFilaGenerador(valor) {
+      const inpHotel = document.getElementById("gen-hoja-input-hotel");
+      if (inpHotel && inpHotel.readOnly) return;
+      const box = document.getElementById("gen-hoja-suggest-hotel-fila");
+      if (!box) return;
+      const q = String(valor || "").trim().toLowerCase();
+      const lista = (STATE.catalogos.locaciones || []).filter(l =>
+        !q || String(l.nombre || "").toLowerCase().includes(q)
+      ).slice(0, 14);
+
+      if (lista.length === 0) {
+        if (!q) {
+          box.classList.add("d-none");
+          return;
+        }
+        box.innerHTML = `<div class="p-2 text-center small text-muted">Se usará "${valor}" como hotel.</div>`;
+        box.classList.remove("d-none");
+        return;
+      }
+
+      box.innerHTML = lista.map(l => `
+        <div class="suggest-item d-flex justify-content-between align-items-center" onclick="seleccionarHotelFilaGenerador('${escaparArgOnclick(l.nombre)}')">
+          <span><i class="bi bi-geo-alt-fill text-danger me-2"></i><strong>${l.nombre}</strong></span>
+          <span class="badge bg-light text-dark border">Elegir</span>
+        </div>
+      `).join("");
+      box.classList.remove("d-none");
+    }
+
+    function seleccionarHotelFilaGenerador(nombreHotel) {
+      const inp = document.getElementById("gen-hoja-input-hotel");
+      if (inp && !inp.readOnly) inp.value = nombreHotel;
+      const box = document.getElementById("gen-hoja-suggest-hotel-fila");
+      if (box) box.classList.add("d-none");
+    }
+
     function alEscribirOdsEnFilaGenerador(valorOds) {
       const inpOds = document.getElementById("gen-hoja-input-ods");
       if (inpOds && inpOds.readOnly) return;
       const q = String(valorOds || "").trim().toLowerCase();
       const box = document.getElementById("gen-hoja-suggest-ods-fila");
 
-      // Si la ODS existe en la base de datos, autollenar la Fecha y Hora del Evento en formato 24-Nov-2026 20:00
+      // Si la ODS existe en la base de datos, autollenar la Fecha y Hora del Evento y el Hotel
       const exacto = (STATE.ods || []).find(o => String(o.id_ods).trim().toLowerCase() === q);
-      if (exacto && exacto.fecha_montaje) {
-        document.getElementById("gen-hoja-input-fecha-ev").value = formatearFechaHoraHojaDMY(exacto.fecha_montaje);
+      if (exacto) {
+        if (exacto.fecha_montaje) {
+          document.getElementById("gen-hoja-input-fecha-ev").value = formatearFechaHoraHojaDMY(exacto.fecha_montaje);
+        }
+        if (exacto.locacion_nombre) {
+          const inpHotel = document.getElementById("gen-hoja-input-hotel");
+          if (inpHotel && !inpHotel.readOnly) inpHotel.value = exacto.locacion_nombre;
+        }
       }
 
       if (!box) return;
@@ -6296,8 +6462,14 @@
       if (box) box.classList.add("d-none");
 
       const odsInfo = (STATE.ods || []).find(o => String(o.id_ods) === String(idOds));
-      if (odsInfo && odsInfo.fecha_montaje) {
-        document.getElementById("gen-hoja-input-fecha-ev").value = formatearFechaHoraHojaDMY(odsInfo.fecha_montaje);
+      if (odsInfo) {
+        if (odsInfo.fecha_montaje) {
+          document.getElementById("gen-hoja-input-fecha-ev").value = formatearFechaHoraHojaDMY(odsInfo.fecha_montaje);
+        }
+        if (odsInfo.locacion_nombre) {
+          const inpHotel = document.getElementById("gen-hoja-input-hotel");
+          if (inpHotel && !inpHotel.readOnly) inpHotel.value = odsInfo.locacion_nombre;
+        }
       }
     }
 
@@ -6413,6 +6585,8 @@
         document.getElementById("gen-hoja-input-fecha-ev").value = MODO_HOJA_OPERACION === "EVENTO"
           ? obtenerFechaActualFormatoHoja()
           : fechaMont;
+        const inpHotelFila = document.getElementById("gen-hoja-input-hotel");
+        if (inpHotelFila) inpHotelFila.value = locNom;
         document.getElementById("gen-hoja-input-ods").value = z.id_ods || "";
       }
       document.getElementById("gen-hoja-input-codigo").value = z.codigo_art || "";
@@ -6496,6 +6670,12 @@
       const odsInput = document.getElementById("gen-hoja-input-ods").value.trim();
       const odsCab = (document.getElementById("gen-hoja-ods-evento")?.value || "").trim();
       const ods = (mantenerOdsGen ? (ODS_GENERAL_FIJA_BODEGA || odsInput) : odsInput) || (matchZona && matchZona.id_ods ? String(matchZona.id_ods) : "") || odsCab || "S/N";
+      const odsObjMatch = (STATE.ods || []).find(o => String(o.id_ods).trim().toLowerCase() === String(ods).toLowerCase()) || {};
+
+      const hotelInputRaw = (document.getElementById("gen-hoja-input-hotel")?.value || "").trim();
+      const hotelFila = (mantenerOdsGen ? (HOTEL_GENERAL_FIJO_BODEGA || hotelInputRaw) : hotelInputRaw) ||
+        (matchZona && matchZona.locacion_nombre ? String(matchZona.locacion_nombre) : "") ||
+        (odsObjMatch.locacion_nombre ? String(odsObjMatch.locacion_nombre) : "");
 
       const fechaCol1Raw = (mantenerOdsGen ? (FECHA_GENERAL_FIJA_BODEGA || document.getElementById("gen-hoja-input-fecha-ev").value.trim()) : document.getElementById("gen-hoja-input-fecha-ev").value.trim());
       const fechaZonaRaw = (matchZona && matchZona.fecha_montaje) ? matchZona.fecha_montaje : "";
@@ -6519,6 +6699,7 @@
       RENGLONES_GENERADOR_HOJA.push({
         fecha_montaje: fechaCol1,
         fecha_entrega: fechaCol1,
+        locacion_nombre: hotelFila,
         id_ods: ods,
         codigo_art: cod,
         nombre_art: des,
@@ -6535,6 +6716,10 @@
       document.getElementById("gen-hoja-input-fecha-ev").value = MODO_HOJA_OPERACION === "EVENTO"
         ? obtenerFechaActualFormatoHoja()
         : (mantenerOdsGen ? (FECHA_GENERAL_FIJA_BODEGA || fechaCol1) : "");
+      const inpHotelEl = document.getElementById("gen-hoja-input-hotel");
+      if (inpHotelEl) {
+        inpHotelEl.value = mantenerOdsGen ? (HOTEL_GENERAL_FIJO_BODEGA || hotelFila) : "";
+      }
       document.getElementById("gen-hoja-input-ods").value = mantenerOdsGen
         ? (ODS_GENERAL_FIJA_BODEGA || ods)
         : "";
@@ -6548,6 +6733,7 @@
       document.getElementById("gen-hoja-suggest-codigo")?.classList.add("d-none");
       document.getElementById("gen-hoja-suggest-descripcion")?.classList.add("d-none");
       document.getElementById("gen-hoja-suggest-ods-fila")?.classList.add("d-none");
+      document.getElementById("gen-hoja-suggest-hotel-fila")?.classList.add("d-none");
       renderizarRenglonesGeneradorHoja();
 
       const scroller = document.getElementById("scroll-hoja-generador");
@@ -6562,7 +6748,7 @@
       if (!tbody) return;
       const esEvento = MODO_HOJA_OPERACION === "EVENTO";
       const usarDittoOdsGen = !esEvento && MODO_ODS_BODEGA_HOJA === "GENERAL";
-      const colSpanVacio = esEvento ? 11 : 7;
+      const colSpanVacio = esEvento ? 11 : 8;
 
       if (RENGLONES_GENERADOR_HOJA.length === 0) {
         tbody.innerHTML = `<tr><td colspan="${colSpanVacio}" class="text-center text-muted small py-4">Aún no hay renglones anotados en esta hoja.</td></tr>`;
@@ -6571,10 +6757,12 @@
       tbody.innerHTML = RENGLONES_GENERADOR_HOJA.map((it, idx) => {
         const esDitto = usarDittoOdsGen && idx > 0;
         const txtFecha = esDitto ? '<strong>〃</strong>' : ((esEvento ? it.fecha_entrega : it.fecha_montaje) || '---');
+        const txtHotel = esDitto ? '<strong>〃</strong>' : (it.locacion_nombre || '---');
         const txtOds = esDitto ? '〃' : `ODS #${it.id_ods || 'S/N'}`;
         return `
         <tr>
           <td class="text-center small">${txtFecha}</td>
+          ${esEvento ? '' : `<td class="text-center small fw-bold">${txtHotel}</td>`}
           ${esEvento ? '' : `<td class="text-center fw-bold">${txtOds}</td>`}
           <td class="text-center fw-bold">${it.codigo_art}</td>
           <td><strong>${it.nombre_art}</strong></td>
@@ -6602,6 +6790,7 @@
       MODO_ODS_BODEGA_HOJA = "INDIVIDUAL";
       ODS_GENERAL_FIJA_BODEGA = "";
       FECHA_GENERAL_FIJA_BODEGA = "";
+      HOTEL_GENERAL_FIJO_BODEGA = "";
       aplicarCandadoCamposOdsGeneralFila(false);
       // Reiniciar TODA la hoja a sus valores por defecto iniciales
       document.getElementById("gen-hoja-fecha").value = obtenerFechaActualFormatoHoja();
@@ -6615,6 +6804,7 @@
         "gen-hoja-lugar-input",
         "gen-hoja-vehiculo",
         "gen-hoja-input-id-reg",
+        "gen-hoja-input-hotel",
         "gen-hoja-input-ods",
         "gen-hoja-input-codigo",
         "gen-hoja-input-descripcion",
