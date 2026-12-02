@@ -7971,61 +7971,82 @@
 
       // 1. Logo Zúñiga Deco Cancún (si el checkbox "Incluir logo Zúñiga" está activo)
       if (incluirLogo) {
-        ctx.drawImage(imgLogo, 12, 20, 122, 122);
+        ctx.drawImage(imgLogo, 10, 20, 120, 120);
       }
 
       ctx.fillStyle = "#000000";
 
-      const xDer = incluirLogo ? 140 : 18;
-      const maxAnchoDer = 372 - xDer; // 232px con logo, 354px sin logo
+      const xDer = incluirLogo ? 136 : 16;
+      const maxAnchoDer = 374 - xDer; // 238px con logo, 358px sin logo
 
-      // 2. Título "ODS" y número de ODS (COMPLETO SÍ O SÍ, letra extra grande y autoajustable)
+      // 2. Título "ODS" y número de ODS (COMPLETO SÍ O SÍ, letra grande y autoajustable)
       const strOds = String(d.ods || "");
-      ajustarFuenteTextoCompleto(ctx, strOds, 28, 16, maxAnchoDer);
+      ajustarFuenteTextoCompleto(ctx, strOds, 26, 16, maxAnchoDer);
       const anchoNumOds = ctx.measureText(strOds).width;
       const anchoBloqueOds = Math.min(maxAnchoDer, Math.max(anchoNumOds, 78));
       const centroOdsX = xDer + (anchoBloqueOds / 2);
 
       ctx.textAlign = "center";
-      ctx.font = "900 20px Arial, Helvetica, sans-serif";
-      ctx.fillText("ODS", centroOdsX, 24);
+      ctx.font = "900 18px Arial, Helvetica, sans-serif";
+      ctx.fillText("ODS", centroOdsX, 20);
 
-      ajustarFuenteTextoCompleto(ctx, strOds, 28, 16, maxAnchoDer);
-      ctx.fillText(strOds, centroOdsX, 53);
+      ajustarFuenteTextoCompleto(ctx, strOds, 26, 16, maxAnchoDer);
+      ctx.fillText(strOds, centroOdsX, 46);
 
-      // 3. C.OP (Código del Artículo - COMPLETO SÍ O SÍ, letra más grande)
+      // 3. C.OP (Código del Artículo - COMPLETO SÍ O SÍ)
       ctx.textAlign = "left";
       const txtCop = "C.OP: " + String(d.cop || "");
-      ajustarFuenteTextoCompleto(ctx, txtCop, 25, 15, maxAnchoDer);
-      ctx.fillText(txtCop, xDer, 83);
+      ajustarFuenteTextoCompleto(ctx, txtCop, 23, 15, maxAnchoDer);
+      ctx.fillText(txtCop, xDer, 72);
 
-      // 4. Locación (Hotel) en 1 SOLO RENGLÓN con letra grande y muy clara (22px)
-      ctx.drawImage(ico2, xDer, 96, 24, 24);
-      ctx.font = "900 22px Arial, Helvetica, sans-serif";
-      const maxAnchoLoc = 372 - (xDer + 28);
-      const locUnRenglon = truncarTextoUnRenglon(ctx, String(d.locacion || ""), maxAnchoLoc);
-      ctx.fillText(locUnRenglon, xDer + 28, 117);
+      // 4. Locación (Hotel) en HASTA 2 RENGLONES con ajuste inteligente de fuente para mostrar más texto
+      const maxAnchoLoc = 374 - (xDer + 26);
+      const textoHotel = String(d.locacion || "").trim();
+      ctx.font = "900 19px Arial, Helvetica, sans-serif";
 
-      // 5. Fecha y Hora en 1 SOLO RENGLÓN: "01-Nov-2026 20:00" (COMPLETA SÍ O SÍ, letra grande)
+      if (ctx.measureText(textoHotel).width <= maxAnchoLoc) {
+        // Cabe perfecto en 1 solo renglón grande
+        ctx.drawImage(ico2, xDer, 88, 22, 22);
+        ctx.fillText(textoHotel, xDer + 26, 106);
+      } else {
+        // Usar 2 renglones: probar primero en 18px y, si aún se corta, bajar a 16px para mostrar más del nombre
+        let szHotel = 18;
+        ctx.font = `900 ${szHotel}px Arial, Helvetica, sans-serif`;
+        let [hLin1, hLin2] = dividirTextoDosRenglones(ctx, textoHotel, maxAnchoLoc);
+        if (hLin2.endsWith("...")) {
+          szHotel = 16;
+          ctx.font = `900 ${szHotel}px Arial, Helvetica, sans-serif`;
+          [hLin1, hLin2] = dividirTextoDosRenglones(ctx, textoHotel, maxAnchoLoc);
+        }
+        ctx.drawImage(ico2, xDer, 89, 22, 22);
+        if (hLin2) {
+          ctx.fillText(hLin1, xDer + 26, szHotel === 18 ? 97 : 96);
+          ctx.fillText(hLin2, xDer + 26, szHotel === 18 ? 117 : 115);
+        } else {
+          ctx.fillText(hLin1, xDer + 26, 106);
+        }
+      }
+
+      // 5. Fecha y Hora en 1 SOLO RENGLÓN: "01-Nov-2026 20:00" (COMPLETA SÍ O SÍ)
       const fechaFormateada = formatearFechaEtiquetaDMY(d.fechaEvento);
-      ctx.drawImage(ico3, xDer, 132, 24, 24);
-      ajustarFuenteTextoCompleto(ctx, fechaFormateada, 20, 15, maxAnchoLoc);
-      ctx.fillText(fechaFormateada, xDer + 28, 153);
+      ctx.drawImage(ico3, xDer, 128, 22, 22);
+      ajustarFuenteTextoCompleto(ctx, fechaFormateada, 19, 14, maxAnchoLoc);
+      ctx.fillText(fechaFormateada, xDer + 26, 146);
 
       // 6. Línea divisoria horizontal
-      ctx.fillRect(14, 166, 356, 3);
+      ctx.fillRect(12, 160, 360, 3);
 
-      // 7. Nombre del artículo (ÚNICO CAMPO EN 2 RENGLONES, letra grande y clara)
-      ctx.drawImage(ico1, 14, 186, 34, 34);
+      // 7. Nombre del artículo (hasta 2 renglones, letra grande y clara)
+      ctx.drawImage(ico1, 12, 183, 34, 34);
       ctx.font = "900 20px Arial, Helvetica, sans-serif";
-      const [renglon1, renglon2] = dividirTextoDosRenglones(ctx, String(d.nombreArticulo || ""), 316);
+      const [renglon1, renglon2] = dividirTextoDosRenglones(ctx, String(d.nombreArticulo || ""), 322);
 
       if (renglon2) {
-        ctx.fillText(renglon1, 54, 196);
-        ctx.fillText(renglon2, 54, 221);
+        ctx.fillText(renglon1, 52, 193);
+        ctx.fillText(renglon2, 52, 219);
       } else {
-        ajustarFuenteTextoCompleto(ctx, renglon1, 22, 19, 316);
-        ctx.fillText(renglon1, 54, 209);
+        ajustarFuenteTextoCompleto(ctx, renglon1, 22, 19, 322);
+        ctx.fillText(renglon1, 52, 207);
       }
 
       const msg = document.getElementById("etq-msg");
