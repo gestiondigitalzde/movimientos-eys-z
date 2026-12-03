@@ -147,7 +147,18 @@ function inicializarBaseDeDatosOperativa() {
   _garantizarHojasOperacion(ssOp);
   const ssInv = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_INVENTARIO);
   const ssCat = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_CATALOGOS);
-  return "Conexión exitosa con: " + ssOp.getName() + ", " + ssInv.getName() + " y " + ssCat.getName();
+  const carpetaFotos = DriveApp.getFolderById(EYS_CONFIG.IDS.FOLDER_FOTOS_INVENTARIO);
+  return "Conexión exitosa con: " + ssOp.getName() + ", " + ssInv.getName() + ", " + ssCat.getName() + " y carpeta Drive: " + carpetaFotos.getName();
+}
+
+/**
+ * Ejecutar 1 sola vez en el editor de Apps Script para autorizar permisos de Google Drive
+ * requeridos por la subida de fotos del Kardex.
+ */
+function autorizarPermisosDriveKardex() {
+  const carpeta = DriveApp.getFolderById(EYS_CONFIG.IDS.FOLDER_FOTOS_INVENTARIO);
+  const ssInv = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_INVENTARIO);
+  return "Permisos autorizados correctamente. Carpeta: " + carpeta.getName() + " | Inventario: " + ssInv.getName();
 }
 
 /**
@@ -2739,7 +2750,7 @@ function apiObtenerKardexArticulo(codigoRaw) {
 
 function apiSubirFotoKardex(codigoRaw, pinRaw, base64Data, fileNameOriginal) {
   const lock = LockService.getScriptLock();
-  lock.tryLock(15000);
+  const locked = lock.tryLock(15000);
   try {
     const checkPin = _verificarPinKardexServidor(pinRaw);
     if (!checkPin.valido) {
@@ -2800,8 +2811,16 @@ function apiSubirFotoKardex(codigoRaw, pinRaw, base64Data, fileNameOriginal) {
       foto_url: "https:" + "/" + "/lh3.googleusercontent.com/d/" + fileId + "=w1000"
     };
   } catch (err) {
-    return { exito: false, error: err.message };
+    const msg = String(err && err.message ? err.message : err);
+    if (msg.indexOf("DriveApp") !== -1 || msg.toLowerCase().indexOf("permission") !== -1 || msg.toLowerCase().indexOf("permiso") !== -1) {
+      return {
+        exito: false,
+        codigo_err: "DRIVE_AUTH_REQUIRED",
+        error: "Falta autorizar el permiso de Google Drive en Apps Script. Abre el editor de Apps Script y ejecuta 1 vez la función autorizarPermisosDriveKardex. (" + msg + ")"
+      };
+    }
+    return { exito: false, error: msg };
   } finally {
-    lock.releaseLock();
+    if (locked) lock.releaseLock();
   }
 }

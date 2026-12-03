@@ -399,7 +399,7 @@
                 <i class="bi bi-camera-fill me-1"></i><span id="lbl-btn-foto">Agregar Foto</span>
               </button>
             </div>
-            <input type="file" id="input-foto-kardex" accept="image/png,image/webp,image/jpeg,image/gif" class="d-none" onchange="procesarSubidaFotoKardex(this)">
+            <input type="file" id="input-foto-kardex" accept="image/*" class="d-none" onchange="procesarSubidaFotoKardex(this)">
           </div>
 
           <!-- COLUMNA DERECHA: FICHA + 4 TARJETAS DE DISTRIBUCIÓN CLICABLES -->
@@ -602,26 +602,45 @@
     </div>
   </div>
 
-  <!-- MODAL DE SEGURIDAD: PIN PARA AGREGAR / CAMBIAR FOTO (VALIDACIÓN EN SERVIDOR GAS) -->
+  <!-- MODAL DE SEGURIDAD: PIN + SELECCIÓN DIRECTA DE FOTO (2 PASOS SIN BLOQUEO DEL NAVEGADOR) -->
   <div class="modal fade" id="modalPinFoto" tabindex="-1">
     <div class="modal-dialog modal-sm modal-dialog-centered">
       <div class="modal-content kardex-card border-0">
         <div class="modal-header border-bottom" style="border-color: var(--border-color) !important;">
           <h6 class="modal-title fw-bold mb-0">
-            <i class="bi bi-shield-lock-fill text-primary me-2"></i>PIN de Seguridad
+            <i class="bi bi-shield-lock-fill text-primary me-2"></i><span id="titulo-modal-pin-foto">PIN de Seguridad</span>
           </h6>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body p-3">
-          <p class="small text-muted mb-2">
-            Ingresa el PIN de seguridad autorizado para subir o cambiar la fotografía de este artículo:
-          </p>
-          <input type="password" id="input-pin-seguridad" class="form-control input-kardex pin-input-big mb-2" maxlength="8" inputmode="numeric" placeholder="••••••" onkeydown="if(event.key==='Enter') validarPinFotoServidor()">
-          <div id="msg-error-pin" class="alert alert-danger py-2 px-3 small fw-bold d-none mb-2"></div>
-          <div class="d-grid mt-2">
-            <button type="button" class="btn btn-primary rounded-pill fw-bold" id="btn-validar-pin-foto" onclick="validarPinFotoServidor()">
-              <i class="bi bi-unlock-fill me-1"></i>Validar y Elegir Foto
-            </button>
+          <!-- PASO 1: VALIDAR PIN -->
+          <div id="paso-pin-foto">
+            <p class="small text-muted mb-2">
+              Ingresa el PIN de seguridad autorizado para subir o cambiar la fotografía de este artículo:
+            </p>
+            <input type="password" id="input-pin-seguridad" class="form-control input-kardex pin-input-big mb-2" maxlength="8" inputmode="numeric" placeholder="••••••" onkeydown="if(event.key==='Enter') validarPinFotoServidor()">
+            <div id="msg-error-pin" class="alert alert-danger py-2 px-3 small fw-bold d-none mb-2"></div>
+            <div class="d-grid mt-2">
+              <button type="button" class="btn btn-primary rounded-pill fw-bold" id="btn-validar-pin-foto" onclick="validarPinFotoServidor()">
+                <i class="bi bi-unlock-fill me-1"></i>Validar PIN
+              </button>
+            </div>
+          </div>
+
+          <!-- PASO 2: ELEGIR Y SUBIR FOTO (CLIC DIRECTO DEL USUARIO) -->
+          <div id="paso-elegir-foto" class="d-none text-center">
+            <div class="alert alert-success py-2 px-3 small fw-bold mb-3">
+              <i class="bi bi-check-circle-fill me-1"></i>PIN verificado correctamente
+            </div>
+            <p class="small text-muted mb-3">
+              Ahora selecciona la imagen desde tu computadora o celular para guardarla en este artículo.
+            </p>
+            <div class="d-grid mb-2">
+              <label for="input-foto-kardex" class="btn btn-success rounded-pill fw-bold py-2 mb-0" id="lbl-elegir-foto-modal" style="cursor: pointer;">
+                <i class="bi bi-upload me-1"></i>Seleccionar Imagen
+              </label>
+            </div>
+            <div id="estado-subida-foto-modal" class="d-none mt-2"></div>
           </div>
         </div>
       </div>
@@ -967,8 +986,26 @@
     function solicitarPinParaFoto() {
       const inp = document.getElementById("input-pin-seguridad");
       const err = document.getElementById("msg-error-pin");
+      const paso1 = document.getElementById("paso-pin-foto");
+      const paso2 = document.getElementById("paso-elegir-foto");
+      const estSub = document.getElementById("estado-subida-foto-modal");
+      const tit = document.getElementById("titulo-modal-pin-foto");
+      const fileInp = document.getElementById("input-foto-kardex");
+
+      PIN_VALIDADO_SESION = "";
       if (inp) inp.value = "";
       if (err) err.classList.add("d-none");
+      if (paso1) paso1.classList.remove("d-none");
+      if (paso2) paso2.classList.add("d-none");
+      if (estSub) { estSub.classList.add("d-none"); estSub.innerHTML = ""; }
+      if (tit) tit.textContent = "PIN de Seguridad";
+      if (fileInp) fileInp.value = "";
+
+      const lblElegir = document.getElementById("lbl-elegir-foto-modal");
+      if (lblElegir) {
+        lblElegir.classList.remove("disabled", "pe-none", "opacity-50");
+        lblElegir.innerHTML = '<i class="bi bi-upload me-1"></i>Seleccionar Imagen';
+      }
 
       const modalEl = document.getElementById("modalPinFoto");
       const inst = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
@@ -989,7 +1026,7 @@
       }
 
       if (MODO_PREVIEW_SIN_BACKEND) {
-        err.textContent = "Primero autoriza subir backend/Code.js mediante clasp push para habilitar la validación y carga real en Google Drive.";
+        err.textContent = "Conecta el backend desplegado para habilitar la carga de fotos.";
         err.classList.remove("d-none");
         return;
       }
@@ -1005,7 +1042,7 @@
         });
 
         btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-unlock-fill me-1"></i>Validar y Elegir Foto';
+        btn.innerHTML = '<i class="bi bi-unlock-fill me-1"></i>Validar PIN';
 
         if (!res || !res.exito) {
           err.textContent = (res && res.error) || "PIN incorrecto. Acceso denegado.";
@@ -1015,71 +1052,133 @@
         }
 
         PIN_VALIDADO_SESION = pinVal;
-        const modalEl = document.getElementById("modalPinFoto");
-        const inst = bootstrap.Modal.getInstance(modalEl);
-        if (inst) inst.hide();
-
         const fileInp = document.getElementById("input-foto-kardex");
-        if (fileInp) {
-          fileInp.value = "";
-          fileInp.click();
-        }
+        if (fileInp) fileInp.value = "";
+
+        document.getElementById("paso-pin-foto").classList.add("d-none");
+        document.getElementById("paso-elegir-foto").classList.remove("d-none");
+        document.getElementById("titulo-modal-pin-foto").textContent = "Subir Fotografía";
       } catch (e) {
         btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-unlock-fill me-1"></i>Validar y Elegir Foto';
+        btn.innerHTML = '<i class="bi bi-unlock-fill me-1"></i>Validar PIN';
         err.textContent = "Error de conexión al verificar el PIN.";
         err.classList.remove("d-none");
       }
     }
 
-    function procesarSubidaFotoKardex(inputEl) {
+    function prepararImagenParaSubida(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("No se pudo leer el archivo seleccionado."));
+        reader.onload = function(ev) {
+          const dataUrl = ev.target.result;
+          const esTipoDirecto = /^image\/(png|jpeg|webp|gif)$/i.test(file.type || "");
+          if (esTipoDirecto && file.size <= 2.4 * 1024 * 1024) {
+            resolve({ dataUrl: dataUrl, fileName: file.name });
+            return;
+          }
+          // Comprimir/redimensionar automáticamente fotos pesadas de celular o cámara
+          const img = new Image();
+          img.onerror = () => resolve({ dataUrl: dataUrl, fileName: file.name });
+          img.onload = function() {
+            const maxDim = 1600;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+              else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            const jpegDataUrl = canvas.toDataURL("image/jpeg", 0.85);
+            resolve({ dataUrl: jpegDataUrl, fileName: (file.name || "foto").replace(/\.[^.]+$/, "") + ".jpg" });
+          };
+          img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function procesarSubidaFotoKardex(inputEl) {
       if (!inputEl || !inputEl.files || !inputEl.files[0] || !CODIGO_ACTUAL || !PIN_VALIDADO_SESION) return;
       const file = inputEl.files[0];
 
-      if (file.size > 3 * 1024 * 1024) {
-        alert("La imagen supera el tamaño máximo de 3 MB.");
-        return;
+      const btnFoto = document.getElementById("btn-accion-foto");
+      const lblElegir = document.getElementById("lbl-elegir-foto-modal");
+      const estSub = document.getElementById("estado-subida-foto-modal");
+
+      if (lblElegir) {
+        lblElegir.classList.add("disabled", "pe-none", "opacity-50");
+        lblElegir.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Subiendo foto...';
+      }
+      if (estSub) {
+        estSub.className = "small text-muted mt-2";
+        estSub.textContent = "Optimizando y guardando fotografía en Google Drive...";
+      }
+      if (btnFoto) {
+        btnFoto.disabled = true;
+        btnFoto.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Subiendo foto...';
       }
 
-      const btnFoto = document.getElementById("btn-accion-foto");
-      btnFoto.disabled = true;
-      btnFoto.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Subiendo foto...';
+      try {
+        const imgPrep = await prepararImagenParaSubida(file);
+        const res = await llamarApiKardexPost({
+          action: "subirFotoKardex",
+          codigo: CODIGO_ACTUAL,
+          pin: PIN_VALIDADO_SESION,
+          base64Data: imgPrep.dataUrl,
+          fileName: imgPrep.fileName
+        });
 
-      const reader = new FileReader();
-      reader.onload = async function(ev) {
-        try {
-          const res = await llamarApiKardexPost({
-            action: "subirFotoKardex",
-            codigo: CODIGO_ACTUAL,
-            pin: PIN_VALIDADO_SESION,
-            base64Data: ev.target.result,
-            fileName: file.name
-          });
-
-          PIN_VALIDADO_SESION = "";
+        if (btnFoto) {
           btnFoto.disabled = false;
           btnFoto.innerHTML = '<i class="bi bi-camera-fill me-1"></i><span id="lbl-btn-foto">Cambiar Foto</span>';
-
-          if (!res || !res.exito) {
-            alert((res && res.error) || "No se pudo subir la imagen.");
-            pintarFotoPrincipal();
-            return;
-          }
-
-          if (KARDEX_DATA && KARDEX_DATA.articulo) {
-            KARDEX_DATA.articulo.foto_id = res.foto_id;
-            KARDEX_DATA.articulo.foto_url = res.foto_url;
-          }
-          pintarFotoPrincipal();
-        } catch (err) {
-          PIN_VALIDADO_SESION = "";
-          btnFoto.disabled = false;
-          btnFoto.innerHTML = '<i class="bi bi-camera-fill me-1"></i><span id="lbl-btn-foto">Cambiar Foto</span>';
-          alert("Error al subir la foto: " + (err && err.message ? err.message : String(err)));
-          pintarFotoPrincipal();
         }
-      };
-      reader.readAsDataURL(file);
+
+        if (!res || !res.exito) {
+          if (lblElegir) {
+            lblElegir.classList.remove("disabled", "pe-none", "opacity-50");
+            lblElegir.innerHTML = '<i class="bi bi-upload me-1"></i>Intentar con otra Imagen';
+          }
+          if (estSub) {
+            estSub.className = "alert alert-danger py-2 px-3 small fw-bold text-start mt-2 mb-0";
+            estSub.textContent = (res && res.error) || "No se pudo subir la imagen.";
+          }
+          inputEl.value = "";
+          pintarFotoPrincipal();
+          return;
+        }
+
+        PIN_VALIDADO_SESION = "";
+        inputEl.value = "";
+        if (KARDEX_DATA && KARDEX_DATA.articulo) {
+          KARDEX_DATA.articulo.foto_id = res.foto_id;
+          KARDEX_DATA.articulo.foto_url = res.foto_url;
+        }
+        pintarFotoPrincipal();
+
+        const modalEl = document.getElementById("modalPinFoto");
+        const inst = bootstrap.Modal.getInstance(modalEl);
+        if (inst) inst.hide();
+      } catch (err) {
+        if (btnFoto) {
+          btnFoto.disabled = false;
+          btnFoto.innerHTML = '<i class="bi bi-camera-fill me-1"></i><span id="lbl-btn-foto">Cambiar Foto</span>';
+        }
+        if (lblElegir) {
+          lblElegir.classList.remove("disabled", "pe-none", "opacity-50");
+          lblElegir.innerHTML = '<i class="bi bi-upload me-1"></i>Intentar nuevamente';
+        }
+        if (estSub) {
+          estSub.className = "alert alert-danger py-2 px-3 small fw-bold text-start mt-2 mb-0";
+          estSub.textContent = "Error al subir la foto: " + (err && err.message ? err.message : String(err));
+        }
+        inputEl.value = "";
+        pintarFotoPrincipal();
+      }
     }
 
     // =========================================================================
