@@ -13,7 +13,14 @@ const EYS_CONFIG = {
   IDS: {
     SS_INVENTARIO: "1Av2UJLq7zOi4zlzt7PLYXhOV34qV_SIYUcIPwaF-od4",
     SS_CATALOGOS: "1qFbcn2alEpRsTQWREsElbLSbuPC4LJNdu7KDtdkn2UU",
-    SS_OPERACION: "1VfgdfLmmIti2XljXAepw7_xcqv1ZQ73g3f071FQaSVk"
+    SS_OPERACION: "1VfgdfLmmIti2XljXAepw7_xcqv1ZQ73g3f071FQaSVk",
+    FOLDER_FOTOS_INVENTARIO: "1mIkKbdmpAamt39v9qikuzNVErxR0YNqy"
+  },
+  KARDEX_SECURITY: {
+    PIN_HASH_DEFAULT: "4b5f67324eb8774e2d2592d08e3760884f943163c216574458dd5c470e024cc7",
+    MAX_FAILED_ATTEMPTS: 5,
+    LOCKOUT_SECONDS: 900,
+    MAX_IMAGE_BYTES: 3 * 1024 * 1024
   },
   ZONAS_VALIDAS: [
     "BONFIL MOBILIARIO",
@@ -163,6 +170,10 @@ function doGet(e) {
       return _jsonResponse(apiObtenerDatosEtiqueta(params.ods || "", params.cop || ""));
     }
 
+    if (action === "obtenerKardexArticulo") {
+      return _jsonResponse(apiObtenerKardexArticulo(params.codigo || params.kardex || ""));
+    }
+
     if (action === "ping") {
       return _jsonResponse({ exito: true, mensaje: "API Movimientos EyS Z en línea", fecha: _ahoraStr() });
     }
@@ -247,6 +258,15 @@ function doPost(e) {
 
       case "cancelarViaje":
         return _jsonResponse(apiCancelarViaje(body.id_viaje, body.motivo || ""));
+
+      case "obtenerKardexArticulo":
+        return _jsonResponse(apiObtenerKardexArticulo(body.codigo || ""));
+
+      case "validarPinKardexFoto":
+        return _jsonResponse(apiValidarPinKardexFoto(body.pin || ""));
+
+      case "subirFotoKardex":
+        return _jsonResponse(apiSubirFotoKardex(body.codigo || "", body.pin || "", body.base64Data || "", body.fileName || ""));
 
       default:
         return _jsonResponse({ exito: false, error: "Acción POST no reconocida: " + action });
@@ -2504,4 +2524,284 @@ function apiObtenerDatosEtiqueta(ods, cop) {
       nombreArticulo: nombreArticulo
     }
   };
+}
+
+/**
+ * ============================================================================
+ * 10. KARDEX DE ARTÍCULO (FASE 1: INVENTARIO GENERAL + FOTOS COLUMNA U + PIN)
+ * ============================================================================
+ */
+function _extraerDriveIdFoto(rawFoto) {
+  const s = String(rawFoto || "").trim();
+  if (!s || s === "-") return "";
+  if (s.indexOf("http") === 0) {
+    const m = s.match(/[-\w]{25,}/);
+    if (m && (s.indexOf("drive.google.com") !== -1 || s.indexOf("docs.google.com") !== -1 || s.indexOf("googleusercontent.com") !== -1)) {
+      return m[0];
+    }
+    return "";
+  }
+  if (/^[-\w]{20,}$/.test(s)) {
+    return s;
+  }
+  return "";
+}
+
+function _normalizarUrlFotoKardexHD(rawFoto) {
+  const s = String(rawFoto || "").trim();
+  if (!s || s === "-") return "";
+  const id = _extraerDriveIdFoto(s);
+  if (id) {
+    return "https:" + "/" + "/lh3.googleusercontent.com/d/" + id + "=w1000";
+  }
+  if (s.indexOf("http") === 0) return s;
+  return "";
+}
+
+function _bytesAHexKardex(bytes) {
+  let hex = "";
+  for (let i = 0; i < bytes.length; i++) {
+    const b = (bytes[i] < 0 ? bytes[i] + 256 : bytes[i]).toString(16);
+    hex += (b.length === 1 ? "0" + b : b);
+  }
+  return hex;
+}
+
+function _compararTiempoConstanteKardex(strA, strB) {
+  const a = String(strA || "");
+  const b = String(strB || "");
+  const maxLen = Math.max(a.length, b.length, 64);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < maxLen; i++) {
+    const cA = i < a.length ? a.charCodeAt(i) : 0;
+    const cB = i < b.length ? b.charCodeAt(i) : 0;
+    diff |= (cA ^ cB);
+  }
+  return diff === 0;
+}
+
+function _verificarPinKardexServidor(pinIngresado) {
+  const cache = CacheService.getScriptCache();
+  if (cache.get("kardex_pin_lock")) {
+    return {
+      valido: false,
+      bloqueado: true,
+      error: "Demasiados intentos fallidos. Por seguridad, la subida de fotos está bloqueada por 15 minutos."
+    };
+  }
+
+  const pinStr = String(pinIngresado || "").trim();
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, pinStr, Utilities.Charset.UTF_8);
+  const hashIngresado = _bytesAHexKardex(digest);
+
+  const props = PropertiesService.getScriptProperties();
+  const hashEsperado = props.getProperty("KARDEX_FOTO_PIN_HASH") || EYS_CONFIG.KARDEX_SECURITY.PIN_HASH_DEFAULT;
+
+  if (!_compararTiempoConstanteKardex(hashIngresado, hashEsperado)) {
+    const fallos = parseInt(cache.get("kardex_pin_fail") || "0", 10) + 1;
+    cache.put("kardex_pin_fail", String(fallos), EYS_CONFIG.KARDEX_SECURITY.LOCKOUT_SECONDS);
+    if (fallos >= EYS_CONFIG.KARDEX_SECURITY.MAX_FAILED_ATTEMPTS) {
+      cache.put("kardex_pin_lock", "1", EYS_CONFIG.KARDEX_SECURITY.LOCKOUT_SECONDS);
+    }
+    return {
+      valido: false,
+      bloqueado: fallos >= EYS_CONFIG.KARDEX_SECURITY.MAX_FAILED_ATTEMPTS,
+      error: "PIN de seguridad incorrecto."
+    };
+  }
+
+  cache.remove("kardex_pin_fail");
+  cache.remove("kardex_pin_lock");
+  return { valido: true, bloqueado: false };
+}
+
+function _validarMagicBytesImagenKardex(bytes) {
+  if (!bytes || bytes.length < 12) {
+    return { valido: false, error: "Archivo de imagen inválido o vacío." };
+  }
+  if (bytes.length > EYS_CONFIG.KARDEX_SECURITY.MAX_IMAGE_BYTES) {
+    return { valido: false, error: "La imagen supera el límite máximo permitido de 3 MB." };
+  }
+
+  const b0 = bytes[0] < 0 ? bytes[0] + 256 : bytes[0];
+  const b1 = bytes[1] < 0 ? bytes[1] + 256 : bytes[1];
+  const b2 = bytes[2] < 0 ? bytes[2] + 256 : bytes[2];
+  const b3 = bytes[3] < 0 ? bytes[3] + 256 : bytes[3];
+
+  if (b0 === 0x89 && b1 === 0x50 && b2 === 0x4E && b3 === 0x47) {
+    return { valido: true, mime: "image/png", ext: ".png" };
+  }
+  const b8 = bytes[8] < 0 ? bytes[8] + 256 : bytes[8];
+  const b9 = bytes[9] < 0 ? bytes[9] + 256 : bytes[9];
+  const b10 = bytes[10] < 0 ? bytes[10] + 256 : bytes[10];
+  const b11 = bytes[11] < 0 ? bytes[11] + 256 : bytes[11];
+  if (b0 === 0x52 && b1 === 0x49 && b2 === 0x46 && b3 === 0x46 && b8 === 0x57 && b9 === 0x45 && b10 === 0x42 && b11 === 0x50) {
+    return { valido: true, mime: "image/webp", ext: ".webp" };
+  }
+  if (b0 === 0xFF && b1 === 0xD8 && b2 === 0xFF) {
+    return { valido: true, mime: "image/jpeg", ext: ".jpg" };
+  }
+  if (b0 === 0x47 && b1 === 0x49 && b2 === 0x46 && b3 === 0x38) {
+    return { valido: true, mime: "image/gif", ext: ".gif" };
+  }
+
+  return { valido: false, error: "Formato no permitido. Usa PNG, WEBP, JPG o GIF reales." };
+}
+
+function _limpiarTextoKardex(v) {
+  return String(v || "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function apiValidarPinKardexFoto(pinRaw) {
+  const check = _verificarPinKardexServidor(pinRaw);
+  if (!check.valido) {
+    return { exito: false, bloqueado: check.bloqueado, error: check.error };
+  }
+  return { exito: true };
+}
+
+function apiObtenerKardexArticulo(codigoRaw) {
+  try {
+    const codBuscado = _limpiarTextoKardex(codigoRaw).toUpperCase();
+    if (!codBuscado) {
+      return { exito: false, error: "Indica un código de artículo válido (ej. B3000001)." };
+    }
+
+    const ssInv = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_INVENTARIO);
+    const sheetInv = ssInv.getSheetByName("INVENTARIO");
+    if (!sheetInv || sheetInv.getLastRow() < 4) {
+      return { exito: false, error: "No se encontró la hoja INVENTARIO o está vacía." };
+    }
+
+    const lastRow = sheetInv.getLastRow();
+    const lastCol = Math.max(sheetInv.getLastColumn(), 21); // Garantizar lectura hasta Columna U (21)
+    const dataInv = sheetInv.getRange(1, 1, lastRow, lastCol).getValues();
+
+    let articuloEncontrado = null;
+    for (let r = 3; r < dataInv.length; r++) {
+      const fila = dataInv[r];
+      const codFila = _limpiarTextoKardex(fila[1]).toUpperCase();
+      if (codFila === codBuscado) {
+        const cantRaw = fila[7]; // Columna H = CANTIDAD TOTAL
+        const cantNum = Number(String(cantRaw === null || cantRaw === undefined ? "" : cantRaw).replace(/[^0-9.-]/g, "")) || 0;
+        const fotoRawU = _limpiarTextoKardex(fila[20]); // Columna U = ID o link de Foto Drive
+        const fotoId = _extraerDriveIdFoto(fotoRawU);
+        const fotoUrl = _normalizarUrlFotoKardexHD(fotoRawU);
+
+        articuloEncontrado = {
+          codigo: _limpiarTextoKardex(fila[1]),
+          nombre: _limpiarTextoKardex(fila[2]),
+          tipo: _limpiarTextoKardex(fila[3] || "MOBILIARIO"),
+          cantidad_total: cantNum,
+          bodega_base: _limpiarTextoKardex(fila[11] || "SIN BODEGA"),
+          estado: _limpiarTextoKardex(fila[15] || "ACTIVO"),
+          foto_id: fotoId,
+          foto_raw: fotoRawU,
+          foto_url: fotoUrl,
+          fila_sheet: r + 1
+        };
+        break;
+      }
+    }
+
+    if (!articuloEncontrado) {
+      return {
+        exito: false,
+        codigo_err: "NO_ENCONTRADO",
+        error: "No se encontró el código '" + codBuscado + "' en la hoja INVENTARIO."
+      };
+    }
+
+    return {
+      exito: true,
+      carpeta_fotos_id: EYS_CONFIG.IDS.FOLDER_FOTOS_INVENTARIO,
+      actualizado_en: _ahoraStr(),
+      articulo: articuloEncontrado,
+      resumen: {
+        stock_total: articuloEncontrado.cantidad_total,
+        alistamiento: 0,
+        en_ruta: 0,
+        en_evento: 0
+      },
+      detalles: {
+        alistamiento: [],
+        en_ruta: [],
+        en_evento: []
+      },
+      movimientos_eys: [],
+      altas_bajas_stock: [],
+      fase_datos: "FASE_1_CASCARON"
+    };
+  } catch (err) {
+    return { exito: false, error: err.message };
+  }
+}
+
+function apiSubirFotoKardex(codigoRaw, pinRaw, base64Data, fileNameOriginal) {
+  const lock = LockService.getScriptLock();
+  lock.tryLock(15000);
+  try {
+    const checkPin = _verificarPinKardexServidor(pinRaw);
+    if (!checkPin.valido) {
+      return { exito: false, bloqueado: checkPin.bloqueado, error: checkPin.error };
+    }
+
+    const codBuscado = _limpiarTextoKardex(codigoRaw).toUpperCase();
+    if (!codBuscado) {
+      return { exito: false, error: "Código de artículo inválido." };
+    }
+
+    const cleanBase64 = String(base64Data || "").replace(/^data:[^;]+;base64,/, "");
+    const bytes = Utilities.base64Decode(cleanBase64);
+    const validImg = _validarMagicBytesImagenKardex(bytes);
+    if (!validImg.valido) {
+      return { exito: false, error: validImg.error };
+    }
+
+    const ssInv = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_INVENTARIO);
+    const sheetInv = ssInv.getSheetByName("INVENTARIO");
+    if (!sheetInv || sheetInv.getLastRow() < 4) {
+      return { exito: false, error: "No se encontró la hoja INVENTARIO." };
+    }
+
+    const lastRow = sheetInv.getLastRow();
+    const codigosColB = sheetInv.getRange(4, 2, lastRow - 3, 1).getValues();
+    let filaEncontrada = -1;
+    for (let i = 0; i < codigosColB.length; i++) {
+      if (_limpiarTextoKardex(codigosColB[i][0]).toUpperCase() === codBuscado) {
+        filaEncontrada = i + 4;
+        break;
+      }
+    }
+
+    if (filaEncontrada === -1) {
+      return { exito: false, error: "No se encontró el código '" + codBuscado + "' en INVENTARIO." };
+    }
+
+    const carpetaFotos = DriveApp.getFolderById(EYS_CONFIG.IDS.FOLDER_FOTOS_INVENTARIO);
+    const nombreArchivo = codBuscado + validImg.ext;
+    const blob = Utilities.newBlob(bytes, validImg.mime, nombreArchivo);
+    const file = carpetaFotos.createFile(blob);
+
+    try {
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (ePerm) {}
+
+    const fileId = file.getId();
+    // Escribir automáticamente el ID en la Columna U (columna 21)
+    sheetInv.getRange(filaEncontrada, 21).setValue(fileId);
+    SpreadsheetApp.flush();
+
+    return {
+      exito: true,
+      codigo: codBuscado,
+      fila_sheet: filaEncontrada,
+      foto_id: fileId,
+      foto_url: "https:" + "/" + "/lh3.googleusercontent.com/d/" + fileId + "=w1000"
+    };
+  } catch (err) {
+    return { exito: false, error: err.message };
+  } finally {
+    lock.releaseLock();
+  }
 }
