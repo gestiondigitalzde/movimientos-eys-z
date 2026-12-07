@@ -276,8 +276,20 @@ function doPost(e) {
       case "validarPinKardexFoto":
         return _jsonResponse(apiValidarPinKardexFoto(body.pin || ""));
 
+      case "iniciarModoEditorKardex":
+        return _jsonResponse(apiIniciarModoEditorKardex(body.pin || ""));
+
+      case "verificarTokenEditorKardex":
+        return _jsonResponse(apiVerificarTokenEditorKardex(body.editorToken || ""));
+
+      case "cerrarModoEditorKardex":
+        return _jsonResponse(apiCerrarModoEditorKardex(body.editorToken || ""));
+
       case "subirFotoKardex":
-        return _jsonResponse(apiSubirFotoKardex(body.codigo || "", body.pin || "", body.base64Data || "", body.fileName || ""));
+        return _jsonResponse(apiSubirFotoKardex(body.codigo || "", body.pin || "", body.base64Data || "", body.fileName || "", body.editorToken || ""));
+
+      case "guardarUbicacionKardex":
+        return _jsonResponse(apiGuardarUbicacionKardex(body.codigo || "", body.ubicacion || "", body.pin || "", body.editorToken || ""));
 
       default:
         return _jsonResponse({ exito: false, error: "Acción POST no reconocida: " + action });
@@ -2671,6 +2683,86 @@ function apiValidarPinKardexFoto(pinRaw) {
   return { exito: true };
 }
 
+function _hashSha256Kardex(texto) {
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(texto || ""), Utilities.Charset.UTF_8);
+  return _bytesAHexKardex(digest);
+}
+
+function _leerSesionesEditorKardex() {
+  try {
+    const raw = PropertiesService.getScriptProperties().getProperty("KARDEX_EDITOR_SESSIONS");
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const ahora = new Date().getTime();
+    return parsed.filter(function (s) { return s && s.h && Number(s.exp) > ahora; });
+  } catch (e) {
+    return [];
+  }
+}
+
+function _guardarSesionesEditorKardex(lista) {
+  const props = PropertiesService.getScriptProperties();
+  const recortada = Array.isArray(lista) ? lista.slice(-12) : [];
+  props.setProperty("KARDEX_EDITOR_SESSIONS", JSON.stringify(recortada));
+}
+
+function _validarTokenEditorKardex(tokenRaw) {
+  const tok = String(tokenRaw || "").trim();
+  if (!tok || tok.length < 20) return false;
+  const hashBuscado = _hashSha256Kardex(tok);
+  const sesiones = _leerSesionesEditorKardex();
+  for (let i = 0; i < sesiones.length; i++) {
+    if (_compararTiempoConstanteKardex(hashBuscado, sesiones[i].h)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function _validarAutorizacionEditorKardex(pinRaw, tokenRaw) {
+  if (_validarTokenEditorKardex(tokenRaw)) {
+    return { valido: true, bloqueado: false, via: "TOKEN" };
+  }
+  if (String(pinRaw || "").trim()) {
+    return _verificarPinKardexServidor(pinRaw);
+  }
+  return {
+    valido: false,
+    bloqueado: false,
+    error: "Sesión de Modo Editor no válida o expirada. Activa el Modo Editor con tu PIN."
+  };
+}
+
+function apiIniciarModoEditorKardex(pinRaw) {
+  const check = _verificarPinKardexServidor(pinRaw);
+  if (!check.valido) {
+    return { exito: false, bloqueado: check.bloqueado, error: check.error };
+  }
+  const token = Utilities.getUuid() + "-" + Utilities.getUuid();
+  const expiraMs = new Date().getTime() + (30 * 24 * 60 * 60 * 1000); // 30 días persistente
+  const sesiones = _leerSesionesEditorKardex();
+  sesiones.push({ h: _hashSha256Kardex(token), exp: expiraMs });
+  _guardarSesionesEditorKardex(sesiones);
+  return { exito: true, editor_token: token, expira_ms: expiraMs };
+}
+
+function apiVerificarTokenEditorKardex(tokenRaw) {
+  return { exito: _validarTokenEditorKardex(tokenRaw) };
+}
+
+function apiCerrarModoEditorKardex(tokenRaw) {
+  const tok = String(tokenRaw || "").trim();
+  if (tok) {
+    const hashBorrar = _hashSha256Kardex(tok);
+    const sesiones = _leerSesionesEditorKardex().filter(function (s) {
+      return !_compararTiempoConstanteKardex(hashBorrar, s.h);
+    });
+    _guardarSesionesEditorKardex(sesiones);
+  }
+  return { exito: true };
+}
+
 function apiObtenerKardexArticulo(codigoRaw) {
   try {
     const codBuscado = _limpiarTextoKardex(codigoRaw).toUpperCase();
@@ -2695,6 +2787,7 @@ function apiObtenerKardexArticulo(codigoRaw) {
       if (codFila === codBuscado) {
         const cantRaw = fila[7]; // Columna H = CANTIDAD TOTAL
         const cantNum = Number(String(cantRaw === null || cantRaw === undefined ? "" : cantRaw).replace(/[^0-9.-]/g, "")) || 0;
+        const ubicacionRawM = _limpiarTextoKardex(fila[12]); // Columna M = Ubicación en bodega
         const fotoRawU = _limpiarTextoKardex(fila[20]); // Columna U = ID o link de Foto Drive
         const fotoId = _extraerDriveIdFoto(fotoRawU);
         const fotoUrl = _normalizarUrlFotoKardexHD(fotoRawU);
@@ -2705,6 +2798,7 @@ function apiObtenerKardexArticulo(codigoRaw) {
           tipo: _limpiarTextoKardex(fila[3] || "MOBILIARIO"),
           cantidad_total: cantNum,
           bodega_base: _limpiarTextoKardex(fila[11] || "SIN BODEGA"),
+          ubicacion: ubicacionRawM,
           estado: _limpiarTextoKardex(fila[15] || "ACTIVO"),
           foto_id: fotoId,
           foto_raw: fotoRawU,
@@ -2748,13 +2842,13 @@ function apiObtenerKardexArticulo(codigoRaw) {
   }
 }
 
-function apiSubirFotoKardex(codigoRaw, pinRaw, base64Data, fileNameOriginal) {
+function apiSubirFotoKardex(codigoRaw, pinRaw, base64Data, fileNameOriginal, editorTokenRaw) {
   const lock = LockService.getScriptLock();
   const locked = lock.tryLock(15000);
   try {
-    const checkPin = _verificarPinKardexServidor(pinRaw);
-    if (!checkPin.valido) {
-      return { exito: false, bloqueado: checkPin.bloqueado, error: checkPin.error };
+    const checkAuth = _validarAutorizacionEditorKardex(pinRaw, editorTokenRaw);
+    if (!checkAuth.valido) {
+      return { exito: false, bloqueado: checkAuth.bloqueado, error: checkAuth.error };
     }
 
     const codBuscado = _limpiarTextoKardex(codigoRaw).toUpperCase();
@@ -2820,6 +2914,63 @@ function apiSubirFotoKardex(codigoRaw, pinRaw, base64Data, fileNameOriginal) {
       };
     }
     return { exito: false, error: msg };
+  } finally {
+    if (locked) lock.releaseLock();
+  }
+}
+
+function apiGuardarUbicacionKardex(codigoRaw, ubicacionRaw, pinRaw, editorTokenRaw) {
+  const lock = LockService.getScriptLock();
+  const locked = lock.tryLock(15000);
+  try {
+    const checkAuth = _validarAutorizacionEditorKardex(pinRaw, editorTokenRaw);
+    if (!checkAuth.valido) {
+      return { exito: false, bloqueado: checkAuth.bloqueado, error: checkAuth.error };
+    }
+
+    const codBuscado = _limpiarTextoKardex(codigoRaw).toUpperCase();
+    if (!codBuscado) {
+      return { exito: false, error: "Código de artículo inválido." };
+    }
+
+    // Sanitizar contra fórmulas y saltos de línea
+    let ubicacionLimpia = _limpiarTextoKardex(ubicacionRaw).replace(/^[=+\-@]+/, "").trim();
+    if (ubicacionLimpia.length > 200) {
+      ubicacionLimpia = ubicacionLimpia.substring(0, 200);
+    }
+
+    const ssInv = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_INVENTARIO);
+    const sheetInv = ssInv.getSheetByName("INVENTARIO");
+    if (!sheetInv || sheetInv.getLastRow() < 4) {
+      return { exito: false, error: "No se encontró la hoja INVENTARIO." };
+    }
+
+    const lastRow = sheetInv.getLastRow();
+    const codigosColB = sheetInv.getRange(4, 2, lastRow - 3, 1).getValues();
+    let filaEncontrada = -1;
+    for (let i = 0; i < codigosColB.length; i++) {
+      if (_limpiarTextoKardex(codigosColB[i][0]).toUpperCase() === codBuscado) {
+        filaEncontrada = i + 4;
+        break;
+      }
+    }
+
+    if (filaEncontrada === -1) {
+      return { exito: false, error: "No se encontró el código '" + codBuscado + "' en INVENTARIO." };
+    }
+
+    // Escribir ubicación estructurada en Columna M (columna 13)
+    sheetInv.getRange(filaEncontrada, 13).setValue(ubicacionLimpia);
+    SpreadsheetApp.flush();
+
+    return {
+      exito: true,
+      codigo: codBuscado,
+      fila_sheet: filaEncontrada,
+      ubicacion: ubicacionLimpia
+    };
+  } catch (err) {
+    return { exito: false, error: String(err && err.message ? err.message : err) };
   } finally {
     if (locked) lock.releaseLock();
   }
