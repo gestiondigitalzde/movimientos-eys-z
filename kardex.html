@@ -1652,6 +1652,7 @@
     let KARDEX_DATA = null;
     let CODIGO_ACTUAL = "";
     let VISTA_ACTUAL = "CATALOGO"; // "CATALOGO" | "FICHA"
+    let CARGA_FICHA_REQ_ID = 0;
     let EDITOR_TOKEN = localStorage.getItem("eys_kardex_editor_token") || "";
     let MODO_EDITOR_ACTIVO = false;
     let MODO_EDITOR_LOCAL_FALLBACK = false;
@@ -1906,7 +1907,9 @@
     }
 
     async function cargarKardexPorCodigo(codigo) {
-      CODIGO_ACTUAL = String(codigo || "").trim().toUpperCase();
+      const codSolicitado = String(codigo || "").trim().toUpperCase();
+      const reqId = ++CARGA_FICHA_REQ_ID;
+      CODIGO_ACTUAL = codSolicitado;
       MODO_PREVIEW_SIN_BACKEND = false;
       document.getElementById("banner-aviso-local-demo").classList.add("d-none");
       mostrarEstadoCarga(CODIGO_ACTUAL);
@@ -1917,8 +1920,13 @@
       try {
         const res = await llamarApiKardexPost({
           action: "obtenerKardexArticulo",
-          codigo: CODIGO_ACTUAL
+          codigo: codSolicitado
         });
+
+        // Descartar si el usuario ya regresó al catálogo o abrió otro artículo mientras cargaba
+        if (reqId !== CARGA_FICHA_REQ_ID || VISTA_ACTUAL !== "FICHA" || CODIGO_ACTUAL !== codSolicitado) {
+          return;
+        }
 
         if (res && res.exito && res.articulo) {
           KARDEX_DATA = res;
@@ -1932,19 +1940,22 @@
         if (errMsg.indexOf("Acción POST no reconocida") !== -1 && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
           MODO_PREVIEW_SIN_BACKEND = true;
           document.getElementById("banner-aviso-local-demo").classList.remove("d-none");
-          KARDEX_DATA = construirDatosPreviewLocal(CODIGO_ACTUAL);
+          KARDEX_DATA = construirDatosPreviewLocal(codSolicitado);
           renderizarKardexCompleto();
           return;
         }
 
         mostrarErrorKardex("No se encontró el artículo", errMsg || "Verifica que el código exista en el Inventario.");
       } catch (err) {
+        if (reqId !== CARGA_FICHA_REQ_ID || VISTA_ACTUAL !== "FICHA" || CODIGO_ACTUAL !== codSolicitado) {
+          return;
+        }
         mostrarErrorKardex("Error de conexión", "No fue posible consultar el servidor: " + (err && err.message ? err.message : String(err)));
       }
     }
 
     function renderizarKardexCompleto() {
-      if (!KARDEX_DATA || !KARDEX_DATA.articulo) return;
+      if (VISTA_ACTUAL !== "FICHA" || !KARDEX_DATA || !KARDEX_DATA.articulo) return;
       const art = KARDEX_DATA.articulo;
       const res = KARDEX_DATA.resumen || {};
 
@@ -2015,6 +2026,7 @@
 
       document.getElementById("estado-kardex-carga").classList.add("d-none");
       document.getElementById("estado-kardex-error").classList.add("d-none");
+      document.getElementById("vista-catalogo-home").classList.add("d-none");
       document.getElementById("contenido-kardex-principal").classList.remove("d-none");
     }
 
@@ -3276,6 +3288,7 @@
     // PÁGINA PRINCIPAL: CATÁLOGO DE ARTÍCULOS CON PAGINACIÓN (100/PÁGINA)
     // =========================================================================
     function mostrarVistaCatalogoHome(forzarRecarga) {
+      CARGA_FICHA_REQ_ID++; // Cancelar cualquier ficha que estuviera cargando en segundo plano
       VISTA_ACTUAL = "CATALOGO";
       CODIGO_ACTUAL = "";
       document.title = "Kardex de Artículos · Inventario General";
@@ -3326,7 +3339,9 @@
           CATALOGO_ITEMS = res.items.map(prepararItemCatalogoIndexado);
           CATALOGO_CARGADO = true;
           LIVE_ULTIMA_REV_MS = Date.now();
+          if (VISTA_ACTUAL !== "CATALOGO") return;
           document.getElementById("estado-kardex-carga").classList.add("d-none");
+          document.getElementById("contenido-kardex-principal").classList.add("d-none");
           document.getElementById("vista-catalogo-home").classList.remove("d-none");
           aplicarFiltrosCatalogo(true);
           return;
