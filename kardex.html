@@ -911,6 +911,21 @@
       color: #fbbf24;
     }
 
+    .badge-falta-foto {
+      background: rgba(249, 115, 22, 0.14);
+      color: #c2410c;
+      border: 1px solid rgba(249, 115, 22, 0.38);
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    [data-theme="dark"] .badge-falta-foto {
+      color: #fb923c;
+      background: rgba(249, 115, 22, 0.18);
+    }
+
     .catalogo-metrics-wrap {
       display: flex;
       align-items: center;
@@ -1263,6 +1278,9 @@
               </span>
               <span class="badge-ya-erp d-none" id="badge-ya-erp-ficha">
                 <i class="bi bi-check-circle-fill me-1"></i>Ya en el ERP
+              </span>
+              <span class="badge-falta-foto d-none" id="badge-falta-foto-ficha">
+                <i class="bi bi-camera me-1"></i>Falta foto
               </span>
             </div>
 
@@ -1968,6 +1986,10 @@
       const badgeErpFicha = document.getElementById("badge-ya-erp-ficha");
       if (badgeErpFicha) {
         badgeErpFicha.classList.toggle("d-none", art.verificacion_f !== "SI");
+      }
+      const badgeFotoFicha = document.getElementById("badge-falta-foto-ficha");
+      if (badgeFotoFicha) {
+        badgeFotoFicha.classList.toggle("d-none", art.verificacion_f !== "foto");
       }
       document.getElementById("txt-meta-actualizacion").innerHTML =
         'Última consulta: <b>' + escaparHtmlKardex(KARDEX_DATA.actualizado_en || "") + '</b>';
@@ -3438,8 +3460,8 @@
       const terminos = q ? q.split(/\s+/).filter(Boolean) : [];
 
       CATALOGO_FILTRADOS = CATALOGO_ITEMS.filter(it => {
-        // Regla estricta Columna F: "si" (minúscula) o "SI" (mayúscula) visibles por defecto
-        const esVerificado = (it.vf === "si" || it.vf === "SI");
+        // Regla estricta Columna F: "si", "SI" o "foto" (minúscula exacta) visibles por defecto
+        const esVerificado = (it.vf === "si" || it.vf === "SI" || it.vf === "foto");
         if (!CATALOGO_MOSTRAR_OCULTOS && !esVerificado) return false;
 
         if (CATALOGO_BODEGA !== "TODAS" && it._grupoBod !== CATALOGO_BODEGA) return false;
@@ -3510,9 +3532,14 @@
              <i class="bi bi-image text-muted fs-4 opacity-50"></i>
            </div>`;
 
-      const badgeErp = it.vf === "SI"
-        ? '<span class="badge-ya-erp"><i class="bi bi-check-circle-fill me-1"></i>Ya en el ERP</span>'
-        : (it.vf !== "si" ? '<span class="badge-sin-verificar"><i class="bi bi-eye-slash me-1"></i>Sin verificar</span>' : "");
+      let badgeEstadoF = "";
+      if (it.vf === "SI") {
+        badgeEstadoF = '<span class="badge-ya-erp"><i class="bi bi-check-circle-fill me-1"></i>Ya en el ERP</span>';
+      } else if (it.vf === "foto") {
+        badgeEstadoF = '<span class="badge-falta-foto"><i class="bi bi-camera me-1"></i>Falta foto</span>';
+      } else if (it.vf !== "si") {
+        badgeEstadoF = '<span class="badge-sin-verificar"><i class="bi bi-eye-slash me-1"></i>Sin verificar</span>';
+      }
 
       const ubicParsed = parsearUbicacionColumnaM(it.m);
       const badgeMapa = ubicParsed.estructurada && MAPAS_BODEGAS[ubicParsed.bodega]
@@ -3525,7 +3552,7 @@
           <div class="flex-grow-1 min-w-0">
             <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
               <span class="badge bg-dark rounded-pill px-2 py-1" style="font-size: 0.78rem;">${codEsc}</span>
-              ${badgeErp}
+              ${badgeEstadoF}
               <span class="small text-muted fw-semibold"><i class="bi bi-tag me-1"></i>${tipoEsc}</span>
               <span class="small text-muted fw-semibold"><i class="bi bi-building me-1"></i>${bodEsc}</span>
               ${badgeMapa}

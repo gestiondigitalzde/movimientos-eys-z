@@ -2802,7 +2802,7 @@ function apiObtenerKardexArticulo(codigoRaw) {
         const cantRaw = fila[7]; // Columna H = CANTIDAD TOTAL
         const cantNum = Number(String(cantRaw === null || cantRaw === undefined ? "" : cantRaw).replace(/[^0-9.-]/g, "")) || 0;
         const colFRaw = String(fila[5] === null || fila[5] === undefined ? "" : fila[5]).trim();
-        const verificacionF = colFRaw === "SI" ? "SI" : (colFRaw === "si" ? "si" : "");
+        const verificacionF = colFRaw === "SI" ? "SI" : (colFRaw === "si" ? "si" : (colFRaw === "foto" ? "foto" : ""));
         const ubicacionRawM = _limpiarTextoKardex(fila[12]); // Columna M = Ubicación en bodega
         const fotoRawU = _limpiarTextoKardex(fila[20]); // Columna U = ID o link de Foto Drive
         const fotoId = _extraerDriveIdFoto(fotoRawU);
@@ -3140,7 +3140,7 @@ function apiObtenerCatalogoKardex() {
 
       const codUpper = cod.toUpperCase();
       const colFRaw = String(fila[5] === null || fila[5] === undefined ? "" : fila[5]).trim();
-      const vf = colFRaw === "SI" ? "SI" : (colFRaw === "si" ? "si" : "");
+      const vf = colFRaw === "SI" ? "SI" : (colFRaw === "si" ? "si" : (colFRaw === "foto" ? "foto" : ""));
 
       const cantRaw = fila[7];
       const cantNum = Number(String(cantRaw === null || cantRaw === undefined ? "" : cantRaw).replace(/[^0-9.-]/g, "")) || 0;
