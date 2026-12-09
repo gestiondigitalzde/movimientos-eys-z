@@ -1281,14 +1281,33 @@
               <p class="small text-muted mb-0">Actualmente no hay piezas registradas en zonas de alistamiento para este artículo.</p>
             </div>`;
         } else {
-          cuerpoEl.innerHTML = filas.map(f => `
-            <div class="detail-kv-row">
-              <div>
-                <strong class="d-block">${escaparHtmlKardex(f.zona)}</strong>
-                <small class="text-muted">ODS #${escaparHtmlKardex(f.id_ods || "S/N")} · ${escaparHtmlKardex(f.locacion_nombre || "")}</small>
-              </div>
-              <span class="badge bg-warning text-dark rounded-pill fs-6 px-3">${Number(f.cantidad || 0)} pzas</span>
-            </div>`).join("");
+          const totalAlist = filas.reduce((acc, f) => acc + (Number(f.cantidad) || 0), 0);
+          cuerpoEl.innerHTML = `
+            <div class="p-3 rounded-4 mb-3 text-center" style="background: var(--bg-subtle); border: 1px solid var(--border-color);">
+              <div class="small fw-bold text-uppercase text-muted">Total en Zonas de Alistamiento</div>
+              <div class="display-6 fw-black text-warning my-1" style="font-weight:900;">${totalAlist} pzas</div>
+              <div class="small text-muted">${filas.length} ${filas.length === 1 ? "registro activo" : "registros activos"}</div>
+            </div>
+            <div>
+              ${filas.map(f => {
+                const subPartes = [];
+                subPartes.push(f.id_ods ? ("ODS #" + escaparHtmlKardex(f.id_ods)) : "Sin ODS");
+                if (f.locacion_nombre) subPartes.push(escaparHtmlKardex(f.locacion_nombre));
+                if (f.nombre_evento) subPartes.push(escaparHtmlKardex(f.nombre_evento));
+                const metaPartes = [];
+                if (f.fecha_montaje) metaPartes.push('<i class="bi bi-calendar-event me-1"></i>Montaje: ' + escaparHtmlKardex(f.fecha_montaje));
+                if (f.fecha_actualizacion) metaPartes.push('<i class="bi bi-clock me-1"></i>Act: ' + escaparHtmlKardex(f.fecha_actualizacion));
+                return `
+                  <div class="detail-kv-row align-items-start">
+                    <div class="pe-2">
+                      <strong class="d-block"><i class="bi bi-geo-alt-fill text-warning me-1"></i>${escaparHtmlKardex(f.zona)}</strong>
+                      <div class="small text-muted">${subPartes.join(" · ")}</div>
+                      ${metaPartes.length ? `<div class="text-muted mt-1" style="font-size:0.75rem;">${metaPartes.join(" &nbsp;|&nbsp; ")}</div>` : ""}
+                    </div>
+                    <span class="badge bg-warning text-dark rounded-pill fs-6 px-3 flex-shrink-0">${Number(f.cantidad || 0)} pzas</span>
+                  </div>`;
+              }).join("")}
+            </div>`;
         }
       } else if (tipoKpi === "EN_RUTA") {
         tituloEl.innerHTML = '<i class="bi bi-truck" style="color:#6366f1;"></i><span>Detalle · En Ruta</span>';
@@ -1321,14 +1340,33 @@
               <p class="small text-muted mb-0">Actualmente no hay piezas montadas en hoteles o eventos para este artículo.</p>
             </div>`;
         } else {
-          cuerpoEl.innerHTML = filas.map(f => `
-            <div class="detail-kv-row">
-              <div>
-                <strong class="d-block">${escaparHtmlKardex(f.locacion_nombre || "Evento")}</strong>
-                <small class="text-muted">ODS #${escaparHtmlKardex(f.id_ods || "S/N")} · ${escaparHtmlKardex(f.nombre_evento || "")}</small>
-              </div>
-              <span class="badge bg-success rounded-pill fs-6 px-3">${Number(f.cantidad || 0)} pzas</span>
-            </div>`).join("");
+          const totalEv = filas.reduce((acc, f) => acc + (Number(f.cantidad) || 0), 0);
+          cuerpoEl.innerHTML = `
+            <div class="p-3 rounded-4 mb-3 text-center" style="background: var(--bg-subtle); border: 1px solid var(--border-color);">
+              <div class="small fw-bold text-uppercase text-muted">Total en Hoteles / Eventos</div>
+              <div class="display-6 fw-black text-success my-1" style="font-weight:900;">${totalEv} pzas</div>
+              <div class="small text-muted">${filas.length} ${filas.length === 1 ? "evento activo" : "eventos activos"}</div>
+            </div>
+            <div>
+              ${filas.map(f => {
+                const subPartes = [];
+                subPartes.push(f.id_ods ? ("ODS #" + escaparHtmlKardex(f.id_ods)) : "Sin ODS");
+                if (f.nombre_evento) subPartes.push(escaparHtmlKardex(f.nombre_evento));
+                const metaPartes = [];
+                if (f.fecha_montaje) metaPartes.push('<i class="bi bi-calendar-event me-1"></i>Montaje: ' + escaparHtmlKardex(f.fecha_montaje));
+                if (f.vendedor_nombre) metaPartes.push('<i class="bi bi-person me-1"></i>' + escaparHtmlKardex(f.vendedor_nombre));
+                if (f.fecha_actualizacion) metaPartes.push('<i class="bi bi-clock me-1"></i>Act: ' + escaparHtmlKardex(f.fecha_actualizacion));
+                return `
+                  <div class="detail-kv-row align-items-start">
+                    <div class="pe-2">
+                      <strong class="d-block"><i class="bi bi-building-check text-success me-1"></i>${escaparHtmlKardex(f.locacion_nombre || "Hotel / Evento sin especificar")}</strong>
+                      <div class="small text-muted">${subPartes.join(" · ")}</div>
+                      ${metaPartes.length ? `<div class="text-muted mt-1" style="font-size:0.75rem;">${metaPartes.join(" &nbsp;|&nbsp; ")}</div>` : ""}
+                    </div>
+                    <span class="badge bg-success rounded-pill fs-6 px-3 flex-shrink-0">${Number(f.cantidad || 0)} pzas</span>
+                  </div>`;
+              }).join("")}
+            </div>`;
         }
       }
 

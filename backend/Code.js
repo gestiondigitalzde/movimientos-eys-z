@@ -2817,6 +2817,90 @@ function apiObtenerKardexArticulo(codigoRaw) {
       };
     }
 
+    // Lectura en vivo de ZONAS_ALISTAMIENTO (Alistamiento y En Evento / LOCACIONES)
+    let totalAlistamiento = 0;
+    let totalEnEvento = 0;
+    const detallesAlistamiento = [];
+    const detallesEnEvento = [];
+
+    try {
+      const ssOp = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_OPERACION);
+
+      // Mapa rápido de ODS para enriquecer hotel, evento, fecha y vendedor si faltan en la fila
+      const mapaOds = {};
+      const sheetOds = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.ODS.NOMBRE);
+      if (sheetOds && sheetOds.getLastRow() > 1) {
+        const dOds = sheetOds.getDataRange().getValues();
+        for (let i = 1; i < dOds.length; i++) {
+          const ro = dOds[i];
+          const idO = _limpiarTextoKardex(ro[0]);
+          const actO = ro[10];
+          if (!idO || actO === 0 || String(actO) === "0" || String(actO).toUpperCase() === "FALSE") continue;
+          mapaOds[idO] = {
+            nombre_evento: _limpiarTextoKardex(ro[1]),
+            vendedor_nombre: _limpiarTextoKardex(ro[3]),
+            locacion_nombre: _limpiarTextoKardex(ro[5]),
+            fecha_montaje: _formatearFechaHora(ro[6])
+          };
+        }
+      }
+
+      const sheetZonas = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.ZONAS.NOMBRE);
+      if (sheetZonas && sheetZonas.getLastRow() > 1) {
+        const dZ = sheetZonas.getDataRange().getValues();
+        for (let j = 1; j < dZ.length; j++) {
+          const rz = dZ[j];
+          const idReg = _limpiarTextoKardex(rz[0]);
+          const cant = Number(rz[6]) || 0;
+          const actZ = rz[12];
+          if (!idReg || cant <= 0 || actZ === 0 || String(actZ) === "0" || String(actZ).toUpperCase() === "FALSE") continue;
+
+          const codFilaZ = _limpiarTextoKardex(rz[3]).toUpperCase();
+          if (codFilaZ !== codBuscado) continue;
+
+          const zonaTxt = _limpiarTextoKardex(rz[1]);
+          const zonaUpper = zonaTxt.toUpperCase();
+          const idOds = _limpiarTextoKardex(rz[7]);
+          const infoOds = idOds && mapaOds[idOds] ? mapaOds[idOds] : null;
+
+          const itemZona = {
+            id_reg: idReg,
+            zona: zonaTxt || "SIN ZONA",
+            bodega_base: _limpiarTextoKardex(rz[2]),
+            cantidad: cant,
+            id_ods: idOds,
+            fecha_montaje: _formatearFechaHora(rz[8]) || (infoOds ? infoOds.fecha_montaje : ""),
+            locacion_nombre: _limpiarTextoKardex(rz[9]) || (infoOds ? infoOds.locacion_nombre : ""),
+            nombre_evento: _limpiarTextoKardex(rz[10]) || (infoOds ? infoOds.nombre_evento : ""),
+            vendedor_nombre: infoOds ? infoOds.vendedor_nombre : "",
+            fecha_actualizacion: _formatearFechaHora(rz[11])
+          };
+
+          if (zonaUpper === "LOCACIONES") {
+            totalEnEvento += cant;
+            detallesEnEvento.push(itemZona);
+          } else {
+            totalAlistamiento += cant;
+            detallesAlistamiento.push(itemZona);
+          }
+        }
+      }
+
+      detallesAlistamiento.sort(function (a, b) {
+        const cmpZ = String(a.zona || "").localeCompare(String(b.zona || ""));
+        if (cmpZ !== 0) return cmpZ;
+        return String(a.fecha_montaje || "9999").localeCompare(String(b.fecha_montaje || "9999"));
+      });
+
+      detallesEnEvento.sort(function (a, b) {
+        const cmpF = String(a.fecha_montaje || "9999").localeCompare(String(b.fecha_montaje || "9999"));
+        if (cmpF !== 0) return cmpF;
+        return String(a.locacion_nombre || "").localeCompare(String(b.locacion_nombre || ""));
+      });
+    } catch (eOp) {
+      Logger.log("Aviso leyendo ZONAS_ALISTAMIENTO para Kardex: " + eOp.message);
+    }
+
     return {
       exito: true,
       carpeta_fotos_id: EYS_CONFIG.IDS.FOLDER_FOTOS_INVENTARIO,
@@ -2824,18 +2908,18 @@ function apiObtenerKardexArticulo(codigoRaw) {
       articulo: articuloEncontrado,
       resumen: {
         stock_total: articuloEncontrado.cantidad_total,
-        alistamiento: 0,
+        alistamiento: totalAlistamiento,
         en_ruta: 0,
-        en_evento: 0
+        en_evento: totalEnEvento
       },
       detalles: {
-        alistamiento: [],
+        alistamiento: detallesAlistamiento,
         en_ruta: [],
-        en_evento: []
+        en_evento: detallesEnEvento
       },
       movimientos_eys: [],
       altas_bajas_stock: [],
-      fase_datos: "FASE_1_CASCARON"
+      fase_datos: "FASE_2_ALISTAMIENTO_EVENTO"
     };
   } catch (err) {
     return { exito: false, error: err.message };
