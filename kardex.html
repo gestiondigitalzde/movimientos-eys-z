@@ -140,7 +140,47 @@
       font-size: 1.85rem;
       font-weight: 900;
       line-height: 1.15;
-      margin: 6px 0 6px 0;
+      margin: 6px 0 4px 0;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-of-total {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .kpi-sub-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: inline-block;
+      margin-bottom: 2px;
+    }
+
+    .stock-dist-strip {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+    }
+
+    .stock-dist-bar {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+      display: flex;
+      margin-top: 6px;
+    }
+
+    .stock-dist-seg {
+      height: 100%;
+      transition: width 0.35s ease;
     }
 
     .kpi-cta {
@@ -630,33 +670,48 @@
               Consultado en vivo desde Inventario General
             </p>
 
+            <!-- BARRA VISUAL DE DISTRIBUCIÓN DEL STOCK TOTAL (EVITA SUMAR DOBLE) -->
+            <div class="stock-dist-strip" id="resumen-distribucion-stock">
+              <div class="d-flex align-items-center justify-content-between flex-wrap gap-2" style="font-size: 0.78rem;">
+                <span class="fw-bold" id="txt-dist-titulo">Distribución del inventario total</span>
+                <span class="text-muted fw-semibold" id="txt-dist-leyenda">---</span>
+              </div>
+              <div class="stock-dist-bar" id="barra-dist-stock">
+                <div class="stock-dist-seg" id="seg-dist-bodega" style="width: 100%; background: #00a9e0;" title="Disponibles en bodega"></div>
+                <div class="stock-dist-seg" id="seg-dist-alist" style="width: 0%; background: #f59e0b;" title="En Alistamiento"></div>
+                <div class="stock-dist-seg" id="seg-dist-ruta" style="width: 0%; background: #6366f1;" title="En Ruta"></div>
+                <div class="stock-dist-seg" id="seg-dist-evento" style="width: 0%; background: #10b981;" title="En Evento"></div>
+              </div>
+            </div>
+
             <!-- 4 TARJETAS DE DISTRIBUCIÓN (SIN DESGLOSE AMONTONADO · CLIC PARA VER DETALLES) -->
             <div class="row g-2 g-md-3">
               <div class="col-6 col-lg-3">
                 <button type="button" class="kpi-box" style="border-left: 4px solid #00a9e0;" onclick="abrirModalDetalleKpi('STOCK_TOTAL')">
                   <span class="kpi-label"><i class="bi bi-boxes text-primary"></i>Stock Total</span>
-                  <div class="kpi-value text-primary" id="kpi-stock-total">0</div>
+                  <div class="kpi-value text-primary"><span id="kpi-stock-total">0</span></div>
+                  <span class="kpi-sub-pill" id="kpi-sub-bodega">0 libres en bodega</span>
                   <span class="kpi-cta no-print">Clic para ver detalles <i class="bi bi-chevron-right"></i></span>
                 </button>
               </div>
               <div class="col-6 col-lg-3">
                 <button type="button" class="kpi-box" style="border-left: 4px solid #f59e0b;" onclick="abrirModalDetalleKpi('ALISTAMIENTO')">
                   <span class="kpi-label"><i class="bi bi-box-seam text-warning"></i>Alistamiento</span>
-                  <div class="kpi-value text-warning" id="kpi-alistamiento">0</div>
+                  <div class="kpi-value text-warning"><span id="kpi-alistamiento">0</span><span class="kpi-of-total" id="kpi-alist-de">de 0</span></div>
                   <span class="kpi-cta no-print">Clic para ver detalles <i class="bi bi-chevron-right"></i></span>
                 </button>
               </div>
               <div class="col-6 col-lg-3">
                 <button type="button" class="kpi-box" style="border-left: 4px solid #6366f1;" onclick="abrirModalDetalleKpi('EN_RUTA')">
                   <span class="kpi-label"><i class="bi bi-truck" style="color:#6366f1;"></i>En Ruta</span>
-                  <div class="kpi-value" style="color:#6366f1;" id="kpi-en-ruta">0</div>
+                  <div class="kpi-value" style="color:#6366f1;"><span id="kpi-en-ruta">0</span><span class="kpi-of-total" id="kpi-ruta-de">de 0</span></div>
                   <span class="kpi-cta no-print">Clic para ver detalles <i class="bi bi-chevron-right"></i></span>
                 </button>
               </div>
               <div class="col-6 col-lg-3">
                 <button type="button" class="kpi-box" style="border-left: 4px solid #10b981;" onclick="abrirModalDetalleKpi('EN_EVENTO')">
                   <span class="kpi-label"><i class="bi bi-building-check text-success"></i>En Evento</span>
-                  <div class="kpi-value text-success" id="kpi-en-evento">0</div>
+                  <div class="kpi-value text-success"><span id="kpi-en-evento">0</span><span class="kpi-of-total" id="kpi-evento-de">de 0</span></div>
                   <span class="kpi-cta no-print">Clic para ver detalles <i class="bi bi-chevron-right"></i></span>
                 </button>
               </div>
@@ -1171,10 +1226,52 @@
       document.getElementById("txt-meta-actualizacion").innerHTML =
         'Última consulta: <b>' + escaparHtmlKardex(KARDEX_DATA.actualizado_en || "") + '</b>';
 
-      document.getElementById("kpi-stock-total").textContent = Number(res.stock_total ?? art.cantidad_total ?? 0);
-      document.getElementById("kpi-alistamiento").textContent = Number(res.alistamiento || 0);
-      document.getElementById("kpi-en-ruta").textContent = Number(res.en_ruta || 0);
-      document.getElementById("kpi-en-evento").textContent = Number(res.en_evento || 0);
+      const stockTotal = Math.max(0, Number(res.stock_total ?? art.cantidad_total ?? 0));
+      const cantAlist = Math.max(0, Number(res.alistamiento || 0));
+      const cantRuta = Math.max(0, Number(res.en_ruta || 0));
+      const cantEvento = Math.max(0, Number(res.en_evento || 0));
+      const cantEnOp = cantAlist + cantRuta + cantEvento;
+      const cantLibresBodega = Math.max(0, stockTotal - cantEnOp);
+      const excedenteOp = Math.max(0, cantEnOp - stockTotal);
+
+      document.getElementById("kpi-stock-total").textContent = stockTotal;
+      document.getElementById("kpi-alistamiento").textContent = cantAlist;
+      document.getElementById("kpi-en-ruta").textContent = cantRuta;
+      document.getElementById("kpi-en-evento").textContent = cantEvento;
+
+      document.getElementById("kpi-alist-de").textContent = "de " + stockTotal;
+      document.getElementById("kpi-ruta-de").textContent = "de " + stockTotal;
+      document.getElementById("kpi-evento-de").textContent = "de " + stockTotal;
+
+      const subBod = document.getElementById("kpi-sub-bodega");
+      if (subBod) {
+        if (excedenteOp > 0) {
+          subBod.innerHTML = '<span class="text-danger">Operación excede por +' + excedenteOp + '</span>';
+        } else {
+          subBod.innerHTML = '<span class="text-primary">' + cantLibresBodega + '</span> ' + (cantLibresBodega === 1 ? "libre en bodega" : "libres en bodega");
+        }
+      }
+
+      const distTit = document.getElementById("txt-dist-titulo");
+      const distLey = document.getElementById("txt-dist-leyenda");
+      if (distTit) {
+        distTit.innerHTML = 'Distribución de tus <span class="text-primary">' + stockTotal + ' ' + (stockTotal === 1 ? "pieza total" : "piezas totales") + '</span>';
+      }
+      if (distLey) {
+        const partesLey = [];
+        partesLey.push('<span style="color:#00a9e0;">●</span> ' + cantLibresBodega + ' en bodega');
+        if (cantAlist > 0) partesLey.push('<span style="color:#f59e0b;">●</span> ' + cantAlist + ' alistamiento');
+        if (cantRuta > 0) partesLey.push('<span style="color:#6366f1;">●</span> ' + cantRuta + ' en ruta');
+        if (cantEvento > 0) partesLey.push('<span style="color:#10b981;">●</span> ' + cantEvento + ' en evento');
+        if (excedenteOp > 0) partesLey.push('<span class="text-danger fw-bold">⚠ +' + excedenteOp + ' sobre stock</span>');
+        distLey.innerHTML = partesLey.join(' &nbsp;·&nbsp; ');
+      }
+
+      const baseBar = Math.max(stockTotal, cantEnOp, 1);
+      document.getElementById("seg-dist-bodega").style.width = ((cantLibresBodega / baseBar) * 100).toFixed(1) + "%";
+      document.getElementById("seg-dist-alist").style.width = ((cantAlist / baseBar) * 100).toFixed(1) + "%";
+      document.getElementById("seg-dist-ruta").style.width = ((cantRuta / baseBar) * 100).toFixed(1) + "%";
+      document.getElementById("seg-dist-evento").style.width = ((cantEvento / baseBar) * 100).toFixed(1) + "%";
 
       pintarFotoPrincipal();
       actualizarBotonUbicacionFicha();
@@ -1255,12 +1352,25 @@
       const cuerpoEl = document.getElementById("modal-kpi-cuerpo");
 
       if (tipoKpi === "STOCK_TOTAL") {
+        const resKpi = KARDEX_DATA.resumen || {};
+        const totInv = Math.max(0, Number(resKpi.stock_total ?? art.cantidad_total ?? 0));
+        const cAlist = Math.max(0, Number(resKpi.alistamiento || 0));
+        const cRuta = Math.max(0, Number(resKpi.en_ruta || 0));
+        const cEvento = Math.max(0, Number(resKpi.en_evento || 0));
+        const cLibres = Math.max(0, totInv - (cAlist + cRuta + cEvento));
         tituloEl.innerHTML = '<i class="bi bi-boxes text-primary"></i><span>Detalle · Stock Total</span>';
         cuerpoEl.innerHTML = `
           <div class="p-3 rounded-4 mb-3 text-center" style="background: var(--bg-subtle); border: 1px solid var(--border-color);">
-            <div class="small fw-bold text-uppercase text-muted">Cantidad Total en Inventario</div>
-            <div class="display-5 fw-black text-primary my-1" style="font-weight:900;">${Number(art.cantidad_total || 0)}</div>
-            <div class="small text-muted">Piezas totales registradas</div>
+            <div class="small fw-bold text-uppercase text-muted">Inventario Total de la Empresa</div>
+            <div class="display-5 fw-black text-primary my-1" style="font-weight:900;">${totInv}</div>
+            <div class="small text-muted">De estas ${totInv} piezas, <b>${cLibres}</b> están libres en bodega y <b>${cAlist + cRuta + cEvento}</b> en operación</div>
+          </div>
+          <div class="p-3 rounded-4 mb-3" style="background: var(--bg-subtle); border: 1px solid var(--border-color);">
+            <div class="small fw-bold text-uppercase text-muted mb-2">¿Dónde están repartidas estas ${totInv} piezas?</div>
+            <div class="detail-kv-row py-1"><span class="fw-semibold"><span style="color:#00a9e0;">●</span> Libres en Bodega</span><strong>${cLibres} pzas</strong></div>
+            <div class="detail-kv-row py-1"><span class="fw-semibold"><span style="color:#f59e0b;">●</span> En Alistamiento</span><strong>${cAlist} pzas</strong></div>
+            <div class="detail-kv-row py-1"><span class="fw-semibold"><span style="color:#6366f1;">●</span> En Ruta</span><strong>${cRuta} pzas</strong></div>
+            <div class="detail-kv-row py-1"><span class="fw-semibold"><span style="color:#10b981;">●</span> En Evento</span><strong>${cEvento} pzas</strong></div>
           </div>
           <div>
             <div class="detail-kv-row"><span class="text-muted fw-semibold">Código</span><strong class="text-uppercase">${escaparHtmlKardex(art.codigo)}</strong></div>
