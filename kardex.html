@@ -3,7 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kardex de Artículo · ERP ZÚÑIGA</title>
+  <meta name="referrer" content="no-referrer">
+  <title>Kardex de Artículos · Inventario General</title>
+  <link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1eFvxd-Z325JIwTU1VNFm-8fgX_twcIO0=w128">
+  <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1eFvxd-Z325JIwTU1VNFm-8fgX_twcIO0=w256">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <style>
@@ -20,13 +23,129 @@
     }
 
     [data-theme="dark"] {
+      color-scheme: dark;
       --bg-body: #0b1120;
       --bg-card: #111827;
       --bg-subtle: #1e293b;
       --text-main: #f8fafc;
-      --text-muted: #94a3b8;
+      --text-muted: #cbd5e1;
       --border-color: #334155;
       --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.35);
+      --bs-body-color: #f8fafc;
+      --bs-secondary-color: #cbd5e1;
+      --bs-tertiary-color: #94a3b8;
+      --bs-border-color: #334155;
+    }
+
+    [data-theme="dark"] .text-muted {
+      color: #94a3b8 !important;
+    }
+
+    [data-theme="dark"] .form-control,
+    [data-theme="dark"] .form-select,
+    [data-theme="dark"] .catalogo-search-input,
+    [data-theme="dark"] .input-kardex {
+      color: #f8fafc !important;
+    }
+
+    [data-theme="dark"] .form-control::placeholder,
+    [data-theme="dark"] .catalogo-search-input::placeholder,
+    [data-theme="dark"] .input-kardex::placeholder {
+      color: #94a3b8 !important;
+      opacity: 1;
+    }
+
+    [data-theme="dark"] .btn-outline-secondary {
+      color: #e2e8f0;
+      border-color: #475569;
+    }
+
+    [data-theme="dark"] .btn-outline-secondary:hover {
+      background-color: #334155;
+      border-color: #64748b;
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .btn-outline-primary {
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
+    [data-theme="dark"] .btn-outline-primary:hover {
+      background-color: #0284c7;
+      border-color: #0284c7;
+      color: #ffffff;
+    }
+
+    [data-theme="dark"] .btn-dark {
+      background-color: #334155;
+      border-color: #475569;
+      color: #f8fafc;
+    }
+
+    [data-theme="dark"] .btn-dark:hover {
+      background-color: #475569;
+      border-color: #64748b;
+    }
+
+    [data-theme="dark"] .btn-close {
+      filter: invert(1) grayscale(100%) brightness(200%);
+    }
+
+    [data-theme="dark"] .badge.bg-dark {
+      background-color: #1e293b !important;
+      border: 1px solid #475569;
+      color: #f8fafc !important;
+    }
+
+    [data-theme="dark"] .bodega-chip-btn {
+      color: #cbd5e1;
+      border-color: #475569;
+      background: #1e293b;
+    }
+
+    [data-theme="dark"] .bodega-chip-btn.active {
+      color: #ffffff;
+      border-color: var(--color-primary);
+      background: var(--color-primary);
+    }
+
+    [data-theme="dark"] .form-check-input {
+      background-color: #334155;
+      border-color: #64748b;
+    }
+
+    [data-theme="dark"] .form-check-label {
+      color: #e2e8f0 !important;
+    }
+
+    [data-theme="dark"] .catalogo-metric-pill.text-muted {
+      color: #cbd5e1 !important;
+      border-color: #475569;
+    }
+
+    [data-theme="dark"] .catalogo-metric-pill.text-primary {
+      color: #38bdf8 !important;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    [data-theme="dark"] .paginacion-btn {
+      color: #e2e8f0;
+      border-color: #475569;
+      background: #1e293b;
+    }
+
+    [data-theme="dark"] .paginacion-btn.active {
+      color: #ffffff;
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+    }
+
+    [data-theme="dark"] .table-kardex {
+      --bs-table-bg: transparent;
+      --bs-table-color: #f1f5f9;
+      --bs-table-hover-bg: rgba(56, 189, 248, 0.08);
+      --bs-table-hover-color: #ffffff;
     }
 
     body {
@@ -551,6 +670,408 @@
       50% { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
     }
 
+    /* HOME / CATÁLOGO PRINCIPAL, BARRA STICKY Y MOTOR EN VIVO */
+    a.brand-home-link {
+      text-decoration: none;
+      color: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      border-radius: 12px;
+      padding: 2px 6px 2px 2px;
+      transition: opacity 0.15s ease;
+    }
+
+    a.brand-home-link:hover {
+      opacity: 0.85;
+    }
+
+    .live-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      color: #059669;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      user-select: none;
+    }
+
+    [data-theme="dark"] .live-status-pill {
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.16);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      animation: liveDotPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes liveDotPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .catalogo-hero {
+      padding: 10px 4px 14px;
+    }
+
+    .catalogo-hero-title {
+      font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+      font-weight: 900;
+      letter-spacing: -0.6px;
+      line-height: 1.08;
+      margin: 0;
+    }
+
+    .catalogo-hero-subtitle {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .catalogo-sticky-bar {
+      position: sticky;
+      top: 56px;
+      z-index: 95;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    [data-theme="dark"] .catalogo-sticky-bar {
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    }
+
+    .catalogo-search-wrap {
+      position: relative;
+    }
+
+    .catalogo-search-icon {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      pointer-events: none;
+    }
+
+    .catalogo-search-input {
+      padding: 11px 42px 11px 44px;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: 999px !important;
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+    }
+
+    .catalogo-search-input:focus {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(0, 169, 224, 0.16);
+    }
+
+    .catalogo-search-clear {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .catalogo-search-clear:hover {
+      background: rgba(148, 163, 184, 0.18);
+      color: var(--text-main);
+    }
+
+    .bodega-chip-btn {
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .bodega-chip-btn:hover {
+      border-color: var(--color-primary);
+      color: var(--text-main);
+    }
+
+    .bodega-chip-btn.active {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #ffffff;
+    }
+
+    .catalogo-item-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 11px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      text-decoration: none;
+      color: var(--text-main);
+      transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.35s ease;
+    }
+
+    .catalogo-item-row:hover {
+      border-color: var(--color-primary);
+      box-shadow: 0 6px 18px rgba(0, 169, 224, 0.12);
+      transform: translateY(-1px);
+      color: var(--text-main);
+    }
+
+    .catalogo-thumb-btn {
+      width: 58px;
+      height: 58px;
+      min-width: 58px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 0;
+      cursor: default;
+    }
+
+    .catalogo-thumb-btn.has-photo {
+      cursor: zoom-in;
+    }
+
+    .catalogo-thumb-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.2s ease;
+    }
+
+    .catalogo-thumb-btn.has-photo:hover img {
+      transform: scale(1.08);
+    }
+
+    .badge-ya-erp {
+      background: rgba(16, 185, 129, 0.14);
+      color: #059669;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    [data-theme="dark"] .badge-ya-erp {
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.18);
+    }
+
+    .badge-sin-verificar {
+      background: rgba(245, 158, 11, 0.14);
+      color: #b45309;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    [data-theme="dark"] .badge-sin-verificar {
+      color: #fbbf24;
+    }
+
+    .catalogo-metrics-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+
+    .catalogo-metric-pill {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    .paginacion-btn {
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.82rem;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .paginacion-btn:hover:not(:disabled) {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+    }
+
+    .paginacion-btn.active {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #ffffff;
+    }
+
+    .paginacion-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* DESTELLO AZUL ESTILO FACEBOOK AL DETECTAR CAMBIOS EN VIVO */
+    .live-flash-blue {
+      animation: liveFlashBlueAnim 3.4s ease-out !important;
+    }
+
+    @keyframes liveFlashBlueAnim {
+      0% {
+        background-color: rgba(14, 165, 233, 0.32);
+        box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.75);
+        border-color: #0ea5e9;
+      }
+      30% {
+        background-color: rgba(14, 165, 233, 0.24);
+        box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.45);
+        border-color: #0ea5e9;
+      }
+      100% {
+        background-color: var(--bg-card);
+        box-shadow: none;
+      }
+    }
+
+    .live-toast-stack {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 2600;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: min(410px, calc(100vw - 32px));
+      pointer-events: none;
+    }
+
+    .live-toast-item {
+      pointer-events: auto;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-left: 4px solid #0ea5e9;
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      animation: toastSlideIn 0.25s ease-out;
+    }
+
+    @keyframes toastSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 767.98px) {
+      .kardex-topbar {
+        padding-top: 6px !important;
+        padding-bottom: 6px !important;
+      }
+      .kardex-topbar .btn-sm {
+        padding: 4px 9px !important;
+        font-size: 0.78rem;
+      }
+      .live-status-pill {
+        padding: 3px 8px;
+        font-size: 0.68rem;
+      }
+      .catalogo-hero {
+        padding: 4px 2px 10px;
+      }
+      .catalogo-sticky-bar {
+        top: 52px;
+        padding: 10px 10px;
+        border-radius: 14px;
+      }
+      .catalogo-search-input {
+        font-size: 16px; /* Evita zoom forzado en Safari iOS */
+        padding: 9px 38px 9px 40px;
+      }
+      .catalogo-item-row {
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 12px;
+      }
+      .catalogo-item-nombre {
+        white-space: normal !important;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .catalogo-metrics-wrap {
+        width: 100%;
+        justify-content: flex-start;
+      }
+      .mapa-blueprint-frame {
+        min-height: 240px;
+        padding: 8px;
+      }
+      .live-toast-stack {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        max-width: none;
+      }
+      .paginacion-btn {
+        min-width: 36px;
+        height: 36px;
+      }
+    }
+
     @media print {
       .no-print { display: none !important; }
       body { background: #ffffff !important; color: #000000 !important; }
@@ -564,26 +1085,37 @@
   <header class="kardex-topbar py-2 px-3 px-md-4 no-print">
     <div class="container-xl d-flex align-items-center justify-content-between gap-2 flex-wrap">
       <div class="d-flex align-items-center gap-2">
-        <img src="https://drive.google.com/thumbnail?id=1eFvxd-Z325JIwTU1VNFm-8fgX_twcIO0&sz=w200"
-             onerror="this.style.display='none'"
-             style="width: 38px; height: 38px; object-fit: contain;"
-             class="rounded-circle border bg-white p-1"
-             alt="Zúñiga Deco">
-        <div>
-          <div class="fw-bold lh-sm" style="font-size: 0.96rem;">KARDEX DE ARTÍCULO · INVENTARIO GENERAL</div>
-          <div class="text-muted" style="font-size: 0.74rem;">Consulta directa de ficha y movimientos</div>
-        </div>
+        <a href="kardex.html" id="link-home-brand" class="brand-home-link" onclick="manejarClickHome(event)" title="Ir al catálogo principal de artículos">
+          <img src="https://drive.google.com/thumbnail?id=1eFvxd-Z325JIwTU1VNFm-8fgX_twcIO0&sz=w200"
+               referrerpolicy="no-referrer"
+               onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://lh3.googleusercontent.com/d/1eFvxd-Z325JIwTU1VNFm-8fgX_twcIO0=w200';}"
+               style="width: 38px; height: 38px; object-fit: contain;"
+               class="rounded-circle border bg-white p-1"
+               alt="Zúñiga Deco">
+          <div id="brand-topbar-texto" class="d-none">
+            <div class="fw-bold lh-sm" style="font-size: 0.96rem;">KARDEX DE ARTÍCULOS · INVENTARIO GENERAL</div>
+            <div class="text-muted" style="font-size: 0.74rem;">Consulta directa de catálogo, ficha y movimientos</div>
+          </div>
+        </a>
       </div>
 
       <div class="d-flex align-items-center gap-2 flex-wrap">
-        <div class="input-group input-group-sm" style="width: 215px;">
-          <input type="text" id="input-buscar-codigo-top" class="form-control rounded-start-pill input-kardex fw-bold text-uppercase" placeholder="Código (ej. B3000001)" onkeydown="if(event.key==='Enter') irACodigoBuscado()">
-          <button class="btn btn-primary rounded-end-pill px-3 fw-bold" type="button" onclick="irACodigoBuscado()" title="Consultar otro código">
+        <a href="kardex.html" id="btn-volver-catalogo" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold d-none" onclick="manejarClickHome(event)" title="Volver a la lista completa">
+          <i class="bi bi-arrow-left me-1"></i>Catálogo
+        </a>
+
+        <span class="live-status-pill" id="badge-en-vivo-top" title="Actualización automática silenciosa activa">
+          <span class="live-dot"></span>En vivo
+        </span>
+
+        <div class="input-group input-group-sm" id="buscador-rapido-top-wrap" style="width: 195px;">
+          <input type="text" id="input-buscar-codigo-top" class="form-control rounded-start-pill input-kardex fw-bold text-uppercase" placeholder="Código rápido..." onkeydown="if(event.key==='Enter') irACodigoBuscado()">
+          <button class="btn btn-primary rounded-end-pill px-3 fw-bold" type="button" onclick="irACodigoBuscado()" title="Ir directo al código">
             <i class="bi bi-search"></i>
           </button>
         </div>
 
-        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" onclick="recargarKardexActual()" title="Recargar datos en vivo">
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" onclick="recargarVistaActual()" title="Recargar datos en vivo">
           <i class="bi bi-arrow-clockwise" id="ico-recargar-kardex"></i>
         </button>
         <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" onclick="alternarTemaKardex()" title="Cambiar tema Claro / Oscuro">
@@ -592,7 +1124,7 @@
         <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" id="btn-modo-editor" onclick="abrirModalModoEditor()" title="Modo Editor (fotos y ubicaciones)">
           <i class="bi bi-tools" id="ico-modo-editor"></i><span class="ms-1 d-none" id="lbl-modo-editor-activo">Editor</span>
         </button>
-        <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 fw-bold" onclick="window.print()">
+        <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 fw-bold d-none d-md-inline-flex align-items-center" onclick="window.print()">
           <i class="bi bi-printer-fill me-1"></i>Imprimir
         </button>
       </div>
@@ -601,11 +1133,11 @@
 
   <main class="container-xl py-3 py-md-4">
 
-    <!-- BANNER DE ESTADO (CARGANDO / ERROR / SIN CÓDIGO) -->
-    <div id="estado-kardex-carga" class="kardex-card p-5 text-center mb-4">
+    <!-- BANNER DE ESTADO (CARGANDO / ERROR) -->
+    <div id="estado-kardex-carga" class="kardex-card p-5 text-center mb-4 d-none">
       <div class="spinner-border text-primary mb-3" style="width: 2.8rem; height: 2.8rem;" role="status"></div>
-      <h5 class="fw-bold mb-1">Consultando Inventario General...</h5>
-      <p class="text-muted small mb-0" id="txt-sub-carga">Cargando ficha del artículo</p>
+      <h5 class="fw-bold mb-1" id="titulo-carga-kardex">Consultando Inventario General...</h5>
+      <p class="text-muted small mb-0" id="txt-sub-carga">Cargando información</p>
     </div>
 
     <div id="estado-kardex-error" class="kardex-card p-4 p-md-5 text-center mb-4 d-none">
@@ -613,7 +1145,10 @@
       <h5 class="fw-bold mb-1" id="titulo-error-kardex">Artículo no encontrado</h5>
       <p class="text-muted small mb-3" id="detalle-error-kardex"></p>
       <div class="d-flex justify-content-center gap-2 flex-wrap">
-        <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold" onclick="recargarKardexActual()">
+        <a href="kardex.html" class="btn btn-outline-primary rounded-pill px-4 fw-bold" onclick="manejarClickHome(event)">
+          <i class="bi bi-list-ul me-1"></i>Ir al Catálogo
+        </a>
+        <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold" onclick="recargarVistaActual()">
           <i class="bi bi-arrow-clockwise me-1"></i>Reintentar
         </button>
       </div>
@@ -622,10 +1157,72 @@
     <!-- AVISO DE MODO PRUEBA LOCAL (SOLO SI EL BACKEND AÚN NO SE HA DESPLEGADO) -->
     <div id="banner-aviso-local-demo" class="alert alert-warning border-0 rounded-4 py-2 px-3 small fw-semibold d-none no-print mb-3">
       <i class="bi bi-info-circle-fill me-1"></i>
-      <span>Vista previa local activa: los datos reales se cargarán en cuanto se publique la actualización en la nube.</span>
+      <span id="txt-aviso-local-demo">Vista previa local activa: los datos reales se cargarán en cuanto se publique la actualización en la nube.</span>
     </div>
 
-    <!-- CONTENIDO PRINCIPAL DEL KARDEX -->
+    <!-- VISTA 1: PÁGINA PRINCIPAL / CATÁLOGO COMPLETO DE ARTÍCULOS -->
+    <div id="vista-catalogo-home" class="d-none">
+      <div class="catalogo-hero">
+        <h1 class="catalogo-hero-title">KARDEX DE ARTÍCULOS</h1>
+        <div class="catalogo-hero-subtitle">Inventario General</div>
+      </div>
+
+      <!-- BARRA FLOTANTE STICKY DE BÚSQUEDA Y FILTROS (VIAJA CON EL SCROLL) -->
+      <div class="catalogo-sticky-bar no-print" id="barra-filtros-catalogo-sticky">
+        <div class="catalogo-search-wrap mb-2">
+          <i class="bi bi-search catalogo-search-icon"></i>
+          <input type="text"
+                 id="input-buscar-catalogo"
+                 class="form-control catalogo-search-input"
+                 placeholder="Buscar por nombre o código (ej. B3000001, Mesa coctelera, Silla...)"
+                 autocomplete="off"
+                 oninput="alEscribirBusquedaCatalogo()">
+          <button type="button" class="catalogo-search-clear d-none" id="btn-limpiar-busqueda-cat" onclick="limpiarBusquedaCatalogo()" title="Limpiar búsqueda">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <!-- FILTRO COMPACTO DE BODEGAS -->
+            <div class="d-flex align-items-center gap-1 flex-wrap" id="filtro-bodegas-catalogo">
+              <button type="button" class="bodega-chip-btn active" data-bodega="TODAS" onclick="cambiarBodegaCatalogo('TODAS')">Todas</button>
+              <button type="button" class="bodega-chip-btn" data-bodega="BONFIL" onclick="cambiarBodegaCatalogo('BONFIL')">Bonfil</button>
+              <button type="button" class="bodega-chip-btn" data-bodega="CEDIS" onclick="cambiarBodegaCatalogo('CEDIS')">CEDIS</button>
+              <button type="button" class="bodega-chip-btn" data-bodega="PUERTO" onclick="cambiarBodegaCatalogo('PUERTO')">Puerto</button>
+            </div>
+
+            <!-- SWITCH DE OCULTOS / SIN VERIFICAR (SIEMPRE DESACTIVADO AL ENTRAR) -->
+            <div class="form-check form-switch mb-0 ms-md-2 d-flex align-items-center gap-2">
+              <input class="form-check-input mt-0" type="checkbox" role="switch" id="switch-mostrar-ocultos" onchange="alCambiarSwitchOcultos()" style="cursor: pointer;">
+              <label class="form-check-label small fw-bold text-muted" for="switch-mostrar-ocultos" style="cursor: pointer;">
+                Mostrar sin verificar
+              </label>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center gap-2">
+            <span class="small text-muted fw-semibold" id="txt-resumen-paginacion-top">0 artículos</span>
+            <div class="d-flex align-items-center gap-1" id="controles-pag-rapida-top">
+              <button type="button" class="paginacion-btn" id="btn-pag-prev-top" onclick="irAPaginaCatalogo(CATALOGO_PAGINA - 1)" title="Página anterior">
+                <i class="bi bi-chevron-left"></i>
+              </button>
+              <button type="button" class="paginacion-btn" id="btn-pag-next-top" onclick="irAPaginaCatalogo(CATALOGO_PAGINA + 1)" title="Página siguiente">
+                <i class="bi bi-chevron-right"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LISTA DE 100 ARTÍCULOS POR PÁGINA -->
+      <div id="lista-catalogo-items" class="d-flex flex-column gap-2"></div>
+
+      <!-- PAGINACIÓN INFERIOR COMPLETA -->
+      <div id="paginacion-catalogo-footer" class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3 pt-2 no-print"></div>
+    </div>
+
+    <!-- VISTA 2: CONTENIDO PRINCIPAL DEL KARDEX (FICHA INDIVIDUAL EN GRANDE) -->
     <div id="contenido-kardex-principal" class="d-none">
 
       <!-- TARJETA PRINCIPAL DEL ARTÍCULO -->
@@ -663,6 +1260,9 @@
               <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-3 py-2 rounded-pill fw-bold" id="badge-bodega-art">
                 <i class="bi bi-geo-alt-fill me-1"></i>---
               </span>
+              <span class="badge-ya-erp d-none" id="badge-ya-erp-ficha">
+                <i class="bi bi-check-circle-fill me-1"></i>Ya en el ERP
+              </span>
             </div>
 
             <h2 class="mb-1" style="font-weight: 900; letter-spacing: -0.3px;" id="txt-nombre-art">---</h2>
@@ -687,7 +1287,7 @@
             <!-- 4 TARJETAS DE DISTRIBUCIÓN (SIN DESGLOSE AMONTONADO · CLIC PARA VER DETALLES) -->
             <div class="row g-2 g-md-3">
               <div class="col-6 col-lg-3">
-                <button type="button" class="kpi-box" style="border-left: 4px solid #00a9e0;" onclick="abrirModalDetalleKpi('STOCK_TOTAL')">
+                <button type="button" class="kpi-box" id="card-kpi-stock" style="border-left: 4px solid #00a9e0;" onclick="abrirModalDetalleKpi('STOCK_TOTAL')">
                   <span class="kpi-label"><i class="bi bi-boxes text-primary"></i>Stock Total</span>
                   <div class="kpi-value text-primary"><span id="kpi-stock-total">0</span></div>
                   <span class="kpi-sub-pill" id="kpi-sub-bodega">0 libres en bodega</span>
@@ -695,21 +1295,21 @@
                 </button>
               </div>
               <div class="col-6 col-lg-3">
-                <button type="button" class="kpi-box" style="border-left: 4px solid #f59e0b;" onclick="abrirModalDetalleKpi('ALISTAMIENTO')">
+                <button type="button" class="kpi-box" id="card-kpi-alistamiento" style="border-left: 4px solid #f59e0b;" onclick="abrirModalDetalleKpi('ALISTAMIENTO')">
                   <span class="kpi-label"><i class="bi bi-box-seam text-warning"></i>Alistamiento</span>
                   <div class="kpi-value text-warning"><span id="kpi-alistamiento">0</span><span class="kpi-of-total" id="kpi-alist-de">de 0</span></div>
                   <span class="kpi-cta no-print">Clic para ver detalles <i class="bi bi-chevron-right"></i></span>
                 </button>
               </div>
               <div class="col-6 col-lg-3">
-                <button type="button" class="kpi-box" style="border-left: 4px solid #6366f1;" onclick="abrirModalDetalleKpi('EN_RUTA')">
+                <button type="button" class="kpi-box" id="card-kpi-en-ruta" style="border-left: 4px solid #6366f1;" onclick="abrirModalDetalleKpi('EN_RUTA')">
                   <span class="kpi-label"><i class="bi bi-truck" style="color:#6366f1;"></i>En Ruta</span>
                   <div class="kpi-value" style="color:#6366f1;"><span id="kpi-en-ruta">0</span><span class="kpi-of-total" id="kpi-ruta-de">de 0</span></div>
                   <span class="kpi-cta no-print">Clic para ver detalles <i class="bi bi-chevron-right"></i></span>
                 </button>
               </div>
               <div class="col-6 col-lg-3">
-                <button type="button" class="kpi-box" style="border-left: 4px solid #10b981;" onclick="abrirModalDetalleKpi('EN_EVENTO')">
+                <button type="button" class="kpi-box" id="card-kpi-en-evento" style="border-left: 4px solid #10b981;" onclick="abrirModalDetalleKpi('EN_EVENTO')">
                   <span class="kpi-label"><i class="bi bi-building-check text-success"></i>En Evento</span>
                   <div class="kpi-value text-success"><span id="kpi-en-evento">0</span><span class="kpi-of-total" id="kpi-evento-de">de 0</span></div>
                   <span class="kpi-cta no-print">Clic para ver detalles <i class="bi bi-chevron-right"></i></span>
@@ -1051,10 +1651,28 @@
 
     let KARDEX_DATA = null;
     let CODIGO_ACTUAL = "";
+    let VISTA_ACTUAL = "CATALOGO"; // "CATALOGO" | "FICHA"
     let EDITOR_TOKEN = localStorage.getItem("eys_kardex_editor_token") || "";
     let MODO_EDITOR_ACTIVO = false;
     let MODO_EDITOR_LOCAL_FALLBACK = false;
     let MODO_PREVIEW_SIN_BACKEND = false;
+
+    let CATALOGO_CARGADO = false;
+    let CATALOGO_CARGANDO = false;
+    let CATALOGO_DEMO_LOCAL = false;
+    let CATALOGO_ITEMS = [];
+    let CATALOGO_FILTRADOS = [];
+    let CATALOGO_PAGINA = 1;
+    const CATALOGO_POR_PAGINA = 100;
+    let CATALOGO_BODEGA = "TODAS";
+    let CATALOGO_MOSTRAR_OCULTOS = false;
+    let CATALOGO_SCROLL_GUARDADO = 0;
+    let CATALOGO_TIMER_BUSQUEDA = null;
+
+    let LIVE_TIMER_ID = null;
+    let LIVE_EN_CURSO = false;
+    let LIVE_ULTIMA_REV_MS = 0;
+    let MODAL_KPI_ABIERTO = "";
 
     let MAPA_ESTADO = {
       bodegaVista: "BE",
@@ -1085,9 +1703,31 @@
       return await resp.json();
     }
 
+    function obtenerUrlHomeLimpia() {
+      return window.location.pathname || "kardex.html";
+    }
+
+    function obtenerUrlArticulo(codigo) {
+      return obtenerUrlHomeLimpia() + "?codigo=" + encodeURIComponent(String(codigo || "").trim().toUpperCase());
+    }
+
     function obtenerCodigoDesdeUrl() {
       const params = new URLSearchParams(window.location.search);
       return String(params.get("codigo") || params.get("kardex") || params.get("cod") || "").trim().toUpperCase();
+    }
+
+    function normalizarTextoBusqueda(txt) {
+      return String(txt || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim();
+    }
+
+    function construirUrlFotoDrive(fileId, anchoPx) {
+      const id = String(fileId || "").trim();
+      if (!id) return "";
+      return "https:" + "/" + "/lh3.googleusercontent.com/d/" + id + "=w" + (anchoPx || 240);
     }
 
     document.addEventListener("DOMContentLoaded", function() {
@@ -1095,31 +1735,118 @@
       document.documentElement.setAttribute("data-theme", temaGuardado);
       actualizarIconoTemaKardex(temaGuardado);
 
+      const urlHome = obtenerUrlHomeLimpia();
+      const linkBrand = document.getElementById("link-home-brand");
+      const btnVolver = document.getElementById("btn-volver-catalogo");
+      if (linkBrand) linkBrand.setAttribute("href", urlHome);
+      if (btnVolver) btnVolver.setAttribute("href", urlHome);
+
+      // El switch de ocultos SIEMPRE arranca desactivado al entrar
+      const swOcultos = document.getElementById("switch-mostrar-ocultos");
+      if (swOcultos) swOcultos.checked = false;
+      CATALOGO_MOSTRAR_OCULTOS = false;
+
       document.addEventListener("keydown", function(e) {
         if (e.key === "Escape") cerrarLightboxFoto();
       });
 
-      verificarSesionEditorGuardada();
+      const modalKpiEl = document.getElementById("modalDetalleKpi");
+      if (modalKpiEl) {
+        modalKpiEl.addEventListener("hidden.bs.modal", function() {
+          MODAL_KPI_ABIERTO = "";
+        });
+      }
 
+      window.addEventListener("popstate", function() {
+        sincronizarVistaConUrlActual();
+      });
+
+      document.addEventListener("visibilitychange", function() {
+        if (document.visibilityState === "visible") {
+          const ahora = Date.now();
+          if (ahora - LIVE_ULTIMA_REV_MS >= 18000) {
+            verificarCambiosEnVivoSilencioso();
+          }
+        }
+      });
+
+      verificarSesionEditorGuardada();
+      sincronizarVistaConUrlActual();
+      iniciarMotorEnVivo();
+    });
+
+    function sincronizarVistaConUrlActual() {
       const codUrl = obtenerCodigoDesdeUrl();
       if (codUrl) {
+        VISTA_ACTUAL = "FICHA";
+        document.getElementById("vista-catalogo-home").classList.add("d-none");
+        document.getElementById("btn-volver-catalogo").classList.remove("d-none");
+        document.getElementById("brand-topbar-texto").classList.remove("d-none");
+        document.getElementById("buscador-rapido-top-wrap").classList.remove("d-none");
         document.getElementById("input-buscar-codigo-top").value = codUrl;
         cargarKardexPorCodigo(codUrl);
       } else {
-        mostrarErrorKardex(
-          "Ingresa un Código de Artículo",
-          "Agrega ?codigo=B3000001 al enlace o escribe el código en el buscador de arriba para consultar su Kardex."
-        );
+        mostrarVistaCatalogoHome(false);
       }
-    });
+    }
+
+    function esClickNavegacionInterna(ev) {
+      if (!ev) return true;
+      if (ev.button !== 0) return false; // Clic central (scroll) o derecho: comportamiento nativo del navegador
+      if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return false; // Shift/Ctrl/Cmd: pestaña/ventana nueva nativa
+      return true;
+    }
+
+    function manejarClickHome(ev) {
+      if (!esClickNavegacionInterna(ev)) return;
+      ev.preventDefault();
+      irAlHomeCatalogo();
+    }
+
+    function manejarClickArticuloLista(ev, codigo) {
+      if (!esClickNavegacionInterna(ev)) return;
+      ev.preventDefault();
+      abrirArticuloDesdeLista(codigo);
+    }
+
+    function irAlHomeCatalogo() {
+      const urlHome = obtenerUrlHomeLimpia();
+      if (window.location.search) {
+        window.history.pushState({ vista: "CATALOGO" }, "", urlHome);
+      }
+      mostrarVistaCatalogoHome(false);
+    }
+
+    function abrirArticuloDesdeLista(codigo) {
+      const cod = String(codigo || "").trim().toUpperCase();
+      if (!cod) return;
+      if (VISTA_ACTUAL === "CATALOGO") {
+        CATALOGO_SCROLL_GUARDADO = window.scrollY || 0;
+      }
+      window.history.pushState({ vista: "FICHA", codigo: cod }, "", obtenerUrlArticulo(cod));
+      VISTA_ACTUAL = "FICHA";
+      document.getElementById("vista-catalogo-home").classList.add("d-none");
+      document.getElementById("btn-volver-catalogo").classList.remove("d-none");
+      document.getElementById("brand-topbar-texto").classList.remove("d-none");
+      document.getElementById("buscador-rapido-top-wrap").classList.remove("d-none");
+      document.getElementById("input-buscar-codigo-top").value = cod;
+      window.scrollTo({ top: 0, behavior: "instant" });
+      cargarKardexPorCodigo(cod);
+    }
 
     function irACodigoBuscado() {
       const inp = document.getElementById("input-buscar-codigo-top");
       const cod = String((inp && inp.value) || "").trim().toUpperCase();
       if (!cod) return;
-      const nuevaUrl = window.location.pathname + "?codigo=" + encodeURIComponent(cod);
-      window.history.replaceState({}, "", nuevaUrl);
-      cargarKardexPorCodigo(cod);
+      abrirArticuloDesdeLista(cod);
+    }
+
+    function recargarVistaActual() {
+      if (VISTA_ACTUAL === "CATALOGO") {
+        cargarCatalogoKardex(true);
+      } else {
+        recargarKardexActual();
+      }
     }
 
     function recargarKardexActual() {
@@ -1127,16 +1854,18 @@
       if (cod) cargarKardexPorCodigo(cod);
     }
 
-    function mostrarEstadoCarga(cod) {
+    function mostrarEstadoCarga(cod, mensajePersonalizado) {
       document.getElementById("estado-kardex-carga").classList.remove("d-none");
       document.getElementById("estado-kardex-error").classList.add("d-none");
       document.getElementById("contenido-kardex-principal").classList.add("d-none");
-      document.getElementById("txt-sub-carga").textContent = "Buscando código " + cod + " en INVENTARIO GENERAL...";
+      document.getElementById("vista-catalogo-home").classList.add("d-none");
+      document.getElementById("txt-sub-carga").textContent = mensajePersonalizado || ("Buscando código " + cod + " en INVENTARIO GENERAL...");
     }
 
     function mostrarErrorKardex(titulo, detalle) {
       document.getElementById("estado-kardex-carga").classList.add("d-none");
       document.getElementById("contenido-kardex-principal").classList.add("d-none");
+      document.getElementById("vista-catalogo-home").classList.add("d-none");
       document.getElementById("estado-kardex-error").classList.remove("d-none");
       document.getElementById("titulo-error-kardex").textContent = titulo;
       document.getElementById("detalle-error-kardex").textContent = detalle;
@@ -1193,6 +1922,7 @@
 
         if (res && res.exito && res.articulo) {
           KARDEX_DATA = res;
+          LIVE_ULTIMA_REV_MS = Date.now();
           renderizarKardexCompleto();
           return;
         }
@@ -1223,6 +1953,10 @@
       document.getElementById("txt-nombre-art").textContent = art.nombre || "SIN NOMBRE";
       document.getElementById("badge-tipo-art").innerHTML = '<i class="bi bi-tag-fill me-1"></i>' + escaparHtmlKardex(art.tipo || "GENERAL");
       document.getElementById("badge-bodega-art").innerHTML = '<i class="bi bi-geo-alt-fill me-1"></i>Bodega Base: ' + escaparHtmlKardex(art.bodega_base || "SIN BODEGA");
+      const badgeErpFicha = document.getElementById("badge-ya-erp-ficha");
+      if (badgeErpFicha) {
+        badgeErpFicha.classList.toggle("d-none", art.verificacion_f !== "SI");
+      }
       document.getElementById("txt-meta-actualizacion").innerHTML =
         'Última consulta: <b>' + escaparHtmlKardex(KARDEX_DATA.actualizado_en || "") + '</b>';
 
@@ -1346,6 +2080,7 @@
     // =========================================================================
     function abrirModalDetalleKpi(tipoKpi) {
       if (!KARDEX_DATA || !KARDEX_DATA.articulo) return;
+      MODAL_KPI_ABIERTO = tipoKpi;
       const art = KARDEX_DATA.articulo;
       const det = KARDEX_DATA.detalles || {};
       const tituloEl = document.getElementById("modal-kpi-titulo");
@@ -1755,6 +2490,7 @@
         if (KARDEX_DATA && KARDEX_DATA.articulo) {
           KARDEX_DATA.articulo.foto_id = res.foto_id;
           KARDEX_DATA.articulo.foto_url = res.foto_url;
+          sincronizarArticuloEnCatalogoMemoria(KARDEX_DATA.articulo.codigo, { f: res.foto_id });
         }
         pintarFotoPrincipal();
         if (estInline) {
@@ -2335,6 +3071,7 @@
 
         if (KARDEX_DATA && KARDEX_DATA.articulo) {
           KARDEX_DATA.articulo.ubicacion = res.ubicacion;
+          sincronizarArticuloEnCatalogoMemoria(KARDEX_DATA.articulo.codigo, { m: res.ubicacion });
         }
         actualizarBotonUbicacionFicha();
         est.className = "alert alert-success py-2 px-3 small fw-bold mb-2";
@@ -2383,6 +3120,7 @@
 
         if (KARDEX_DATA && KARDEX_DATA.articulo) {
           KARDEX_DATA.articulo.ubicacion = "";
+          sincronizarArticuloEnCatalogoMemoria(KARDEX_DATA.articulo.codigo, { m: "" });
         }
         actualizarBotonUbicacionFicha();
         renderizarModalUbicacionCompleto();
@@ -2533,6 +3271,550 @@
       localStorage.setItem("eys_z_theme", nuevo);
       actualizarIconoTemaKardex(nuevo);
     }
+
+    // =========================================================================
+    // PÁGINA PRINCIPAL: CATÁLOGO DE ARTÍCULOS CON PAGINACIÓN (100/PÁGINA)
+    // =========================================================================
+    function mostrarVistaCatalogoHome(forzarRecarga) {
+      VISTA_ACTUAL = "CATALOGO";
+      CODIGO_ACTUAL = "";
+      document.title = "Kardex de Artículos · Inventario General";
+      document.getElementById("btn-volver-catalogo").classList.add("d-none");
+      document.getElementById("brand-topbar-texto").classList.add("d-none");
+      document.getElementById("buscador-rapido-top-wrap").classList.add("d-none");
+      document.getElementById("contenido-kardex-principal").classList.add("d-none");
+      document.getElementById("estado-kardex-error").classList.add("d-none");
+      document.getElementById("input-buscar-codigo-top").value = "";
+
+      if (CATALOGO_CARGADO && !forzarRecarga) {
+        document.getElementById("estado-kardex-carga").classList.add("d-none");
+        document.getElementById("vista-catalogo-home").classList.remove("d-none");
+        aplicarFiltrosCatalogo(false);
+        if (CATALOGO_SCROLL_GUARDADO > 0) {
+          const yTarget = CATALOGO_SCROLL_GUARDADO;
+          setTimeout(() => window.scrollTo({ top: yTarget, behavior: "instant" }), 20);
+        }
+        return;
+      }
+
+      cargarCatalogoKardex(Boolean(forzarRecarga));
+    }
+
+    function construirCatalogoDemoLocal() {
+      return [
+        { c: "B3000001", n: "MESA COCTELERA RECTANGULAR NEGRA", t: "MOBILIARIO", vf: "SI", h: 12, b: "BONFIL", m: "BE, P1, 62.5, 44.0", e: "ACTIVO", f: "", al: 3, ru: 0, ev: 2 },
+        { c: "B3000002", n: "MESA COCTELERA VINTAGE BLANCA", t: "MOBILIARIO", vf: "si", h: 5, b: "BONFIL", m: "BE, P1, 30.0, 52.0", e: "ACTIVO", f: "", al: 2, ru: 0, ev: 0 },
+        { c: "B3000010", n: "TELA GASA BLANCA 6 METROS", t: "TELAS", vf: "SI", h: 40, b: "BONFIL", m: "BE, P2, 48.0, 60.0, R2, N3", e: "ACTIVO", f: "", al: 0, ru: 0, ev: 10 },
+        { c: "C3000004", n: "SILLA CROSSBACK MADERA NATURAL", t: "MOBILIARIO", vf: "si", h: 180, b: "CEDIS", m: "", e: "ACTIVO", f: "", al: 25, ru: 0, ev: 40 },
+        { c: "P3000008", n: "SALA LOUNGE VINTAGE BEIGE", t: "MOBILIARIO", vf: "si", h: 8, b: "PUERTO", m: "", e: "ACTIVO", f: "", al: 0, ru: 0, ev: 0 },
+        { c: "B3000099", n: "ARTICULO PENDIENTE DE CONTEO Y MEDIDAS", t: "MANUALIDADES", vf: "", h: 4, b: "BONFIL", m: "", e: "ACTIVO", f: "", al: 0, ru: 0, ev: 0 }
+      ];
+    }
+
+    async function cargarCatalogoKardex(forzar) {
+      if (CATALOGO_CARGANDO) return;
+      CATALOGO_CARGANDO = true;
+      CATALOGO_DEMO_LOCAL = false;
+      document.getElementById("banner-aviso-local-demo").classList.add("d-none");
+      mostrarEstadoCarga("", "Cargando catálogo completo de INVENTARIO GENERAL...");
+
+      try {
+        const res = await llamarApiKardexPost({ action: "obtenerCatalogoKardex" });
+        CATALOGO_CARGANDO = false;
+
+        if (res && res.exito && Array.isArray(res.items)) {
+          CATALOGO_ITEMS = res.items.map(prepararItemCatalogoIndexado);
+          CATALOGO_CARGADO = true;
+          LIVE_ULTIMA_REV_MS = Date.now();
+          document.getElementById("estado-kardex-carga").classList.add("d-none");
+          document.getElementById("vista-catalogo-home").classList.remove("d-none");
+          aplicarFiltrosCatalogo(true);
+          return;
+        }
+
+        const errMsg = String((res && res.error) || "");
+        if (errMsg.indexOf("Acción POST no reconocida") !== -1 && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
+          CATALOGO_DEMO_LOCAL = true;
+          CATALOGO_ITEMS = construirCatalogoDemoLocal().map(prepararItemCatalogoIndexado);
+          CATALOGO_CARGADO = true;
+          document.getElementById("txt-aviso-local-demo").textContent = "Vista previa local activa (datos de muestra): el catálogo real de 6,000+ artículos cargará al subir backend/Code.js mediante clasp.";
+          document.getElementById("banner-aviso-local-demo").classList.remove("d-none");
+          document.getElementById("estado-kardex-carga").classList.add("d-none");
+          document.getElementById("vista-catalogo-home").classList.remove("d-none");
+          aplicarFiltrosCatalogo(true);
+          return;
+        }
+
+        mostrarErrorKardex("No se pudo cargar el catálogo", errMsg || "Ocurrió un error al consultar INVENTARIO GENERAL.");
+      } catch (err) {
+        CATALOGO_CARGANDO = false;
+        mostrarErrorKardex("Error de conexión", "No fue posible cargar el catálogo: " + (err && err.message ? err.message : String(err)));
+      }
+    }
+
+    function detectarGrupoBodegaCatalogo(it) {
+      const b = String(it.b || "").trim().toUpperCase();
+      const c = String(it.c || "").trim().toUpperCase();
+      if (b.indexOf("CEDIS") !== -1 || c.indexOf("C") === 0) return "CEDIS";
+      if (b.indexOf("PUERTO") !== -1 || c.indexOf("P") === 0) return "PUERTO";
+      if (b.indexOf("BONFIL") !== -1 || c.indexOf("B") === 0) return "BONFIL";
+      return "OTRA";
+    }
+
+    function prepararItemCatalogoIndexado(raw) {
+      const it = Object.assign({}, raw);
+      it._codUpper = String(it.c || "").trim().toUpperCase();
+      it._grupoBod = detectarGrupoBodegaCatalogo(it);
+      it._search = normalizarTextoBusqueda((it.c || "") + " " + (it.n || "") + " " + (it.t || ""));
+      return it;
+    }
+
+    function sincronizarArticuloEnCatalogoMemoria(codigo, campos) {
+      if (!CATALOGO_CARGADO || !codigo) return;
+      const target = String(codigo).trim().toUpperCase();
+      for (let i = 0; i < CATALOGO_ITEMS.length; i++) {
+        if (CATALOGO_ITEMS[i]._codUpper === target) {
+          Object.assign(CATALOGO_ITEMS[i], campos);
+          break;
+        }
+      }
+    }
+
+    function alEscribirBusquedaCatalogo() {
+      const inp = document.getElementById("input-buscar-catalogo");
+      const btnClear = document.getElementById("btn-limpiar-busqueda-cat");
+      if (btnClear && inp) {
+        btnClear.classList.toggle("d-none", !inp.value.trim());
+      }
+      if (CATALOGO_TIMER_BUSQUEDA) clearTimeout(CATALOGO_TIMER_BUSQUEDA);
+      CATALOGO_TIMER_BUSQUEDA = setTimeout(() => {
+        aplicarFiltrosCatalogo(true);
+      }, 120);
+    }
+
+    function limpiarBusquedaCatalogo() {
+      const inp = document.getElementById("input-buscar-catalogo");
+      if (inp) {
+        inp.value = "";
+        inp.focus();
+      }
+      const btnClear = document.getElementById("btn-limpiar-busqueda-cat");
+      if (btnClear) btnClear.classList.add("d-none");
+      aplicarFiltrosCatalogo(true);
+    }
+
+    function cambiarBodegaCatalogo(bodega) {
+      CATALOGO_BODEGA = bodega;
+      document.querySelectorAll("#filtro-bodegas-catalogo .bodega-chip-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-bodega") === bodega);
+      });
+      aplicarFiltrosCatalogo(true);
+    }
+
+    function alCambiarSwitchOcultos() {
+      const sw = document.getElementById("switch-mostrar-ocultos");
+      CATALOGO_MOSTRAR_OCULTOS = Boolean(sw && sw.checked);
+      aplicarFiltrosCatalogo(true);
+    }
+
+    function aplicarFiltrosCatalogo(reiniciarPagina) {
+      const q = normalizarTextoBusqueda(document.getElementById("input-buscar-catalogo")?.value || "");
+      const terminos = q ? q.split(/\s+/).filter(Boolean) : [];
+
+      CATALOGO_FILTRADOS = CATALOGO_ITEMS.filter(it => {
+        // Regla estricta Columna F: "si" (minúscula) o "SI" (mayúscula) visibles por defecto
+        const esVerificado = (it.vf === "si" || it.vf === "SI");
+        if (!CATALOGO_MOSTRAR_OCULTOS && !esVerificado) return false;
+
+        if (CATALOGO_BODEGA !== "TODAS" && it._grupoBod !== CATALOGO_BODEGA) return false;
+
+        if (terminos.length > 0) {
+          for (let t = 0; t < terminos.length; t++) {
+            if (it._search.indexOf(terminos[t]) === -1) return false;
+          }
+        }
+        return true;
+      });
+
+      const totalPags = Math.max(1, Math.ceil(CATALOGO_FILTRADOS.length / CATALOGO_POR_PAGINA));
+      if (reiniciarPagina || CATALOGO_PAGINA > totalPags) {
+        CATALOGO_PAGINA = 1;
+      }
+      renderizarPaginaCatalogo();
+    }
+
+    function irAPaginaCatalogo(nuevaPag) {
+      const totalPags = Math.max(1, Math.ceil(CATALOGO_FILTRADOS.length / CATALOGO_POR_PAGINA));
+      const target = Math.max(1, Math.min(totalPags, Number(nuevaPag) || 1));
+      if (target === CATALOGO_PAGINA) return;
+      CATALOGO_PAGINA = target;
+      renderizarPaginaCatalogo();
+      const stickyBar = document.getElementById("barra-filtros-catalogo-sticky");
+      if (stickyBar) {
+        const y = Math.max(0, stickyBar.offsetTop - 72);
+        window.scrollTo({ top: y, behavior: "smooth" });
+      }
+    }
+
+    function alClicarFotoLista(ev, fotoId, codigo, nombre) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (!fotoId) return;
+      abrirLightboxConImagen(
+        construirUrlFotoDrive(fotoId, 1000),
+        codigo + " · " + nombre,
+        "Vista ampliada del artículo"
+      );
+    }
+
+    function construirHtmlFilaCatalogo(it) {
+      const codEsc = escaparHtmlKardex(it.c);
+      const nomEsc = escaparHtmlKardex(it.n || "SIN NOMBRE");
+      const tipoEsc = escaparHtmlKardex(it.t || "GENERAL");
+      const bodEsc = escaparHtmlKardex(it.b || "SIN BODEGA");
+      const urlArt = obtenerUrlArticulo(it.c);
+
+      const tot = Math.max(0, Number(it.h) || 0);
+      const al = Math.max(0, Number(it.al) || 0);
+      const ru = Math.max(0, Number(it.ru) || 0);
+      const ev = Math.max(0, Number(it.ev) || 0);
+      const libres = Math.max(0, tot - (al + ru + ev));
+
+      const fotoThumbUrl = it.f ? construirUrlFotoDrive(it.f, 220) : "";
+      const fotoIdEsc = escaparHtmlKardex(it.f || "");
+      const codJs = String(it.c || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      const nomJs = String(it.n || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      const fotoJs = String(it.f || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+
+      const thumbHtml = fotoThumbUrl
+        ? `<button type="button" class="catalogo-thumb-btn has-photo" title="Clic para ampliar foto" onclick="alClicarFotoLista(event, '${fotoJs}', '${codJs}', '${nomJs}')">
+             <img src="${escaparHtmlKardex(fotoThumbUrl)}" alt="${nomEsc}" loading="lazy" onerror="this.parentElement.classList.remove('has-photo'); this.parentElement.innerHTML='<i class=\\'bi bi-image text-muted fs-4 opacity-50\\'></i>';">
+           </button>`
+        : `<div class="catalogo-thumb-btn" title="Sin fotografía">
+             <i class="bi bi-image text-muted fs-4 opacity-50"></i>
+           </div>`;
+
+      const badgeErp = it.vf === "SI"
+        ? '<span class="badge-ya-erp"><i class="bi bi-check-circle-fill me-1"></i>Ya en el ERP</span>'
+        : (it.vf !== "si" ? '<span class="badge-sin-verificar"><i class="bi bi-eye-slash me-1"></i>Sin verificar</span>' : "");
+
+      const ubicParsed = parsearUbicacionColumnaM(it.m);
+      const badgeMapa = ubicParsed.estructurada && MAPAS_BODEGAS[ubicParsed.bodega]
+        ? `<span class="small text-danger fw-semibold"><i class="bi bi-geo-alt-fill me-1"></i>${escaparHtmlKardex(MAPAS_BODEGAS[ubicParsed.bodega].nombre)} · ${escaparHtmlKardex(ubicParsed.piso)}</span>`
+        : "";
+
+      return `
+        <a href="${escaparHtmlKardex(urlArt)}" class="catalogo-item-row" data-codigo="${codEsc}" onclick="manejarClickArticuloLista(event, '${codJs}')">
+          ${thumbHtml}
+          <div class="flex-grow-1 min-w-0">
+            <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+              <span class="badge bg-dark rounded-pill px-2 py-1" style="font-size: 0.78rem;">${codEsc}</span>
+              ${badgeErp}
+              <span class="small text-muted fw-semibold"><i class="bi bi-tag me-1"></i>${tipoEsc}</span>
+              <span class="small text-muted fw-semibold"><i class="bi bi-building me-1"></i>${bodEsc}</span>
+              ${badgeMapa}
+            </div>
+            <div class="fw-bold text-truncate catalogo-item-nombre" style="font-size: 0.98rem;">${nomEsc}</div>
+          </div>
+
+          <div class="catalogo-metrics-wrap">
+            <span class="catalogo-metric-pill text-primary" title="Stock Total">Total: ${tot}</span>
+            <span class="catalogo-metric-pill" title="Libres en bodega">Bodega: ${libres}</span>
+            <span class="catalogo-metric-pill ${al > 0 ? "border-warning text-warning" : "text-muted"}" title="En Alistamiento">Alist.: ${al}</span>
+            <span class="catalogo-metric-pill ${ev > 0 ? "border-success text-success" : "text-muted"}" title="En Evento">Evento: ${ev}</span>
+            <i class="bi bi-chevron-right text-muted d-none d-md-inline ms-1"></i>
+          </div>
+        </a>`;
+    }
+
+    function renderizarPaginaCatalogo() {
+      const total = CATALOGO_FILTRADOS.length;
+      const totalPags = Math.max(1, Math.ceil(total / CATALOGO_POR_PAGINA));
+      const inicio = (CATALOGO_PAGINA - 1) * CATALOGO_POR_PAGINA;
+      const fin = Math.min(total, inicio + CATALOGO_POR_PAGINA);
+      const paginaItems = CATALOGO_FILTRADOS.slice(inicio, fin);
+
+      const txtRes = document.getElementById("txt-resumen-paginacion-top");
+      if (txtRes) {
+        txtRes.textContent = total === 0
+          ? "0 artículos"
+          : ("Mostrando " + (inicio + 1) + "–" + fin + " de " + total.toLocaleString("es-MX") + " artículos · Pág. " + CATALOGO_PAGINA + "/" + totalPags);
+      }
+
+      const prevTop = document.getElementById("btn-pag-prev-top");
+      const nextTop = document.getElementById("btn-pag-next-top");
+      if (prevTop) prevTop.disabled = CATALOGO_PAGINA <= 1;
+      if (nextTop) nextTop.disabled = CATALOGO_PAGINA >= totalPags;
+
+      const listaEl = document.getElementById("lista-catalogo-items");
+      if (paginaItems.length === 0) {
+        listaEl.innerHTML = `
+          <div class="kardex-card p-5 text-center text-muted">
+            <i class="bi bi-search display-5 d-block mb-2 opacity-50"></i>
+            <h6 class="fw-bold mb-1">No se encontraron artículos</h6>
+            <p class="small mb-0">Ajusta el texto de búsqueda, cambia la bodega o activa "Mostrar sin verificar".</p>
+          </div>`;
+      } else {
+        listaEl.innerHTML = paginaItems.map(construirHtmlFilaCatalogo).join("");
+      }
+
+      renderizarControlesPaginacionInferior(total, totalPags, inicio, fin);
+    }
+
+    function renderizarControlesPaginacionInferior(total, totalPags, inicio, fin) {
+      const foot = document.getElementById("paginacion-catalogo-footer");
+      if (!foot) return;
+      if (total <= CATALOGO_POR_PAGINA) {
+        foot.innerHTML = total > 0
+          ? `<span class="small text-muted fw-semibold">Mostrando los ${total.toLocaleString("es-MX")} artículos encontrados.</span>`
+          : "";
+        return;
+      }
+
+      const botones = [];
+      botones.push(`<button type="button" class="paginacion-btn" ${CATALOGO_PAGINA <= 1 ? "disabled" : ""} onclick="irAPaginaCatalogo(${CATALOGO_PAGINA - 1})"><i class="bi bi-chevron-left me-1"></i>Anterior</button>`);
+
+      const paginasMostrar = new Set([1, totalPags, CATALOGO_PAGINA - 1, CATALOGO_PAGINA, CATALOGO_PAGINA + 1]);
+      const ordenadas = Array.from(paginasMostrar).filter(p => p >= 1 && p <= totalPags).sort((a, b) => a - b);
+
+      let anterior = 0;
+      ordenadas.forEach(p => {
+        if (anterior && p - anterior > 1) {
+          botones.push('<span class="px-1 text-muted fw-bold">…</span>');
+        }
+        botones.push(`<button type="button" class="paginacion-btn ${p === CATALOGO_PAGINA ? "active" : ""}" onclick="irAPaginaCatalogo(${p})">${p}</button>`);
+        anterior = p;
+      });
+
+      botones.push(`<button type="button" class="paginacion-btn" ${CATALOGO_PAGINA >= totalPags ? "disabled" : ""} onclick="irAPaginaCatalogo(${CATALOGO_PAGINA + 1})">Siguiente<i class="bi bi-chevron-right ms-1"></i></button>`);
+
+      foot.innerHTML = `
+        <span class="small text-muted fw-semibold">Mostrando ${inicio + 1}–${fin} de ${total.toLocaleString("es-MX")} artículos</span>
+        <div class="d-flex align-items-center gap-1 flex-wrap">${botones.join("")}</div>`;
+    }
+
+    // =========================================================================
+    // MOTOR "EN VIVO": ACTUALIZACIÓN SILENCIOSA + DESTELLO AZUL + TOAST FORMAL
+    // =========================================================================
+    function iniciarMotorEnVivo() {
+      if (LIVE_TIMER_ID) clearInterval(LIVE_TIMER_ID);
+      LIVE_TIMER_ID = setInterval(() => {
+        if (document.visibilityState !== "visible") return;
+        const ahora = Date.now();
+        const intervaloMs = (VISTA_ACTUAL === "FICHA") ? 25000 : 35000;
+        if (ahora - LIVE_ULTIMA_REV_MS < intervaloMs) return;
+        verificarCambiosEnVivoSilencioso();
+      }, 5000);
+    }
+
+    function destellarElementoEnVivo(el) {
+      if (!el) return;
+      el.classList.remove("live-flash-blue");
+      void el.offsetWidth; // Reiniciar animación si repite
+      el.classList.add("live-flash-blue");
+      setTimeout(() => {
+        el.classList.remove("live-flash-blue");
+      }, 3600);
+    }
+
+    function mostrarNotificacionEnVivo(mensajeFormal) {
+      const stack = document.getElementById("live-toast-stack");
+      if (!stack || !mensajeFormal) return;
+
+      const item = document.createElement("div");
+      item.className = "live-toast-item";
+      item.innerHTML = `
+        <i class="bi bi-bell-fill text-info mt-1 flex-shrink-0"></i>
+        <div class="flex-grow-1">${escaparHtmlKardex(mensajeFormal)}</div>
+        <button type="button" class="btn-close btn-close-white btn-sm flex-shrink-0" style="font-size:0.65rem;" onclick="this.parentElement.remove()"></button>`;
+      stack.appendChild(item);
+
+      while (stack.children.length > 4) {
+        stack.removeChild(stack.firstChild);
+      }
+
+      setTimeout(() => {
+        if (item.parentElement) item.remove();
+      }, 6500);
+    }
+
+    async function verificarCambiosEnVivoSilencioso() {
+      if (LIVE_EN_CURSO || MODO_PREVIEW_SIN_BACKEND || CATALOGO_DEMO_LOCAL) return;
+      LIVE_EN_CURSO = true;
+      LIVE_ULTIMA_REV_MS = Date.now();
+
+      try {
+        if (VISTA_ACTUAL === "FICHA" && CODIGO_ACTUAL && KARDEX_DATA && KARDEX_DATA.articulo) {
+          const codConsulta = CODIGO_ACTUAL;
+          const res = await llamarApiKardexPost({
+            action: "obtenerKardexArticulo",
+            codigo: codConsulta
+          });
+          if (res && res.exito && res.articulo && VISTA_ACTUAL === "FICHA" && CODIGO_ACTUAL === codConsulta) {
+            compararYAplicarCambiosFicha(res);
+          }
+        } else if (VISTA_ACTUAL === "CATALOGO" && CATALOGO_CARGADO) {
+          const res = await llamarApiKardexPost({
+            action: "obtenerResumenOperativoKardex"
+          });
+          if (res && res.exito && res.estados && VISTA_ACTUAL === "CATALOGO") {
+            compararYAplicarCambiosCatalogo(res.estados);
+          }
+        }
+      } catch (e) {
+        // Silencioso en segundo plano para nunca interrumpir al usuario
+      } finally {
+        LIVE_EN_CURSO = false;
+      }
+    }
+
+    function compararYAplicarCambiosFicha(nuevaData) {
+      const prevArt = KARDEX_DATA.articulo || {};
+      const prevRes = KARDEX_DATA.resumen || {};
+      const newArt = nuevaData.articulo || {};
+      const newRes = nuevaData.resumen || {};
+
+      const cambiosTxt = [];
+      const tarjetasDestellar = [];
+
+      const oldStock = Number(prevRes.stock_total ?? prevArt.cantidad_total ?? 0);
+      const newStock = Number(newRes.stock_total ?? newArt.cantidad_total ?? 0);
+      if (oldStock !== newStock) {
+        cambiosTxt.push("Stock Total " + oldStock + " \u2192 " + newStock);
+        tarjetasDestellar.push("card-kpi-stock");
+      }
+
+      const oldAlist = Number(prevRes.alistamiento || 0);
+      const newAlist = Number(newRes.alistamiento || 0);
+      if (oldAlist !== newAlist) {
+        cambiosTxt.push("Alistamiento " + oldAlist + " \u2192 " + newAlist);
+        tarjetasDestellar.push("card-kpi-alistamiento");
+      }
+
+      const oldRuta = Number(prevRes.en_ruta || 0);
+      const newRuta = Number(newRes.en_ruta || 0);
+      if (oldRuta !== newRuta) {
+        cambiosTxt.push("En Ruta " + oldRuta + " \u2192 " + newRuta);
+        tarjetasDestellar.push("card-kpi-en-ruta");
+      }
+
+      const oldEv = Number(prevRes.en_evento || 0);
+      const newEv = Number(newRes.en_evento || 0);
+      if (oldEv !== newEv) {
+        cambiosTxt.push("En Evento " + oldEv + " \u2192 " + newEv);
+        tarjetasDestellar.push("card-kpi-en-evento");
+      }
+
+      if (String(prevArt.ubicacion || "") !== String(newArt.ubicacion || "")) {
+        cambiosTxt.push("Ubicación actualizada");
+        tarjetasDestellar.push("btn-ver-ubicacion");
+      }
+
+      if (String(prevArt.foto_id || "") !== String(newArt.foto_id || "")) {
+        cambiosTxt.push("Fotografía actualizada");
+        tarjetasDestellar.push("box-foto-articulo");
+      }
+
+      const oldMovs = Array.isArray(KARDEX_DATA.movimientos_eys) ? KARDEX_DATA.movimientos_eys.length : 0;
+      const newMovs = Array.isArray(nuevaData.movimientos_eys) ? nuevaData.movimientos_eys.length : 0;
+      if (newMovs > oldMovs) {
+        const diffM = newMovs - oldMovs;
+        cambiosTxt.push(diffM === 1 ? "Nuevo movimiento operativo" : (diffM + " nuevos movimientos operativos"));
+      }
+
+      const oldStockMovs = Array.isArray(KARDEX_DATA.altas_bajas_stock) ? KARDEX_DATA.altas_bajas_stock.length : 0;
+      const newStockMovs = Array.isArray(nuevaData.altas_bajas_stock) ? nuevaData.altas_bajas_stock.length : 0;
+      if (newStockMovs > oldStockMovs) {
+        const diffS = newStockMovs - oldStockMovs;
+        cambiosTxt.push(diffS === 1 ? "Nuevo registro de alta/baja" : (diffS + " nuevos registros de alta/baja"));
+      }
+
+      // También refrescar silenciosamente si cambió el detalle interno de zonas aunque el total sea igual
+      const cambioDetalles = JSON.stringify(KARDEX_DATA.detalles || {}) !== JSON.stringify(nuevaData.detalles || {});
+      if (cambiosTxt.length === 0 && !cambioDetalles) return;
+
+      KARDEX_DATA = nuevaData;
+      renderizarKardexCompleto();
+
+      // Mantener sincronizada la memoria del catálogo
+      sincronizarArticuloEnCatalogoMemoria(newArt.codigo, {
+        h: newStock,
+        al: newAlist,
+        ru: newRuta,
+        ev: newEv,
+        m: newArt.ubicacion || "",
+        f: newArt.foto_id || "",
+        vf: newArt.verificacion_f || ""
+      });
+
+      // Si tenía un modal de detalle KPI abierto, actualizarlo también en vivo
+      if (MODAL_KPI_ABIERTO) {
+        abrirModalDetalleKpi(MODAL_KPI_ABIERTO);
+      }
+
+      tarjetasDestellar.forEach(idEl => destellarElementoEnVivo(document.getElementById(idEl)));
+      if (cambiosTxt.length > 0) {
+        destellarElementoEnVivo(document.getElementById("resumen-distribucion-stock"));
+        mostrarNotificacionEnVivo(newArt.codigo + ": " + cambiosTxt.join(", "));
+      }
+    }
+
+    function compararYAplicarCambiosCatalogo(estadosNuevos) {
+      const mensajes = [];
+      const codigosCambiados = [];
+
+      for (let i = 0; i < CATALOGO_ITEMS.length; i++) {
+        const it = CATALOGO_ITEMS[i];
+        const nuevo = estadosNuevos[it._codUpper] || { al: 0, ru: 0, ev: 0 };
+        const oldAl = Number(it.al) || 0;
+        const oldRu = Number(it.ru) || 0;
+        const oldEv = Number(it.ev) || 0;
+        const newAl = Number(nuevo.al) || 0;
+        const newRu = Number(nuevo.ru) || 0;
+        const newEv = Number(nuevo.ev) || 0;
+
+        if (oldAl === newAl && oldRu === newRu && oldEv === newEv) continue;
+
+        const diffs = [];
+        if (oldAl !== newAl) diffs.push("Alistamiento " + oldAl + " \u2192 " + newAl);
+        if (oldRu !== newRu) diffs.push("En Ruta " + oldRu + " \u2192 " + newRu);
+        if (oldEv !== newEv) diffs.push("En Evento " + oldEv + " \u2192 " + newEv);
+
+        it.al = newAl;
+        it.ru = newRu;
+        it.ev = newEv;
+        codigosCambiados.push(it._codUpper);
+        mensajes.push(it.c + ": " + diffs.join(", "));
+      }
+
+      if (codigosCambiados.length === 0) return;
+
+      // Actualizar solo las filas visibles en pantalla y aplicar destello azul estilo Facebook
+      const listaEl = document.getElementById("lista-catalogo-items");
+      if (listaEl) {
+        codigosCambiados.forEach(codU => {
+          const itAct = CATALOGO_ITEMS.find(x => x._codUpper === codU);
+          if (!itAct) return;
+          const filaDom = listaEl.querySelector('.catalogo-item-row[data-codigo="' + CSS.escape(itAct.c) + '"]');
+          if (filaDom) {
+            const temp = document.createElement("div");
+            temp.innerHTML = construirHtmlFilaCatalogo(itAct).trim();
+            const nuevaFila = temp.firstElementChild;
+            filaDom.replaceWith(nuevaFila);
+            destellarElementoEnVivo(nuevaFila);
+          }
+        });
+      }
+
+      if (mensajes.length <= 3) {
+        mensajes.forEach(m => mostrarNotificacionEnVivo(m));
+      } else {
+        mostrarNotificacionEnVivo(mensajes[0] + " · " + mensajes[1] + " (y " + (mensajes.length - 2) + " artículos más)");
+      }
+    }
   </script>
+
+  <!-- CONTENEDOR DE NOTIFICACIONES EN VIVO (FORMAL) -->
+  <div class="live-toast-stack no-print" id="live-toast-stack" aria-live="polite"></div>
 </body>
 </html>

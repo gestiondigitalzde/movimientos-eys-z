@@ -185,6 +185,14 @@ function doGet(e) {
       return _jsonResponse(apiObtenerKardexArticulo(params.codigo || params.kardex || ""));
     }
 
+    if (action === "obtenerCatalogoKardex") {
+      return _jsonResponse(apiObtenerCatalogoKardex());
+    }
+
+    if (action === "obtenerResumenOperativoKardex") {
+      return _jsonResponse(apiObtenerResumenOperativoKardex());
+    }
+
     if (action === "ping") {
       return _jsonResponse({ exito: true, mensaje: "API Movimientos EyS Z en línea", fecha: _ahoraStr() });
     }
@@ -272,6 +280,12 @@ function doPost(e) {
 
       case "obtenerKardexArticulo":
         return _jsonResponse(apiObtenerKardexArticulo(body.codigo || ""));
+
+      case "obtenerCatalogoKardex":
+        return _jsonResponse(apiObtenerCatalogoKardex());
+
+      case "obtenerResumenOperativoKardex":
+        return _jsonResponse(apiObtenerResumenOperativoKardex());
 
       case "validarPinKardexFoto":
         return _jsonResponse(apiValidarPinKardexFoto(body.pin || ""));
@@ -2787,6 +2801,8 @@ function apiObtenerKardexArticulo(codigoRaw) {
       if (codFila === codBuscado) {
         const cantRaw = fila[7]; // Columna H = CANTIDAD TOTAL
         const cantNum = Number(String(cantRaw === null || cantRaw === undefined ? "" : cantRaw).replace(/[^0-9.-]/g, "")) || 0;
+        const colFRaw = String(fila[5] === null || fila[5] === undefined ? "" : fila[5]).trim();
+        const verificacionF = colFRaw === "SI" ? "SI" : (colFRaw === "si" ? "si" : "");
         const ubicacionRawM = _limpiarTextoKardex(fila[12]); // Columna M = Ubicación en bodega
         const fotoRawU = _limpiarTextoKardex(fila[20]); // Columna U = ID o link de Foto Drive
         const fotoId = _extraerDriveIdFoto(fotoRawU);
@@ -2796,6 +2812,7 @@ function apiObtenerKardexArticulo(codigoRaw) {
           codigo: _limpiarTextoKardex(fila[1]),
           nombre: _limpiarTextoKardex(fila[2]),
           tipo: _limpiarTextoKardex(fila[3] || "MOBILIARIO"),
+          verificacion_f: verificacionF,
           cantidad_total: cantNum,
           bodega_base: _limpiarTextoKardex(fila[11] || "SIN BODEGA"),
           ubicacion: ubicacionRawM,
@@ -3057,5 +3074,118 @@ function apiGuardarUbicacionKardex(codigoRaw, ubicacionRaw, pinRaw, editorTokenR
     return { exito: false, error: String(err && err.message ? err.message : err) };
   } finally {
     if (locked) lock.releaseLock();
+  }
+}
+
+/**
+ * Helper ligero: agrupa cantidades activas por código desde ZONAS_ALISTAMIENTO
+ * (separa Alistamiento de En Evento / LOCACIONES).
+ */
+function _leerMapaZonasOperacionKardex() {
+  const estados = {};
+  try {
+    const ssOp = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_OPERACION);
+    const sheetZonas = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.ZONAS.NOMBRE);
+    if (sheetZonas && sheetZonas.getLastRow() > 1) {
+      const dZ = sheetZonas.getDataRange().getValues();
+      for (let j = 1; j < dZ.length; j++) {
+        const rz = dZ[j];
+        const idReg = _limpiarTextoKardex(rz[0]);
+        const cant = Number(rz[6]) || 0;
+        const actZ = rz[12];
+        if (!idReg || cant <= 0 || actZ === 0 || String(actZ) === "0" || String(actZ).toUpperCase() === "FALSE") continue;
+
+        const cod = _limpiarTextoKardex(rz[3]).toUpperCase();
+        if (!cod) continue;
+        if (!estados[cod]) estados[cod] = { al: 0, ru: 0, ev: 0 };
+
+        const zonaUpper = _limpiarTextoKardex(rz[1]).toUpperCase();
+        if (zonaUpper === "LOCACIONES") {
+          estados[cod].ev += cant;
+        } else {
+          estados[cod].al += cant;
+        }
+      }
+    }
+  } catch (eOp) {
+    Logger.log("Aviso leyendo resumen operativo Kardex: " + eOp.message);
+  }
+  return estados;
+}
+
+/**
+ * Catálogo maestro optimizado para la página principal del Kardex (~6,000+ artículos).
+ * Aplica regla estricta en Columna F: "si" (verificado), "SI" (verificado + Ya en el ERP), otro (oculto).
+ */
+function apiObtenerCatalogoKardex() {
+  try {
+    const estadosOp = _leerMapaZonasOperacionKardex();
+
+    const ssInv = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_INVENTARIO);
+    const sheetInv = ssInv.getSheetByName("INVENTARIO");
+    if (!sheetInv || sheetInv.getLastRow() < 4) {
+      return { exito: false, error: "No se encontró la hoja INVENTARIO o está vacía." };
+    }
+
+    const lastRow = sheetInv.getLastRow();
+    const lastCol = Math.max(sheetInv.getLastColumn(), 21);
+    const dataInv = sheetInv.getRange(4, 1, lastRow - 3, lastCol).getValues();
+
+    const items = [];
+    for (let i = 0; i < dataInv.length; i++) {
+      const fila = dataInv[i];
+      const cod = _limpiarTextoKardex(fila[1]);
+      const nom = _limpiarTextoKardex(fila[2]);
+      if (!cod && !nom) continue;
+
+      const codUpper = cod.toUpperCase();
+      const colFRaw = String(fila[5] === null || fila[5] === undefined ? "" : fila[5]).trim();
+      const vf = colFRaw === "SI" ? "SI" : (colFRaw === "si" ? "si" : "");
+
+      const cantRaw = fila[7];
+      const cantNum = Number(String(cantRaw === null || cantRaw === undefined ? "" : cantRaw).replace(/[^0-9.-]/g, "")) || 0;
+      const fotoId = _extraerDriveIdFoto(fila[20]);
+      const op = estadosOp[codUpper];
+
+      items.push({
+        c: cod,
+        n: nom,
+        t: _limpiarTextoKardex(fila[3] || "MOBILIARIO"),
+        vf: vf,
+        h: cantNum,
+        b: _limpiarTextoKardex(fila[11] || "SIN BODEGA"),
+        m: _limpiarTextoKardex(fila[12]),
+        e: _limpiarTextoKardex(fila[15] || "ACTIVO"),
+        f: fotoId,
+        al: op ? op.al : 0,
+        ru: op ? op.ru : 0,
+        ev: op ? op.ev : 0
+      });
+    }
+
+    return {
+      exito: true,
+      actualizado_en: _ahoraStr(),
+      total: items.length,
+      items: items
+    };
+  } catch (err) {
+    return { exito: false, error: String(err && err.message ? err.message : err) };
+  }
+}
+
+/**
+ * Endpoint ligero para actualización silenciosa "En Vivo" de la lista principal.
+ */
+function apiObtenerResumenOperativoKardex() {
+  try {
+    const estados = _leerMapaZonasOperacionKardex();
+    return {
+      exito: true,
+      actualizado_en: _ahoraStr(),
+      estados: estados
+    };
+  } catch (err) {
+    return { exito: false, error: String(err && err.message ? err.message : err) };
   }
 }
