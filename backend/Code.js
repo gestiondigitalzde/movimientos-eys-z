@@ -155,6 +155,28 @@ const EYS_CONFIG = {
         "url_evidencia",
         "activo"
       ]
+    },
+    REPORTES_DANO: {
+      NOMBRE: "REPORTES_DANO",
+      COLUMNAS: [
+        "id_dano",
+        "fecha_hora",
+        "codigo_art",
+        "nombre_art",
+        "cantidad",
+        "bodega",
+        "id_ods",
+        "descripcion",
+        "reportado_por",
+        "email_reporta",
+        "estado",
+        "dictamen_nota",
+        "cant_baja",
+        "id_reporte_stock",
+        "resuelto_por",
+        "fecha_resolucion",
+        "activo"
+      ]
     }
   }
 };
@@ -328,6 +350,12 @@ function doPost(e) {
 
       case "registrarAltaBajaStock":
         return _jsonResponse(apiRegistrarAltaBajaStock(body.payload || body));
+
+      case "registrarReporteDano":
+        return _jsonResponse(apiRegistrarReporteDano(body.payload || body));
+
+      case "resolverReporteDano":
+        return _jsonResponse(apiResolverReporteDano(body.payload || body));
 
       default:
         return _jsonResponse({ exito: false, error: "Acción POST no reconocida: " + action });
@@ -647,6 +675,7 @@ function apiObtenerDatosIniciales() {
     viajes: estadoOp.viajes,
     historial: estadoOp.historial,
     altas_bajas: estadoOp.altas_bajas || [],
+    reportes_dano: estadoOp.reportes_dano || [],
     permisos: estadoOp.permisos || [],
     zonas_validas: EYS_CONFIG.ZONAS_VALIDAS,
     bodegas_fisicas: EYS_CONFIG.BODEGAS_FISICAS
@@ -1012,12 +1041,16 @@ function _leerEstadoOperativoCompleto(ssOp) {
   // 6. ALTAS_BAJAS_STOCK
   const listaAltasBajas = _leerAltasBajasStockSegura(ssOp, "");
 
+  // 7. REPORTES_DANO
+  const listaReportesDano = _leerReportesDanoSegura(ssOp, "");
+
   return {
     ods: listaODS,
     zonas: listaZonas,
     viajes: listaViajes,
     historial: listaHistorial,
     altas_bajas: listaAltasBajas,
+    reportes_dano: listaReportesDano,
     permisos: listaPermisos
   };
 }
@@ -2956,11 +2989,25 @@ function apiObtenerKardexArticulo(codigoRaw) {
     }
 
     let listaAltasBajasArt = [];
+    let listaDanosActivosArt = [];
+    let totalDanoPendiente = 0;
+    let totalEnReparacion = 0;
     try {
       const ssOpStock = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_OPERACION);
       listaAltasBajasArt = _leerAltasBajasStockSegura(ssOpStock, codBuscado);
+      const todosDanosArt = _leerReportesDanoSegura(ssOpStock, codBuscado);
+      for (let d = 0; d < todosDanosArt.length; d++) {
+        const rd = todosDanosArt[d];
+        if (rd.estado === "PENDIENTE") {
+          totalDanoPendiente += Number(rd.cantidad) || 0;
+          listaDanosActivosArt.push(rd);
+        } else if (rd.estado === "EN_REPARACION") {
+          totalEnReparacion += Number(rd.cantidad) || 0;
+          listaDanosActivosArt.push(rd);
+        }
+      }
     } catch (eAb) {
-      Logger.log("Aviso leyendo ALTAS_BAJAS_STOCK para Kardex: " + eAb.message);
+      Logger.log("Aviso leyendo ALTAS_BAJAS_STOCK / REPORTES_DANO para Kardex: " + eAb.message);
     }
 
     return {
@@ -2972,13 +3019,16 @@ function apiObtenerKardexArticulo(codigoRaw) {
         stock_total: articuloEncontrado.cantidad_total,
         alistamiento: totalAlistamiento,
         en_ruta: 0,
-        en_evento: totalEnEvento
+        en_evento: totalEnEvento,
+        dano_pendiente: totalDanoPendiente,
+        en_reparacion: totalEnReparacion
       },
       detalles: {
         alistamiento: detallesAlistamiento,
         en_ruta: [],
         en_evento: detallesEnEvento
       },
+      reportes_dano_activos: listaDanosActivosArt,
       movimientos_eys: [],
       altas_bajas_stock: listaAltasBajasArt,
       fase_datos: "FASE_2_ALISTAMIENTO_EVENTO_STOCK"
@@ -3142,7 +3192,7 @@ function _leerMapaZonasOperacionKardex() {
 
         const cod = _limpiarTextoKardex(rz[3]).toUpperCase();
         if (!cod) continue;
-        if (!estados[cod]) estados[cod] = { al: 0, ru: 0, ev: 0 };
+        if (!estados[cod]) estados[cod] = { al: 0, ru: 0, ev: 0, dp: 0, rep: 0 };
 
         const zonaUpper = _limpiarTextoKardex(rz[1]).toUpperCase();
         if (zonaUpper === "LOCACIONES") {
@@ -3150,6 +3200,26 @@ function _leerMapaZonasOperacionKardex() {
         } else {
           estados[cod].al += cant;
         }
+      }
+    }
+
+    const sheetDanos = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.REPORTES_DANO.NOMBRE);
+    if (sheetDanos && sheetDanos.getLastRow() > 1) {
+      const dD = sheetDanos.getDataRange().getValues();
+      for (let k = 1; k < dD.length; k++) {
+        const rd = dD[k];
+        const idD = _limpiarTextoKardex(rd[0]);
+        const cantD = Number(rd[4]) || 0;
+        const estD = _limpiarTextoKardex(rd[10]).toUpperCase();
+        const actD = rd[16];
+        if (!idD || cantD <= 0 || actD === 0 || String(actD) === "0" || String(actD).toUpperCase() === "FALSE") continue;
+        if (estD !== "PENDIENTE" && estD !== "EN_REPARACION") continue;
+
+        const codD = _limpiarTextoKardex(rd[2]).toUpperCase();
+        if (!codD) continue;
+        if (!estados[codD]) estados[codD] = { al: 0, ru: 0, ev: 0, dp: 0, rep: 0 };
+        if (estD === "PENDIENTE") estados[codD].dp += cantD;
+        else estados[codD].rep += cantD;
       }
     }
   } catch (eOp) {
@@ -3204,7 +3274,9 @@ function apiObtenerCatalogoKardex() {
         f: fotoId,
         al: op ? op.al : 0,
         ru: op ? op.ru : 0,
-        ev: op ? op.ev : 0
+        ev: op ? op.ev : 0,
+        dp: op ? op.dp : 0,
+        rep: op ? op.rep : 0
       });
     }
 
@@ -3496,6 +3568,364 @@ function apiRegistrarAltaBajaStock(payload) {
       reporte: nuevoReporte,
       nuevo_stock: stockDespues,
       altas_bajas: listaActualizada
+    };
+  } catch (err) {
+    return { exito: false, error: String(err && err.message ? err.message : err) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * ============================================================================
+ * 12. REPORTES DE DAÑO PENDIENTES (REVISIÓN DEL ENCARGADO ANTES DE BAJA)
+ * ============================================================================
+ */
+function _leerReportesDanoSegura(ssOp, codigoFiltroRaw) {
+  const resultado = [];
+  try {
+    const sheetD = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.REPORTES_DANO.NOMBRE);
+    if (!sheetD || sheetD.getLastRow() <= 1) return resultado;
+
+    const codFiltro = _limpiarTextoKardex(codigoFiltroRaw).toUpperCase();
+    const datos = sheetD.getDataRange().getValues();
+    for (let i = 1; i < datos.length; i++) {
+      const r = datos[i];
+      const idDano = _limpiarTextoKardex(r[0]);
+      const act = r[16];
+      if (!idDano || act === 0 || String(act) === "0" || String(act).toUpperCase() === "FALSE") continue;
+
+      const codArt = _limpiarTextoKardex(r[2]);
+      if (codFiltro && codArt.toUpperCase() !== codFiltro) continue;
+
+      resultado.push({
+        id_dano: idDano,
+        fecha_hora: _formatearFechaHora(r[1]),
+        codigo_art: codArt,
+        nombre_art: _limpiarTextoKardex(r[3]),
+        cantidad: Number(r[4]) || 0,
+        bodega: _limpiarTextoKardex(r[5]),
+        id_ods: _limpiarTextoKardex(r[6]),
+        descripcion: _limpiarTextoKardex(r[7]),
+        reportado_por: _limpiarTextoKardex(r[8]),
+        email_reporta: _limpiarTextoKardex(r[9]),
+        estado: _limpiarTextoKardex(r[10] || "PENDIENTE").toUpperCase(),
+        dictamen_nota: _limpiarTextoKardex(r[11]),
+        cant_baja: Number(r[12]) || 0,
+        id_reporte_stock: _limpiarTextoKardex(r[13]),
+        resuelto_por: _limpiarTextoKardex(r[14]),
+        fecha_resolucion: _formatearFechaHora(r[15])
+      });
+    }
+
+    const prioridadEstado = { PENDIENTE: 0, EN_REPARACION: 1, BAJA_CONFIRMADA: 2, REPARADO: 3, SOLO_AVISO: 4 };
+    resultado.sort(function (a, b) {
+      const pa = prioridadEstado[a.estado] !== undefined ? prioridadEstado[a.estado] : 9;
+      const pb = prioridadEstado[b.estado] !== undefined ? prioridadEstado[b.estado] : 9;
+      if (pa !== pb) return pa - pb;
+      return String(b.fecha_hora || "").localeCompare(String(a.fecha_hora || ""));
+    });
+  } catch (e) {
+    Logger.log("Aviso leyendo REPORTES_DANO: " + e.message);
+  }
+  return resultado;
+}
+
+function apiRegistrarReporteDano(payload) {
+  const lock = LockService.getScriptLock();
+  const locked = lock.tryLock(15000);
+  if (!locked) {
+    return { exito: false, error: "El servidor está procesando otro reporte. Intenta nuevamente." };
+  }
+  try {
+    const p = payload || {};
+    const codBuscado = _limpiarTextoKardex(p.codigo_art).toUpperCase();
+    const cantNum = parseInt(p.cantidad, 10);
+    const idOds = _sanitizarCeldaSeguraStock(p.id_ods || "", 40);
+    const descripcion = _sanitizarCeldaSeguraStock(p.descripcion || "", 320);
+    const reportadoPor = _sanitizarCeldaSeguraStock(p.reportado_por || "", 100);
+    const emailRep = String(p.email_reporta || "").trim().toLowerCase();
+
+    if (!codBuscado) return { exito: false, error: "Selecciona un artículo válido." };
+    if (isNaN(cantNum) || cantNum <= 0) return { exito: false, error: "Ingresa una cantidad afectada mayor a 0." };
+    if (!descripcion) return { exito: false, error: "Describe brevemente el daño detectado." };
+
+    const ssOp = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_OPERACION);
+    _garantizarHojasOperacion(ssOp);
+
+    const ssInv = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_INVENTARIO);
+    const sheetInv = ssInv.getSheetByName("INVENTARIO");
+    if (!sheetInv || sheetInv.getLastRow() < 4) {
+      return { exito: false, error: "No se encontró la hoja INVENTARIO." };
+    }
+
+    const lastRow = sheetInv.getLastRow();
+    const dataInv = sheetInv.getRange(4, 1, lastRow - 3, 12).getValues();
+    let nombreArt = "";
+    let bodegaArt = "";
+    let stockActualArt = 0;
+    let encontrado = false;
+
+    for (let i = 0; i < dataInv.length; i++) {
+      if (_limpiarTextoKardex(dataInv[i][1]).toUpperCase() === codBuscado) {
+        encontrado = true;
+        nombreArt = _limpiarTextoKardex(dataInv[i][2]);
+        bodegaArt = _limpiarTextoKardex(dataInv[i][11] || p.bodega || "SIN BODEGA");
+        const cantRawInv = dataInv[i][7];
+        stockActualArt = Number(String(cantRawInv === null || cantRawInv === undefined ? "" : cantRawInv).replace(/[^0-9.-]/g, "")) || 0;
+        break;
+      }
+    }
+    if (!encontrado) {
+      return { exito: false, error: "No se encontró el código '" + codBuscado + "' en INVENTARIO GENERAL." };
+    }
+    if (cantNum > stockActualArt) {
+      return {
+        exito: false,
+        error: "No puedes reportar daño de " + cantNum + " pzas porque el stock total actual de " + codBuscado + " es de " + stockActualArt + " pzas."
+      };
+    }
+
+    const permCheck = _validarPermisoUsuarioStockServidor(ssOp, emailRep, bodegaArt);
+    if (!permCheck.permitido) {
+      return { exito: false, error: permCheck.error };
+    }
+
+    const sheetD = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.REPORTES_DANO.NOMBRE);
+    const hoyIso = _hoyIso().replace(/-/g, "");
+    const prefijo = "DAN-" + hoyIso + "-";
+    let maxSeq = 0;
+    if (sheetD && sheetD.getLastRow() > 1) {
+      const colIds = sheetD.getRange(2, 1, sheetD.getLastRow() - 1, 1).getValues();
+      for (let k = 0; k < colIds.length; k++) {
+        const val = String(colIds[k][0] || "").trim();
+        if (val.indexOf(prefijo) === 0) {
+          const n = parseInt(val.substring(prefijo.length), 10) || 0;
+          if (n > maxSeq) maxSeq = n;
+        }
+      }
+    }
+    const seqStr = String(maxSeq + 1);
+    const idDano = prefijo + (seqStr.length === 1 ? "00" + seqStr : (seqStr.length === 2 ? "0" + seqStr : seqStr));
+    const ahora = _ahoraStr();
+    const nomRepFinal = reportadoPor || emailRep || "Usuario autorizado";
+
+    // NO descuenta stock (Columna H intacta hasta dictamen)
+    sheetD.appendRow([
+      idDano,
+      ahora,
+      codBuscado,
+      nombreArt,
+      cantNum,
+      bodegaArt,
+      idOds,
+      descripcion,
+      nomRepFinal,
+      emailRep,
+      "PENDIENTE",
+      "",
+      0,
+      "",
+      "",
+      "",
+      1
+    ]);
+    SpreadsheetApp.flush();
+
+    return {
+      exito: true,
+      id_dano: idDano,
+      reportes_dano: _leerReportesDanoSegura(ssOp, "")
+    };
+  } catch (err) {
+    return { exito: false, error: String(err && err.message ? err.message : err) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function apiResolverReporteDano(payload) {
+  const lock = LockService.getScriptLock();
+  const locked = lock.tryLock(15000);
+  if (!locked) {
+    return { exito: false, error: "El servidor está procesando otro cambio. Intenta nuevamente." };
+  }
+  try {
+    const p = payload || {};
+    const idDanoTarget = _limpiarTextoKardex(p.id_dano);
+    const resolucion = _limpiarTextoKardex(p.resolucion).toUpperCase();
+    const dictamenNota = _sanitizarCeldaSeguraStock(p.dictamen_nota || "", 300);
+    const resueltoPor = _sanitizarCeldaSeguraStock(p.resuelto_por || "", 100);
+    const emailRes = String(p.email_resuelve || "").trim().toLowerCase();
+    const cantBajaSolicitada = parseInt(p.cant_baja, 10) || 0;
+
+    const estadosValidos = ["BAJA_CONFIRMADA", "EN_REPARACION", "REPARADO", "SOLO_AVISO"];
+    if (!idDanoTarget || estadosValidos.indexOf(resolucion) === -1) {
+      return { exito: false, error: "Resolución de reporte inválida." };
+    }
+
+    const ssOp = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_OPERACION);
+    _garantizarHojasOperacion(ssOp);
+    const sheetD = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.REPORTES_DANO.NOMBRE);
+    if (!sheetD || sheetD.getLastRow() <= 1) {
+      return { exito: false, error: "No se encontraron reportes de daño." };
+    }
+
+    const datosD = sheetD.getDataRange().getValues();
+    let filaDano = -1;
+    let reg = null;
+    for (let i = 1; i < datosD.length; i++) {
+      if (_limpiarTextoKardex(datosD[i][0]) === idDanoTarget && datosD[i][16] !== 0 && String(datosD[i][16]) !== "0") {
+        filaDano = i + 1;
+        reg = {
+          codigo_art: _limpiarTextoKardex(datosD[i][2]).toUpperCase(),
+          nombre_art: _limpiarTextoKardex(datosD[i][3]),
+          cantidad: Number(datosD[i][4]) || 0,
+          bodega: _limpiarTextoKardex(datosD[i][5]),
+          id_ods: _limpiarTextoKardex(datosD[i][6]),
+          descripcion: _limpiarTextoKardex(datosD[i][7]),
+          estado_actual: _limpiarTextoKardex(datosD[i][10]).toUpperCase()
+        };
+        break;
+      }
+    }
+
+    if (filaDano === -1 || !reg) {
+      return { exito: false, error: "No se encontró el reporte de daño '" + idDanoTarget + "'." };
+    }
+
+    if (reg.estado_actual === "BAJA_CONFIRMADA" || reg.estado_actual === "REPARADO" || reg.estado_actual === "SOLO_AVISO") {
+      return { exito: false, error: "Este reporte ya fue cerrado anteriormente (" + reg.estado_actual + ")." };
+    }
+
+    const permCheck = _validarPermisoUsuarioStockServidor(ssOp, emailRes, reg.bodega);
+    if (!permCheck.permitido) {
+      return { exito: false, error: permCheck.error };
+    }
+
+    const ahora = _ahoraStr();
+    const nomResFinal = resueltoPor || emailRes || "Usuario autorizado";
+    let idReporteStockGenerado = "";
+    let nuevoStockFinal = null;
+    let reporteStockObj = null;
+
+    if (resolucion === "BAJA_CONFIRMADA") {
+      const cantBaja = cantBajaSolicitada > 0 ? Math.min(cantBajaSolicitada, reg.cantidad) : reg.cantidad;
+      const ssInv = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_INVENTARIO);
+      const sheetInv = ssInv.getSheetByName("INVENTARIO");
+      if (!sheetInv || sheetInv.getLastRow() < 4) {
+        return { exito: false, error: "No se encontró la hoja INVENTARIO." };
+      }
+
+      const lastRowInv = sheetInv.getLastRow();
+      const dataInv = sheetInv.getRange(4, 1, lastRowInv - 3, 12).getValues();
+      let filaInv = -1;
+      let stockAntes = 0;
+      for (let r = 0; r < dataInv.length; r++) {
+        if (_limpiarTextoKardex(dataInv[r][1]).toUpperCase() === reg.codigo_art) {
+          filaInv = r + 4;
+          const cantRaw = dataInv[r][7];
+          stockAntes = Number(String(cantRaw === null || cantRaw === undefined ? "" : cantRaw).replace(/[^0-9.-]/g, "")) || 0;
+          break;
+        }
+      }
+      if (filaInv === -1) {
+        return { exito: false, error: "Artículo " + reg.codigo_art + " no encontrado en INVENTARIO." };
+      }
+      if (cantBaja > stockAntes) {
+        return { exito: false, error: "Stock insuficiente: el stock actual es " + stockAntes + " pzas y solicitas dar de baja " + cantBaja + " pzas." };
+      }
+
+      nuevoStockFinal = stockAntes - cantBaja;
+      sheetInv.getRange(filaInv, 8).setValue(nuevoStockFinal);
+
+      // Generar folio STK-... en ALTAS_BAJAS_STOCK
+      const sheetAB = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.ALTAS_BAJAS.NOMBRE);
+      const hoyIso = _hoyIso().replace(/-/g, "");
+      const prefijoStk = "STK-" + hoyIso + "-";
+      let maxSeq = 0;
+      if (sheetAB && sheetAB.getLastRow() > 1) {
+        const colIds = sheetAB.getRange(2, 1, sheetAB.getLastRow() - 1, 1).getValues();
+        for (let k = 0; k < colIds.length; k++) {
+          const valId = String(colIds[k][0] || "").trim();
+          if (valId.indexOf(prefijoStk) === 0) {
+            const numS = parseInt(valId.substring(prefijoStk.length), 10) || 0;
+            if (numS > maxSeq) maxSeq = numS;
+          }
+        }
+      }
+      const seqStr = String(maxSeq + 1);
+      idReporteStockGenerado = prefijoStk + (seqStr.length === 1 ? "00" + seqStr : (seqStr.length === 2 ? "0" + seqStr : seqStr));
+      const notaFinalBaja = "[" + idDanoTarget + "] " + (dictamenNota || reg.descripcion);
+
+      sheetAB.appendRow([
+        idReporteStockGenerado,
+        ahora,
+        reg.codigo_art,
+        reg.nombre_art,
+        "BAJA",
+        cantBaja,
+        stockAntes,
+        nuevoStockFinal,
+        reg.bodega,
+        reg.id_ods,
+        "Daño irreparable / Merma",
+        notaFinalBaja,
+        nomResFinal,
+        emailRes,
+        "",
+        1
+      ]);
+
+      reporteStockObj = {
+        id_reporte: idReporteStockGenerado,
+        fecha_hora: ahora,
+        codigo_art: reg.codigo_art,
+        nombre_art: reg.nombre_art,
+        tipo_accion: "BAJA",
+        cantidad: cantBaja,
+        stock_antes: stockAntes,
+        stock_despues: nuevoStockFinal,
+        bodega: reg.bodega,
+        id_ods: reg.id_ods,
+        motivo: "Daño irreparable / Merma",
+        nota: notaFinalBaja,
+        responsable: nomResFinal,
+        email_responsable: emailRes,
+        url_evidencia: ""
+      };
+
+      // Actualizar fila de REPORTES_DANO (cols 11..16)
+      sheetD.getRange(filaDano, 11, 1, 6).setValues([[
+        "BAJA_CONFIRMADA",
+        dictamenNota || "Baja confirmada tras revisión",
+        cantBaja,
+        idReporteStockGenerado,
+        nomResFinal,
+        ahora
+      ]]);
+    } else {
+      sheetD.getRange(filaDano, 11, 1, 6).setValues([[
+        resolucion,
+        dictamenNota || (resolucion === "EN_REPARACION" ? "Enviado a reparación / taller" : (resolucion === "REPARADO" ? "Reparación completada y reintegrado" : "Cerrado como aviso sin baja")),
+        0,
+        "",
+        nomResFinal,
+        ahora
+      ]]);
+    }
+
+    SpreadsheetApp.flush();
+
+    return {
+      exito: true,
+      id_dano: idDanoTarget,
+      resolucion: resolucion,
+      codigo_art: reg.codigo_art,
+      nuevo_stock: nuevoStockFinal,
+      reporte_stock: reporteStockObj,
+      altas_bajas: _leerAltasBajasStockSegura(ssOp, ""),
+      reportes_dano: _leerReportesDanoSegura(ssOp, "")
     };
   } catch (err) {
     return { exito: false, error: String(err && err.message ? err.message : err) };

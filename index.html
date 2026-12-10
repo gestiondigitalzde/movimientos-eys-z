@@ -881,9 +881,10 @@
                   <i class="bi bi-database-fill-gear"></i>
                 </div>
                 <div class="flex-grow-1">
-                  <div class="d-flex align-items-center gap-2">
+                  <div class="d-flex align-items-center gap-2 flex-wrap">
                     <h5 class="fw-bold mb-1 text-dark-fix">5. Stock</h5>
                     <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill small" id="badge-hub-stock">0 reportes</span>
+                    <span class="badge bg-warning text-dark rounded-pill small d-none" id="badge-hub-danos"><i class="bi bi-exclamation-triangle-fill me-1"></i>0 daños pendientes</span>
                   </div>
                   <p class="text-muted small mb-0">Reporte individual de Alta o Baja de Cantidad de Artículos</p>
                 </div>
@@ -1553,14 +1554,19 @@
 
             <!-- 1. TIPO DE MOVIMIENTO -->
             <div class="row g-2 mb-3">
-              <div class="col-6">
+              <div class="col-12 col-md-4">
                 <button type="button" id="btn-stock-tipo-alta" class="btn btn-success w-100 rounded-4 py-2 fw-bold shadow-sm" onclick="seleccionarTipoStock('ALTA')">
                   <i class="bi bi-arrow-up-circle-fill me-1"></i>ALTA (+ Sumar Stock)
                 </button>
               </div>
-              <div class="col-6">
+              <div class="col-12 col-md-4">
                 <button type="button" id="btn-stock-tipo-baja" class="btn btn-outline-danger w-100 rounded-4 py-2 fw-bold" onclick="seleccionarTipoStock('BAJA')">
                   <i class="bi bi-arrow-down-circle-fill me-1"></i>BAJA (- Restar Stock)
+                </button>
+              </div>
+              <div class="col-12 col-md-4">
+                <button type="button" id="btn-stock-tipo-dano" class="btn btn-outline-warning w-100 rounded-4 py-2 fw-bold" onclick="seleccionarTipoStock('DANO_PENDIENTE')">
+                  <i class="bi bi-exclamation-triangle-fill me-1"></i>DAÑO PENDIENTE
                 </button>
               </div>
             </div>
@@ -1591,7 +1597,7 @@
                       <div class="fw-bold text-dark-fix" id="stock-art-nombre">---</div>
                     </div>
                     <div class="text-center px-3 py-2 rounded-3 bg-card border border-theme">
-                      <div class="text-muted fw-bold" style="font-size: 0.7rem;">STOCK ACTUAL &rarr; NUEVO</div>
+                      <div class="text-muted fw-bold" id="stock-proyeccion-titulo" style="font-size: 0.7rem;">STOCK ACTUAL &rarr; NUEVO</div>
                       <div class="fs-5 fw-black mt-1" id="stock-proyeccion-texto">0 &rarr; 0</div>
                     </div>
                   </div>
@@ -1606,21 +1612,22 @@
                     <div class="input-group">
                       <button class="btn btn-outline-secondary" type="button" onclick="ajustarCantidadStock(-1)">-</button>
                       <input type="number" id="stock-input-cantidad" class="form-control text-center fw-bold input-theme" min="1" value="1" oninput="actualizarProyeccionStockUI()">
-                      <button class="btn btn-outline-secondary" type="button" onclick="ajustarCantidadStock(1)">+</button>
+                      <button class="btn btn-outline-secondary" type="button" id="btn-stock-cant-mas" onclick="ajustarCantidadStock(1)">+</button>
                     </div>
+                    <div id="stock-help-max-cant" class="text-muted d-none mt-1" style="font-size: 0.7rem;"></div>
                   </div>
                   <div class="col-7 position-relative">
                     <label class="form-label small fw-bold mb-1">3. # ODS <span class="text-muted fw-normal">(opcional)</span></label>
                     <input type="text" id="stock-input-ods" class="form-control input-theme fw-bold" placeholder="Ej: 4850" autocomplete="off" oninput="mostrarSugerenciasODSStock(this.value)" onfocus="mostrarSugerenciasODSStock(this.value)">
                     <div id="stock-suggest-ods" class="suggest-box d-none"></div>
                   </div>
-                  <div class="col-12">
+                  <div class="col-12" id="stock-wrap-motivo">
                     <label class="form-label small fw-bold mb-1">4. Motivo *</label>
                     <select id="stock-select-motivo" class="form-select input-theme fw-semibold"></select>
                   </div>
                   <div class="col-12">
-                    <label class="form-label small fw-bold mb-1">5. Nota / Observación <span class="text-muted fw-normal">(opcional)</span></label>
-                    <textarea id="stock-input-nota" rows="2" maxlength="300" class="form-control input-theme" placeholder="Detalles de la compra, daño, taller o evento..."></textarea>
+                    <label class="form-label small fw-bold mb-1" id="stock-lbl-nota">5. Nota / Observación <span class="text-muted fw-normal">(opcional)</span></label>
+                    <textarea id="stock-input-nota" rows="2" maxlength="320" class="form-control input-theme" placeholder="Detalles de la compra, daño, taller o evento..."></textarea>
                   </div>
                 </div>
               </div>
@@ -1634,6 +1641,28 @@
                 <i class="bi bi-check2-circle me-1"></i>Registrar Reporte y Actualizar Stock
               </button>
             </div>
+          </div>
+
+          <!-- BANDEJA: REPORTES DE DAÑO PENDIENTES Y EN REPARACIÓN -->
+          <div class="bg-card rounded-4 border border-theme p-3 shadow-sm mb-3">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h6 class="fw-bold mb-0 text-dark-fix">
+                  <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>Reportes de Daño Pendientes / Reparación
+                </h6>
+                <span class="badge bg-warning text-dark rounded-pill" id="stock-count-danos-activos">0 activos</span>
+              </div>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <input type="text" id="danos-filtro-texto" class="form-control form-control-sm rounded-pill input-theme" style="width: 210px;" placeholder="Buscar folio DAN, código..." oninput="renderizarReportesDano()">
+                <select id="danos-filtro-estado" class="form-select form-select-sm rounded-pill input-theme fw-bold" style="width: auto;" onchange="renderizarReportesDano()">
+                  <option value="ACTIVOS">Pendientes y Reparación</option>
+                  <option value="PENDIENTE">Solo Pendientes</option>
+                  <option value="EN_REPARACION">Solo En Reparación</option>
+                  <option value="TODOS">Todos (incluye cerrados)</option>
+                </select>
+              </div>
+            </div>
+            <div id="stock-lista-danos" class="d-flex flex-column gap-2"></div>
           </div>
 
           <!-- HISTORIAL DE REPORTES DE ALTAS Y BAJAS -->
@@ -1669,6 +1698,58 @@
   <!-- =====================================================================
        MODALES OPERATIVOS DEL SISTEMA
        ===================================================================== -->
+
+  <!-- MODAL DICTAMEN DEL ENCARGADO PARA REPORTE DE DAÑO -->
+  <div class="modal fade" id="modalDictamenDano" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-card rounded-4 border-0 shadow-lg">
+        <div class="modal-header border-bottom border-theme">
+          <h6 class="modal-title fw-bold mb-0">
+            <i class="bi bi-clipboard2-check-fill text-warning me-2"></i>Dictaminar Reporte de Daño
+          </h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="dictamen-resumen-dano" class="p-3 rounded-4 border border-theme mb-3 small" style="background-color: var(--input-bg);"></div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold mb-1">1. Resolución del Encargado *</label>
+            <div class="d-grid gap-2">
+              <button type="button" id="btn-res-baja" class="btn btn-outline-danger text-start rounded-3 fw-bold" onclick="elegirResolucionDano('BAJA_CONFIRMADA')">
+                <i class="bi bi-arrow-down-circle-fill me-2"></i>Confirmar BAJA de Stock (descuenta Columna H)
+              </button>
+              <button type="button" id="btn-res-reparacion" class="btn btn-outline-primary text-start rounded-3 fw-bold" onclick="elegirResolucionDano('EN_REPARACION')">
+                <i class="bi bi-wrench-adjustable-circle-fill me-2"></i>Enviar a Reparación / Taller (sin bajar stock)
+              </button>
+              <button type="button" id="btn-res-reparado" class="btn btn-outline-success text-start rounded-3 fw-bold d-none" onclick="elegirResolucionDano('REPARADO')">
+                <i class="bi bi-check-circle-fill me-2"></i>Marcar como Reparado y Reintegrado (sin bajar stock)
+              </button>
+              <button type="button" id="btn-res-aviso" class="btn btn-outline-secondary text-start rounded-3 fw-bold" onclick="elegirResolucionDano('SOLO_AVISO')">
+                <i class="bi bi-info-circle-fill me-2"></i>Dejar solo como Aviso / Sin Baja (no afecta stock)
+              </button>
+            </div>
+          </div>
+
+          <div id="wrap-dictamen-cant-baja" class="mb-3 d-none">
+            <label class="form-label small fw-bold mb-1">Cantidad a dar de BAJA definitiva (total o parcial) *</label>
+            <input type="number" id="input-dictamen-cant-baja" class="form-control input-theme fw-bold" min="1" value="1">
+            <div class="form-text small" id="help-dictamen-cant-baja"></div>
+          </div>
+
+          <div class="mb-1">
+            <label class="form-label small fw-bold mb-1">2. Comentario / Dictamen <span class="text-muted fw-normal">(opcional)</span></label>
+            <textarea id="input-dictamen-nota" rows="2" maxlength="300" class="form-control input-theme" placeholder="Ej: 1 pieza irreparable, 2 se mandan a retoque de pintura..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-top border-theme py-2 d-flex justify-content-between">
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold" id="btn-confirmar-dictamen-dano" onclick="confirmarDictamenDanoServidor()">
+            <i class="bi bi-check2-circle me-1"></i>Guardar Resolución
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL COMPROBANTE INDIVIDUAL DE REPORTE DE STOCK (IMPRIMIBLE) -->
   <div class="modal fade" id="modalComprobanteStock" tabindex="-1">
@@ -2538,6 +2619,7 @@
       viajes: [],
       historial: [],
       altas_bajas: [],
+      reportes_dano: [],
       permisos: []
     };
 
@@ -3519,6 +3601,7 @@
           viajes: STATE.viajes,
           historial: STATE.historial,
           altas_bajas: STATE.altas_bajas,
+          reportes_dano: STATE.reportes_dano,
           permisos: STATE.permisos
         }));
       } catch (e) {}
@@ -3535,6 +3618,7 @@
         if (parsed.viajes) STATE.viajes = parsed.viajes;
         if (parsed.historial) STATE.historial = parsed.historial;
         if (parsed.altas_bajas) STATE.altas_bajas = parsed.altas_bajas;
+        if (parsed.reportes_dano) STATE.reportes_dano = parsed.reportes_dano;
         if (parsed.permisos) STATE.permisos = parsed.permisos;
         sanitizarDatosEstado();
         poblarSelectoresCatalogos();
@@ -3575,6 +3659,7 @@
           STATE.viajes = data.viajes || [];
           STATE.historial = data.historial || [];
           STATE.altas_bajas = data.altas_bajas || [];
+          STATE.reportes_dano = data.reportes_dano || [];
           STATE.permisos = data.permisos || [];
           sanitizarDatosEstado();
           guardarCacheLocal();
@@ -3631,6 +3716,12 @@
       if (bStock) {
         const totalRepStock = (STATE.altas_bajas || []).length;
         bStock.textContent = totalRepStock + (totalRepStock === 1 ? " reporte" : " reportes");
+      }
+      const bDanos = document.getElementById("badge-hub-danos");
+      if (bDanos) {
+        const pendientesDano = (STATE.reportes_dano || []).filter(d => d.estado === "PENDIENTE" || d.estado === "EN_REPARACION").length;
+        bDanos.classList.toggle("d-none", pendientesDano === 0);
+        bDanos.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i>' + pendientesDano + (pendientesDano === 1 ? " daño pendiente" : " daños pendientes");
       }
 
       if (bViajes) bViajes.textContent = (enAnden + enRuta) + " activos";
@@ -8576,24 +8667,50 @@
 
       seleccionarTipoStock(STOCK_TIPO_ACTIVO || "ALTA");
       actualizarProyeccionStockUI();
+      renderizarReportesDano();
       renderizarHistorialStock();
     }
 
     function seleccionarTipoStock(tipo) {
-      STOCK_TIPO_ACTIVO = (tipo === "BAJA") ? "BAJA" : "ALTA";
+      STOCK_TIPO_ACTIVO = (tipo === "BAJA" || tipo === "DANO_PENDIENTE") ? tipo : "ALTA";
       const btnAlta = document.getElementById("btn-stock-tipo-alta");
       const btnBaja = document.getElementById("btn-stock-tipo-baja");
-      if (btnAlta && btnBaja) {
+      const btnDano = document.getElementById("btn-stock-tipo-dano");
+      const wrapMot = document.getElementById("stock-wrap-motivo");
+      const lblNota = document.getElementById("stock-lbl-nota");
+      const btnReg = document.getElementById("btn-registrar-stock");
+
+      if (btnAlta && btnBaja && btnDano) {
         btnAlta.className = STOCK_TIPO_ACTIVO === "ALTA"
           ? "btn btn-success w-100 rounded-4 py-2 fw-bold shadow-sm"
           : "btn btn-outline-success w-100 rounded-4 py-2 fw-bold";
         btnBaja.className = STOCK_TIPO_ACTIVO === "BAJA"
           ? "btn btn-danger w-100 rounded-4 py-2 fw-bold shadow-sm"
           : "btn btn-outline-danger w-100 rounded-4 py-2 fw-bold";
+        btnDano.className = STOCK_TIPO_ACTIVO === "DANO_PENDIENTE"
+          ? "btn btn-warning text-dark w-100 rounded-4 py-2 fw-bold shadow-sm"
+          : "btn btn-outline-warning w-100 rounded-4 py-2 fw-bold";
+      }
+
+      const esDano = (STOCK_TIPO_ACTIVO === "DANO_PENDIENTE");
+      if (wrapMot) wrapMot.classList.toggle("d-none", esDano);
+      if (lblNota) {
+        lblNota.innerHTML = esDano
+          ? '4. Descripción del daño *'
+          : '5. Nota / Observación <span class="text-muted fw-normal">(opcional)</span>';
+      }
+      if (btnReg) {
+        if (esDano) {
+          btnReg.className = "btn btn-warning text-dark rounded-pill px-4 fw-bold shadow-sm";
+          btnReg.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i>Registrar Daño Pendiente (Sin Bajar Stock)';
+        } else {
+          btnReg.className = "btn btn-primary rounded-pill px-4 fw-bold shadow-sm";
+          btnReg.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Registrar Reporte y Actualizar Stock';
+        }
       }
 
       const selMot = document.getElementById("stock-select-motivo");
-      if (selMot) {
+      if (selMot && !esDano) {
         const lista = STOCK_MOTIVOS[STOCK_TIPO_ACTIVO] || [];
         selMot.innerHTML = lista.map(m => `<option value="${escaparHtmlStock(m)}">${escaparHtmlStock(m)}</option>`).join("");
       }
@@ -8698,22 +8815,69 @@
       const inp = document.getElementById("stock-input-cantidad");
       if (!inp) return;
       const actual = parseInt(inp.value, 10) || 1;
-      inp.value = Math.max(1, actual + delta);
+      let siguiente = Math.max(1, actual + delta);
+      if (STOCK_ARTICULO_SEL && (STOCK_TIPO_ACTIVO === "BAJA" || STOCK_TIPO_ACTIVO === "DANO_PENDIENTE")) {
+        const maxStock = Math.max(0, Number(STOCK_ARTICULO_SEL.cantidad_total || 0));
+        if (maxStock > 0 && siguiente > maxStock) siguiente = maxStock;
+      }
+      inp.value = siguiente;
       actualizarProyeccionStockUI();
     }
 
     function actualizarProyeccionStockUI() {
       const el = document.getElementById("stock-proyeccion-texto");
-      if (!el || !STOCK_ARTICULO_SEL) return;
-      const actual = Number(STOCK_ARTICULO_SEL.cantidad_total || 0);
-      const cant = Math.max(1, parseInt(document.getElementById("stock-input-cantidad")?.value, 10) || 1);
+      const tit = document.getElementById("stock-proyeccion-titulo");
+      const inp = document.getElementById("stock-input-cantidad");
+      const btnMas = document.getElementById("btn-stock-cant-mas");
+      const helpMax = document.getElementById("stock-help-max-cant");
+      if (!el) return;
 
-      if (STOCK_TIPO_ACTIVO === "ALTA") {
+      const requiereTope = (STOCK_TIPO_ACTIVO === "BAJA" || STOCK_TIPO_ACTIVO === "DANO_PENDIENTE");
+
+      if (!STOCK_ARTICULO_SEL) {
+        if (inp) inp.removeAttribute("max");
+        if (btnMas) btnMas.disabled = false;
+        if (helpMax) helpMax.classList.add("d-none");
+        if (tit) tit.innerHTML = STOCK_TIPO_ACTIVO === "DANO_PENDIENTE" ? "DAÑO EN REVISIÓN (NO BAJA STOCK)" : "STOCK ACTUAL &rarr; NUEVO";
+        return;
+      }
+
+      const actual = Math.max(0, Number(STOCK_ARTICULO_SEL.cantidad_total || 0));
+      let cant = parseInt(inp ? inp.value : 1, 10);
+      if (isNaN(cant) || cant < 1) cant = 1;
+
+      if (requiereTope) {
+        if (inp) inp.max = actual;
+        if (actual > 0 && cant > actual) {
+          cant = actual;
+          if (inp) inp.value = actual;
+        }
+        if (btnMas) btnMas.disabled = (actual <= 0 || cant >= actual);
+        if (helpMax) {
+          helpMax.classList.remove("d-none");
+          helpMax.textContent = actual > 0 ? ("Máximo permitido: " + actual + " pzas") : "Sin stock disponible (0 pzas)";
+        }
+      } else {
+        if (inp) inp.removeAttribute("max");
+        if (btnMas) btnMas.disabled = false;
+        if (helpMax) helpMax.classList.add("d-none");
+      }
+
+      if (STOCK_TIPO_ACTIVO === "DANO_PENDIENTE") {
+        if (tit) tit.textContent = "EN REVISIÓN (NO BAJA STOCK)";
+        if (actual <= 0) {
+          el.innerHTML = '<span class="text-danger small fw-bold">Sin stock (0 pzas)</span>';
+        } else {
+          el.innerHTML = `<span class="text-warning">${cant}</span> <span class="text-muted small fw-semibold">de ${actual} pzas</span>`;
+        }
+      } else if (STOCK_TIPO_ACTIVO === "ALTA") {
+        if (tit) tit.innerHTML = "STOCK ACTUAL &rarr; NUEVO";
         const nuevo = actual + cant;
         el.innerHTML = `<span class="text-muted">${actual}</span> <i class="bi bi-arrow-right mx-1 text-muted"></i> <span class="text-success">${nuevo}</span>`;
       } else {
+        if (tit) tit.innerHTML = "STOCK ACTUAL &rarr; NUEVO";
         const nuevo = actual - cant;
-        if (nuevo < 0) {
+        if (actual <= 0 || nuevo < 0) {
           el.innerHTML = `<span class="text-muted">${actual}</span> <i class="bi bi-arrow-right mx-1 text-muted"></i> <span class="text-danger">Insuficiente</span>`;
         } else {
           el.innerHTML = `<span class="text-muted">${actual}</span> <i class="bi bi-arrow-right mx-1 text-muted"></i> <span class="text-danger">${nuevo}</span>`;
@@ -8775,14 +8939,76 @@
         Swal.fire("Cantidad inválida", "Ingresa una cantidad mayor a 0.", "warning");
         return;
       }
+
+      const idOds = String(document.getElementById("stock-input-ods")?.value || "").trim();
+      const nota = String(document.getElementById("stock-input-nota")?.value || "").trim();
+
+      // FLUJO 3: REPORTE DE DAÑO PENDIENTE (NO DESCUENTA STOCK TODAVÍA)
+      if (STOCK_TIPO_ACTIVO === "DANO_PENDIENTE") {
+        if (cant > actual) {
+          Swal.fire("Cantidad excede stock", "No puedes reportar daño de " + cant + " pzas porque el stock total actual es de " + actual + " pzas.", "error");
+          return;
+        }
+        if (!nota) {
+          Swal.fire("Describe el daño", "Escribe una breve descripción del daño detectado para que el encargado lo revise.", "warning");
+          return;
+        }
+        const confDano = await Swal.fire({
+          icon: "warning",
+          title: "Registrar Reporte de Daño Pendiente",
+          html: `
+            <div class="text-start small p-2 rounded-3" style="background: rgba(245,158,11,0.12);">
+              <div><b>Artículo:</b> ${escaparHtmlStock(STOCK_ARTICULO_SEL.codigo)} · ${escaparHtmlStock(STOCK_ARTICULO_SEL.nombre)}</div>
+              <div><b>Cantidad afectada:</b> <b>${cant} pzas</b></div>
+              <div><b>Impacto en stock:</b> Ninguno por ahora (queda <b>PENDIENTE</b> de revisión del encargado)</div>
+              ${idOds ? `<div><b># ODS:</b> #${escaparHtmlStock(idOds)}</div>` : ""}
+              <div><b>Descripción:</b> ${escaparHtmlStock(nota)}</div>
+            </div>`,
+          showCancelButton: true,
+          confirmButtonText: "Sí, dejar Pendiente",
+          cancelButtonText: "Cancelar",
+          confirmButtonColor: "#d97706"
+        });
+        if (!confDano.isConfirmed) return;
+
+        mostrarCargandoSwal("Guardando reporte de daño...", "Registrando folio pendiente de revisión");
+        try {
+          const resD = await llamarApiPost({
+            action: "registrarReporteDano",
+            payload: {
+              codigo_art: STOCK_ARTICULO_SEL.codigo,
+              cantidad: cant,
+              bodega: STOCK_ARTICULO_SEL.bodega_origen || "",
+              id_ods: idOds,
+              descripcion: nota,
+              reportado_por: (STATE.usuario && (STATE.usuario.nombre || STATE.usuario.email)) || "",
+              email_reporta: (STATE.usuario && STATE.usuario.email) || ""
+            }
+          });
+          cerrarCargandoSwal();
+          if (!resD || !resD.exito) {
+            Swal.fire("No se pudo registrar", (resD && resD.error) || "Error al guardar reporte de daño.", "error");
+            return;
+          }
+          if (Array.isArray(resD.reportes_dano)) STATE.reportes_dano = resD.reportes_dano;
+          guardarCacheLocal();
+          actualizarContadoresMenu();
+          resetearFormularioStock();
+          renderizarReportesDano();
+          Swal.fire("Reporte registrado", "Se creó el folio <b>" + escaparHtmlStock(resD.id_dano) + "</b> como pendiente de revisión (stock intacto).", "success");
+        } catch (errD) {
+          cerrarCargandoSwal();
+          Swal.fire("Error de conexión", errD.message, "error");
+        }
+        return;
+      }
+
       if (STOCK_TIPO_ACTIVO === "BAJA" && cant > actual) {
         Swal.fire("Stock insuficiente", "No puedes dar de baja " + cant + " pzas porque el stock actual es de " + actual + " pzas.", "error");
         return;
       }
 
       const motivo = String(document.getElementById("stock-select-motivo")?.value || "").trim();
-      const idOds = String(document.getElementById("stock-input-ods")?.value || "").trim();
-      const nota = String(document.getElementById("stock-input-nota")?.value || "").trim();
       const nuevoStock = STOCK_TIPO_ACTIVO === "ALTA" ? (actual + cant) : (actual - cant);
       const esAlta = (STOCK_TIPO_ACTIVO === "ALTA");
 
@@ -9091,6 +9317,222 @@
     document.addEventListener("keydown", function(e) {
       if (e.key === "Escape") cerrarLightboxFotoIndex();
     });
+
+    // =========================================================================
+    // BANDEJA Y DICTAMEN DE REPORTES DE DAÑO PENDIENTES
+    // =========================================================================
+    let DANO_EN_DICTAMEN = null;
+    let DANO_RESOLUCION_SEL = "";
+
+    function renderizarReportesDano() {
+      const cont = document.getElementById("stock-lista-danos");
+      const badgeAct = document.getElementById("stock-count-danos-activos");
+      if (!cont) return;
+
+      const todos = Array.isArray(STATE.reportes_dano) ? STATE.reportes_dano : [];
+      const activosCount = todos.filter(d => d.estado === "PENDIENTE" || d.estado === "EN_REPARACION").length;
+      if (badgeAct) {
+        badgeAct.textContent = activosCount + (activosCount === 1 ? " activo" : " activos");
+        badgeAct.className = activosCount > 0 ? "badge bg-warning text-dark rounded-pill" : "badge bg-secondary bg-opacity-25 text-muted rounded-pill";
+      }
+
+      const q = String(document.getElementById("danos-filtro-texto")?.value || "").trim().toLowerCase();
+      const estFiltro = document.getElementById("danos-filtro-estado")?.value || "ACTIVOS";
+      const perf = obtenerPerfilPermisosUsuarioActual();
+
+      const filtrados = todos.filter(d => {
+        if (estFiltro === "ACTIVOS" && d.estado !== "PENDIENTE" && d.estado !== "EN_REPARACION") return false;
+        if (estFiltro === "PENDIENTE" && d.estado !== "PENDIENTE") return false;
+        if (estFiltro === "EN_REPARACION" && d.estado !== "EN_REPARACION") return false;
+        if (q) {
+          const blob = [d.id_dano, d.codigo_art, d.nombre_art, d.bodega, d.id_ods, d.descripcion, d.reportado_por, d.dictamen_nota].join(" ").toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtrados.length === 0) {
+        cont.innerHTML = `
+          <div class="text-center text-muted py-3 small">
+            <i class="bi bi-check2-circle fs-4 d-block mb-1 opacity-50"></i>
+            No hay reportes de daño en esta vista.
+          </div>`;
+        return;
+      }
+
+      const badgePorEstado = {
+        PENDIENTE: '<span class="badge bg-warning text-dark rounded-pill px-3 py-1"><i class="bi bi-hourglass-split me-1"></i>PENDIENTE</span>',
+        EN_REPARACION: '<span class="badge bg-info text-dark rounded-pill px-3 py-1"><i class="bi bi-wrench me-1"></i>EN REPARACIÓN</span>',
+        BAJA_CONFIRMADA: '<span class="badge bg-danger rounded-pill px-3 py-1"><i class="bi bi-arrow-down-circle me-1"></i>BAJA CONFIRMADA</span>',
+        REPARADO: '<span class="badge bg-success rounded-pill px-3 py-1"><i class="bi bi-check-circle me-1"></i>REPARADO</span>',
+        SOLO_AVISO: '<span class="badge bg-secondary rounded-pill px-3 py-1"><i class="bi bi-info-circle me-1"></i>SOLO AVISO</span>'
+      };
+
+      cont.innerHTML = filtrados.map(d => {
+        const esAbierto = (d.estado === "PENDIENTE" || d.estado === "EN_REPARACION");
+        const puedeDictaminar = esAbierto && perf.enPermisos && usuarioPuedeOperarBodega(d.bodega || "BONFIL");
+        const idJs = String(d.id_dano || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        const stkJs = String(d.id_reporte_stock || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+
+        return `
+          <div class="p-3 rounded-4 border ${d.estado === "PENDIENTE" ? "border-warning" : "border-theme"}" style="background-color: var(--input-bg);">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                ${renderMiniaturaFotoArticuloIndex(d.codigo_art, d.nombre_art, 48, true)}
+                ${badgePorEstado[d.estado] || '<span class="badge bg-secondary rounded-pill">' + escaparHtmlStock(d.estado) + '</span>'}
+                <span class="badge bg-dark rounded-pill">${escaparHtmlStock(d.codigo_art)}</span>
+                <strong class="text-dark-fix">${escaparHtmlStock(d.nombre_art)}</strong>
+                <span class="badge bg-warning bg-opacity-25 text-dark border border-warning rounded-pill fw-bold">${d.cantidad} pzas</span>
+                ${d.id_ods ? `<span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill">ODS #${escaparHtmlStock(d.id_ods)}</span>` : ""}
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <span class="small fw-bold font-monospace text-warning">${escaparHtmlStock(d.id_dano)}</span>
+                ${puedeDictaminar ? `
+                  <button type="button" class="btn btn-sm btn-warning text-dark rounded-pill px-3 py-1 fw-bold shadow-xs" onclick="abrirModalDictamenDano('${idJs}')">
+                    <i class="bi bi-clipboard2-check me-1"></i>${d.estado === "EN_REPARACION" ? "Cerrar / Dictaminar" : "Dictaminar"}
+                  </button>` : ""}
+                ${d.id_reporte_stock ? `
+                  <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0 fw-bold" onclick="abrirComprobanteStock('${stkJs}')">
+                    Ver ${escaparHtmlStock(d.id_reporte_stock)}
+                  </button>` : ""}
+              </div>
+            </div>
+            <div class="small mt-2 text-dark-fix">
+              <i class="bi bi-chat-left-dots text-warning me-1"></i><b>Daño reportado:</b> ${escaparHtmlStock(d.descripcion)}
+            </div>
+            <div class="small text-muted mt-1 d-flex flex-wrap gap-3">
+              <span><b>Bodega:</b> ${escaparHtmlStock(d.bodega || "—")}</span>
+              <span><b>Reportó:</b> ${escaparHtmlStock(d.reportado_por || "—")}</span>
+              <span><i class="bi bi-clock me-1"></i>${escaparHtmlStock(d.fecha_hora)}</span>
+            </div>
+            ${d.dictamen_nota ? `
+              <div class="small mt-2 pt-2 border-top border-theme text-muted">
+                <b>Dictamen (${escaparHtmlStock(d.resuelto_por || "")} · ${escaparHtmlStock(d.fecha_resolucion || "")}):</b>
+                ${escaparHtmlStock(d.dictamen_nota)}${d.cant_baja > 0 ? (" · <b>Baja aplicada: -" + d.cant_baja + " pzas</b>") : ""}
+              </div>` : ""}
+          </div>`;
+      }).join("");
+    }
+
+    function abrirModalDictamenDano(idDano) {
+      const d = (STATE.reportes_dano || []).find(x => x.id_dano === idDano);
+      if (!d) return;
+      DANO_EN_DICTAMEN = d;
+      DANO_RESOLUCION_SEL = "";
+
+      const resEl = document.getElementById("dictamen-resumen-dano");
+      if (resEl) {
+        resEl.innerHTML = `
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="badge bg-dark rounded-pill">${escaparHtmlStock(d.codigo_art)}</span>
+            <span class="font-monospace fw-bold text-warning">${escaparHtmlStock(d.id_dano)}</span>
+          </div>
+          <div class="fw-bold text-dark-fix mb-1">${escaparHtmlStock(d.nombre_art)}</div>
+          <div class="text-muted">Cantidad reportada: <b>${d.cantidad} pzas</b> · Bodega: <b>${escaparHtmlStock(d.bodega)}</b>${d.id_ods ? (" · ODS #" + escaparHtmlStock(d.id_ods)) : ""}</div>
+          <div class="mt-1"><b>Daño:</b> ${escaparHtmlStock(d.descripcion)}</div>`;
+      }
+
+      const esEnRep = (d.estado === "EN_REPARACION");
+      document.getElementById("btn-res-reparacion").classList.toggle("d-none", esEnRep);
+      document.getElementById("btn-res-reparado").classList.toggle("d-none", !esEnRep);
+
+      const inpCant = document.getElementById("input-dictamen-cant-baja");
+      if (inpCant) {
+        inpCant.max = d.cantidad;
+        inpCant.value = d.cantidad;
+      }
+      const helpCant = document.getElementById("help-dictamen-cant-baja");
+      if (helpCant) {
+        helpCant.textContent = "Máximo " + d.cantidad + " pzas reportadas (puedes bajar menos si algunas se salvan).";
+      }
+      document.getElementById("input-dictamen-nota").value = "";
+      document.getElementById("wrap-dictamen-cant-baja").classList.add("d-none");
+      elegirResolucionDano("");
+
+      const modalEl = document.getElementById("modalDictamenDano");
+      const inst = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+      inst.show();
+    }
+
+    function elegirResolucionDano(resCode) {
+      DANO_RESOLUCION_SEL = resCode;
+      const mapaBtns = [
+        { id: "btn-res-baja", code: "BAJA_CONFIRMADA", on: "btn-danger", off: "btn-outline-danger" },
+        { id: "btn-res-reparacion", code: "EN_REPARACION", on: "btn-primary", off: "btn-outline-primary" },
+        { id: "btn-res-reparado", code: "REPARADO", on: "btn-success", off: "btn-outline-success" },
+        { id: "btn-res-aviso", code: "SOLO_AVISO", on: "btn-secondary", off: "btn-outline-secondary" }
+      ];
+      mapaBtns.forEach(b => {
+        const el = document.getElementById(b.id);
+        if (!el) return;
+        el.classList.remove(b.on, b.off);
+        el.classList.add(resCode === b.code ? b.on : b.off);
+      });
+      const wrapCant = document.getElementById("wrap-dictamen-cant-baja");
+      if (wrapCant) wrapCant.classList.toggle("d-none", resCode !== "BAJA_CONFIRMADA");
+    }
+
+    async function confirmarDictamenDanoServidor() {
+      if (!DANO_EN_DICTAMEN) return;
+      if (!DANO_RESOLUCION_SEL) {
+        Swal.fire("Elige una resolución", "Selecciona si confirmas la baja, envías a reparación o queda como aviso.", "warning");
+        return;
+      }
+      let cantBaja = 0;
+      if (DANO_RESOLUCION_SEL === "BAJA_CONFIRMADA") {
+        cantBaja = parseInt(document.getElementById("input-dictamen-cant-baja")?.value, 10) || 0;
+        if (cantBaja <= 0 || cantBaja > DANO_EN_DICTAMEN.cantidad) {
+          Swal.fire("Cantidad inválida", "Indica entre 1 y " + DANO_EN_DICTAMEN.cantidad + " piezas para dar de baja.", "warning");
+          return;
+        }
+      }
+      const notaDict = String(document.getElementById("input-dictamen-nota")?.value || "").trim();
+
+      mostrarCargandoSwal("Aplicando dictamen...", DANO_RESOLUCION_SEL === "BAJA_CONFIRMADA" ? "Descontando stock y generando reporte de baja" : "Actualizando estado del reporte");
+      try {
+        const res = await llamarApiPost({
+          action: "resolverReporteDano",
+          payload: {
+            id_dano: DANO_EN_DICTAMEN.id_dano,
+            resolucion: DANO_RESOLUCION_SEL,
+            cant_baja: cantBaja,
+            dictamen_nota: notaDict,
+            resuelto_por: (STATE.usuario && (STATE.usuario.nombre || STATE.usuario.email)) || "",
+            email_resuelve: (STATE.usuario && STATE.usuario.email) || ""
+          }
+        });
+        cerrarCargandoSwal();
+
+        if (!res || !res.exito) {
+          Swal.fire("No se pudo aplicar", (res && res.error) || "Error al guardar dictamen.", "error");
+          return;
+        }
+
+        if (Array.isArray(res.reportes_dano)) STATE.reportes_dano = res.reportes_dano;
+        if (Array.isArray(res.altas_bajas)) STATE.altas_bajas = res.altas_bajas;
+        if (res.nuevo_stock !== null && res.nuevo_stock !== undefined && res.codigo_art) {
+          const artRef = (STATE.catalogos.articulos || []).find(a => String(a.codigo || "").toUpperCase() === String(res.codigo_art).toUpperCase());
+          if (artRef) artRef.cantidad_total = Number(res.nuevo_stock);
+        }
+        guardarCacheLocal();
+        actualizarContadoresMenu();
+        renderizarReportesDano();
+        renderizarHistorialStock();
+
+        const modalEl = document.getElementById("modalDictamenDano");
+        const inst = bootstrap.Modal.getInstance(modalEl);
+        if (inst) inst.hide();
+
+        if (res.reporte_stock && res.reporte_stock.id_reporte) {
+          abrirComprobanteStock(res.reporte_stock.id_reporte);
+        } else {
+          Swal.fire("Dictamen guardado", "El reporte <b>" + escaparHtmlStock(res.id_dano) + "</b> fue actualizado correctamente.", "success");
+        }
+      } catch (err) {
+        cerrarCargandoSwal();
+        Swal.fire("Error de conexión", err.message, "error");
+      }
+    }
   </script>
 
   <!-- VISOR AMPLIADO DE FOTOGRAFÍAS DE ARTÍCULOS (LIGHTBOX GLOBAL) -->

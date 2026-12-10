@@ -1285,9 +1285,10 @@
             </div>
 
             <h2 class="mb-1" style="font-weight: 900; letter-spacing: -0.3px;" id="txt-nombre-art">---</h2>
-            <p class="text-muted small mb-3" id="txt-meta-actualizacion">
+            <p class="text-muted small mb-2" id="txt-meta-actualizacion">
               Consultado en vivo desde Inventario General
             </p>
+            <div id="alertas-dano-ficha" class="d-flex flex-wrap gap-2 mb-3 d-none"></div>
 
             <!-- BARRA VISUAL DE DISTRIBUCIÓN DEL STOCK TOTAL (EVITA SUMAR DOBLE) -->
             <div class="stock-dist-strip" id="resumen-distribucion-stock">
@@ -2043,6 +2044,7 @@
       document.getElementById("seg-dist-evento").style.width = ((cantEvento / baseBar) * 100).toFixed(1) + "%";
 
       pintarFotoPrincipal();
+      pintarAlertasDanoFicha();
       actualizarBotonUbicacionFicha();
       aplicarVisibilidadModoEditor();
       renderizarTablaEyS();
@@ -2249,6 +2251,74 @@
               }).join("")}
             </div>`;
         }
+      }
+
+      const modalEl = document.getElementById("modalDetalleKpi");
+      const inst = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+      inst.show();
+    }
+
+    function pintarAlertasDanoFicha() {
+      const cont = document.getElementById("alertas-dano-ficha");
+      if (!cont || !KARDEX_DATA) return;
+      const res = KARDEX_DATA.resumen || {};
+      const dp = Number(res.dano_pendiente || 0);
+      const rep = Number(res.en_reparacion || 0);
+
+      if (dp <= 0 && rep <= 0) {
+        cont.classList.add("d-none");
+        cont.innerHTML = "";
+        return;
+      }
+
+      const botones = [];
+      if (dp > 0) {
+        botones.push(`
+          <button type="button" class="btn btn-sm btn-warning text-dark rounded-pill fw-bold px-3 py-1 shadow-sm" onclick="abrirModalDetalleDanosFicha()">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>${dp} ${dp === 1 ? "pza con daño pendiente" : "pzas con daño pendiente"} · Ver detalle
+          </button>`);
+      }
+      if (rep > 0) {
+        botones.push(`
+          <button type="button" class="btn btn-sm btn-info text-dark rounded-pill fw-bold px-3 py-1 shadow-sm" onclick="abrirModalDetalleDanosFicha()">
+            <i class="bi bi-wrench-adjustable-circle-fill me-1"></i>${rep} ${rep === 1 ? "pza en reparación" : "pzas en reparación"} · Ver detalle
+          </button>`);
+      }
+      cont.innerHTML = botones.join("");
+      cont.classList.remove("d-none");
+    }
+
+    function abrirModalDetalleDanosFicha() {
+      if (!KARDEX_DATA) return;
+      MODAL_KPI_ABIERTO = "DANOS";
+      const tituloEl = document.getElementById("modal-kpi-titulo");
+      const cuerpoEl = document.getElementById("modal-kpi-cuerpo");
+      const lista = Array.isArray(KARDEX_DATA.reportes_dano_activos) ? KARDEX_DATA.reportes_dano_activos : [];
+
+      tituloEl.innerHTML = '<i class="bi bi-exclamation-triangle-fill text-warning"></i><span>Reportes de Daño / Reparación Activos</span>';
+      if (lista.length === 0) {
+        cuerpoEl.innerHTML = '<div class="text-center text-muted py-4 small">Sin reportes de daño activos para este artículo.</div>';
+      } else {
+        cuerpoEl.innerHTML = lista.map(d => {
+          const esPend = d.estado === "PENDIENTE";
+          return `
+            <div class="detail-kv-row align-items-start">
+              <div class="pe-2">
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                  <span class="badge ${esPend ? "bg-warning text-dark" : "bg-info text-dark"} rounded-pill">
+                    ${esPend ? "DAÑO PENDIENTE" : "EN REPARACIÓN"}
+                  </span>
+                  <span class="small fw-bold font-monospace">${escaparHtmlKardex(d.id_dano)}</span>
+                  ${d.id_ods ? `<span class="badge bg-primary bg-opacity-10 text-primary rounded-pill">ODS #${escaparHtmlKardex(d.id_ods)}</span>` : ""}
+                </div>
+                <div class="small fw-semibold">${escaparHtmlKardex(d.descripcion)}</div>
+                <div class="text-muted mt-1" style="font-size:0.74rem;">
+                  Reportó: ${escaparHtmlKardex(d.reportado_por || "—")} · ${escaparHtmlKardex(d.fecha_hora || "")}
+                </div>
+              </div>
+              <span class="badge ${esPend ? "bg-warning text-dark" : "bg-info text-dark"} rounded-pill fs-6 px-3 flex-shrink-0">${Number(d.cantidad || 0)} pzas</span>
+            </div>`;
+        }).join("");
       }
 
       const modalEl = document.getElementById("modalDetalleKpi");
@@ -3525,6 +3595,8 @@
       const al = Math.max(0, Number(it.al) || 0);
       const ru = Math.max(0, Number(it.ru) || 0);
       const ev = Math.max(0, Number(it.ev) || 0);
+      const dp = Math.max(0, Number(it.dp) || 0);
+      const rep = Math.max(0, Number(it.rep) || 0);
       const libres = Math.max(0, tot - (al + ru + ev));
 
       const fotoThumbUrl = it.f ? construirUrlFotoDrive(it.f, 220) : "";
@@ -3565,6 +3637,8 @@
               <span class="small text-muted fw-semibold"><i class="bi bi-tag me-1"></i>${tipoEsc}</span>
               <span class="small text-muted fw-semibold"><i class="bi bi-building me-1"></i>${bodEsc}</span>
               ${badgeMapa}
+              ${dp > 0 ? `<span class="badge bg-warning text-dark rounded-pill" style="font-size:0.68rem;"><i class="bi bi-exclamation-triangle-fill me-1"></i>Daño pend.: ${dp}</span>` : ""}
+              ${rep > 0 ? `<span class="badge bg-info text-dark rounded-pill" style="font-size:0.68rem;"><i class="bi bi-wrench me-1"></i>Reparación: ${rep}</span>` : ""}
             </div>
             <div class="fw-bold text-truncate catalogo-item-nombre" style="font-size: 0.98rem;">${nomEsc}</div>
           </div>
@@ -3757,6 +3831,20 @@
         tarjetasDestellar.push("card-kpi-en-evento");
       }
 
+      const oldDp = Number(prevRes.dano_pendiente || 0);
+      const newDp = Number(newRes.dano_pendiente || 0);
+      if (oldDp !== newDp) {
+        cambiosTxt.push("Daño pendiente " + oldDp + " \u2192 " + newDp);
+        tarjetasDestellar.push("alertas-dano-ficha");
+      }
+
+      const oldRep = Number(prevRes.en_reparacion || 0);
+      const newRep = Number(newRes.en_reparacion || 0);
+      if (oldRep !== newRep) {
+        cambiosTxt.push("En reparación " + oldRep + " \u2192 " + newRep);
+        tarjetasDestellar.push("alertas-dano-ficha");
+      }
+
       if (String(prevArt.ubicacion || "") !== String(newArt.ubicacion || "")) {
         cambiosTxt.push("Ubicación actualizada");
         tarjetasDestellar.push("btn-ver-ubicacion");
@@ -3794,13 +3882,17 @@
         al: newAlist,
         ru: newRuta,
         ev: newEv,
+        dp: newDp,
+        rep: newRep,
         m: newArt.ubicacion || "",
         f: newArt.foto_id || "",
         vf: newArt.verificacion_f || ""
       });
 
       // Si tenía un modal de detalle KPI abierto, actualizarlo también en vivo
-      if (MODAL_KPI_ABIERTO) {
+      if (MODAL_KPI_ABIERTO === "DANOS") {
+        abrirModalDetalleDanosFicha();
+      } else if (MODAL_KPI_ABIERTO) {
         abrirModalDetalleKpi(MODAL_KPI_ABIERTO);
       }
 
@@ -3817,24 +3909,32 @@
 
       for (let i = 0; i < CATALOGO_ITEMS.length; i++) {
         const it = CATALOGO_ITEMS[i];
-        const nuevo = estadosNuevos[it._codUpper] || { al: 0, ru: 0, ev: 0 };
+        const nuevo = estadosNuevos[it._codUpper] || { al: 0, ru: 0, ev: 0, dp: 0, rep: 0 };
         const oldAl = Number(it.al) || 0;
         const oldRu = Number(it.ru) || 0;
         const oldEv = Number(it.ev) || 0;
+        const oldDp = Number(it.dp) || 0;
+        const oldRep = Number(it.rep) || 0;
         const newAl = Number(nuevo.al) || 0;
         const newRu = Number(nuevo.ru) || 0;
         const newEv = Number(nuevo.ev) || 0;
+        const newDp = Number(nuevo.dp) || 0;
+        const newRep = Number(nuevo.rep) || 0;
 
-        if (oldAl === newAl && oldRu === newRu && oldEv === newEv) continue;
+        if (oldAl === newAl && oldRu === newRu && oldEv === newEv && oldDp === newDp && oldRep === newRep) continue;
 
         const diffs = [];
         if (oldAl !== newAl) diffs.push("Alistamiento " + oldAl + " \u2192 " + newAl);
         if (oldRu !== newRu) diffs.push("En Ruta " + oldRu + " \u2192 " + newRu);
         if (oldEv !== newEv) diffs.push("En Evento " + oldEv + " \u2192 " + newEv);
+        if (oldDp !== newDp) diffs.push("Daño pendiente " + oldDp + " \u2192 " + newDp);
+        if (oldRep !== newRep) diffs.push("En reparación " + oldRep + " \u2192 " + newRep);
 
         it.al = newAl;
         it.ru = newRu;
         it.ev = newEv;
+        it.dp = newDp;
+        it.rep = newRep;
         codigosCambiados.push(it._codUpper);
         mensajes.push(it.c + ": " + diffs.join(", "));
       }
