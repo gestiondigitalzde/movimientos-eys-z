@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="referrer" content="no-referrer">
   <title>ERP ZUÑIGA · Entradas y Salidas</title>
 
   <!-- Tipografía y Librerías Oficiales del ERP ZUÑIGA -->
@@ -517,6 +518,86 @@
         image-rendering: pixelated;
       }
     }
+
+    /* MINIATURAS DE ARTÍCULOS (COLUMNA U) + VISOR AMPLIADO LIGHTBOX */
+    .art-thumb-idx {
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: var(--input-bg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 3px;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+
+    .art-thumb-idx.has-photo {
+      background: #ffffff;
+      cursor: zoom-in;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .art-thumb-idx.has-photo:hover {
+      border-color: var(--color-primary);
+      box-shadow: 0 4px 12px rgba(0, 169, 224, 0.25);
+      transform: scale(1.05);
+    }
+
+    .art-thumb-idx img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .idx-lightbox-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.86);
+      backdrop-filter: blur(6px);
+      z-index: 3000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .idx-lightbox-backdrop.open {
+      display: flex;
+    }
+
+    .idx-lightbox-card {
+      background: var(--card-bg);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      max-width: 820px;
+      width: 100%;
+      max-height: 90vh;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .idx-lightbox-stage {
+      background: #0b1120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      min-height: 280px;
+      max-height: 74vh;
+    }
+
+    .idx-lightbox-stage img {
+      max-width: 100%;
+      max-height: 70vh;
+      object-fit: contain;
+      border-radius: 10px;
+    }
   </style>
 </head>
 <body>
@@ -793,15 +874,18 @@
               </div>
             </div>
 
-            <!-- 5. Stock (Solo Visual -> Muestra aviso "Función disponible en el ERP") -->
-            <div class="module-card-erp shadow-sm" onclick="mostrarAvisoStockERP()">
+            <!-- 5. Stock (Altas y Bajas de Cantidad de Artículos) -->
+            <div class="module-card-erp shadow-sm" onclick="navegarModulo('stock')">
               <div class="d-flex align-items-center gap-3">
                 <div class="icon-box-erp" style="background-color: #a855f7;">
                   <i class="bi bi-database-fill-gear"></i>
                 </div>
                 <div class="flex-grow-1">
-                  <h5 class="fw-bold mb-1 text-dark-fix">5. Stock</h5>
-                  <p class="text-muted small mb-0">Reporte de Alta o Baja de Cantidad de Artículos</p>
+                  <div class="d-flex align-items-center gap-2">
+                    <h5 class="fw-bold mb-1 text-dark-fix">5. Stock</h5>
+                    <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill small" id="badge-hub-stock">0 reportes</span>
+                  </div>
+                  <p class="text-muted small mb-0">Reporte individual de Alta o Baja de Cantidad de Artículos</p>
                 </div>
                 <i class="bi bi-chevron-right text-muted fs-5"></i>
               </div>
@@ -1442,12 +1526,170 @@
         <div id="contenedor-resultados-consulta" class="d-flex flex-column gap-2 pb-5"></div>
       </section>
 
+      <!-- =================================================================
+           VISTA 7: 5. STOCK (ALTAS Y BAJAS INDIVIDUALES DE INVENTARIO)
+           ================================================================= -->
+      <section id="vista-stock" class="flex-grow-1 p-3 d-none">
+        <div class="container-xl px-0">
+          <!-- AVISO SOLO LECTURA (SI EL USUARIO NO ESTÁ EN HOJA PERMISOS) -->
+          <div id="stock-aviso-solo-lectura" class="alert alert-warning rounded-4 border-0 shadow-sm d-none mb-3">
+            <i class="bi bi-shield-lock-fill me-2"></i>
+            <strong>Modo solo lectura:</strong> Solo las personas autorizadas en la lista <b>PERMISOS</b> pueden registrar altas o bajas de stock. Puedes consultar el historial de reportes abajo.
+          </div>
+
+          <!-- FORMULARIO DE REPORTE INDIVIDUAL DE ALTA / BAJA -->
+          <div id="stock-panel-formulario" class="bg-card rounded-4 border border-theme p-3 p-md-4 mb-3 shadow-sm">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+              <div>
+                <h5 class="fw-bold mb-0 text-dark-fix">
+                  <i class="bi bi-plus-slash-minus me-2" style="color: #a855f7;"></i>Nuevo Reporte de Alta o Baja de Stock
+                </h5>
+                <small class="text-muted">Cada movimiento genera un folio único y actualiza automáticamente la cantidad total en Inventario General.</small>
+              </div>
+              <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-2 fw-bold" id="stock-badge-responsable">
+                <i class="bi bi-person-check-fill me-1"></i>---
+              </span>
+            </div>
+
+            <!-- 1. TIPO DE MOVIMIENTO -->
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <button type="button" id="btn-stock-tipo-alta" class="btn btn-success w-100 rounded-4 py-2 fw-bold shadow-sm" onclick="seleccionarTipoStock('ALTA')">
+                  <i class="bi bi-arrow-up-circle-fill me-1"></i>ALTA (+ Sumar Stock)
+                </button>
+              </div>
+              <div class="col-6">
+                <button type="button" id="btn-stock-tipo-baja" class="btn btn-outline-danger w-100 rounded-4 py-2 fw-bold" onclick="seleccionarTipoStock('BAJA')">
+                  <i class="bi bi-arrow-down-circle-fill me-1"></i>BAJA (- Restar Stock)
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. BUSCADOR DE ARTÍCULO Y FICHA PREVIA -->
+            <div class="row g-3 align-items-start">
+              <div class="col-12 col-lg-7 position-relative">
+                <label class="form-label small fw-bold mb-1">1. Buscar artículo por código o nombre *</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-card border-theme"><i class="bi bi-search text-primary"></i></span>
+                  <input type="text" id="stock-input-buscar-art" class="form-control input-theme fw-semibold" placeholder="Ej: B3000001 o Mesa coctelera..." autocomplete="off" oninput="buscarArticulosStock(this.value)" onfocus="buscarArticulosStock(this.value)">
+                  <button type="button" class="btn btn-outline-secondary d-none" id="btn-stock-limpiar-art" onclick="limpiarArticuloSeleccionadoStock()" title="Cambiar artículo">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </div>
+                <div id="stock-suggest-articulos" class="suggest-box d-none"></div>
+                <input type="hidden" id="stock-codigo-seleccionado">
+
+                <!-- TARJETA DE ARTÍCULO SELECCIONADO + PROYECCIÓN ANTES -> NUEVO -->
+                <div id="stock-card-art-seleccionado" class="mt-3 p-3 rounded-4 border border-theme d-none" style="background-color: var(--input-bg);">
+                  <div class="d-flex align-items-center gap-3 flex-wrap">
+                    <img id="stock-art-foto" src="" alt="" referrerpolicy="no-referrer" title="Clic para ver en grande" onclick="alClicarFotoSeleccionadaStock()" class="rounded-3 border bg-white d-none" style="width: 68px; height: 68px; object-fit: contain; padding: 3px; cursor: zoom-in;">
+                    <div class="flex-grow-1 min-w-0">
+                      <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                        <span class="badge bg-dark rounded-pill" id="stock-art-codigo">---</span>
+                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill fw-bold" id="stock-art-bodega">---</span>
+                      </div>
+                      <div class="fw-bold text-dark-fix" id="stock-art-nombre">---</div>
+                    </div>
+                    <div class="text-center px-3 py-2 rounded-3 bg-card border border-theme">
+                      <div class="text-muted fw-bold" style="font-size: 0.7rem;">STOCK ACTUAL &rarr; NUEVO</div>
+                      <div class="fs-5 fw-black mt-1" id="stock-proyeccion-texto">0 &rarr; 0</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. CANTIDAD, MOTIVO, ODS OPCIONAL Y NOTA -->
+              <div class="col-12 col-lg-5">
+                <div class="row g-2">
+                  <div class="col-5">
+                    <label class="form-label small fw-bold mb-1">2. Cantidad *</label>
+                    <div class="input-group">
+                      <button class="btn btn-outline-secondary" type="button" onclick="ajustarCantidadStock(-1)">-</button>
+                      <input type="number" id="stock-input-cantidad" class="form-control text-center fw-bold input-theme" min="1" value="1" oninput="actualizarProyeccionStockUI()">
+                      <button class="btn btn-outline-secondary" type="button" onclick="ajustarCantidadStock(1)">+</button>
+                    </div>
+                  </div>
+                  <div class="col-7 position-relative">
+                    <label class="form-label small fw-bold mb-1">3. # ODS <span class="text-muted fw-normal">(opcional)</span></label>
+                    <input type="text" id="stock-input-ods" class="form-control input-theme fw-bold" placeholder="Ej: 4850" autocomplete="off" oninput="mostrarSugerenciasODSStock(this.value)" onfocus="mostrarSugerenciasODSStock(this.value)">
+                    <div id="stock-suggest-ods" class="suggest-box d-none"></div>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small fw-bold mb-1">4. Motivo *</label>
+                    <select id="stock-select-motivo" class="form-select input-theme fw-semibold"></select>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small fw-bold mb-1">5. Nota / Observación <span class="text-muted fw-normal">(opcional)</span></label>
+                    <textarea id="stock-input-nota" rows="2" maxlength="300" class="form-control input-theme" placeholder="Detalles de la compra, daño, taller o evento..."></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-end gap-2 mt-3 pt-3 border-top border-theme flex-wrap">
+              <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-bold" onclick="resetearFormularioStock()">
+                <i class="bi bi-eraser me-1"></i>Limpiar
+              </button>
+              <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" id="btn-registrar-stock" onclick="confirmarRegistrarAltaBajaStock()">
+                <i class="bi bi-check2-circle me-1"></i>Registrar Reporte y Actualizar Stock
+              </button>
+            </div>
+          </div>
+
+          <!-- HISTORIAL DE REPORTES DE ALTAS Y BAJAS -->
+          <div class="bg-card rounded-4 border border-theme p-3 shadow-sm mb-5">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+              <h6 class="fw-bold mb-0 text-dark-fix">
+                <i class="bi bi-journal-text text-primary me-2"></i>Historial de Reportes de Stock
+              </h6>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <input type="text" id="stock-filtro-texto" class="form-control form-control-sm rounded-pill input-theme" style="width: 220px;" placeholder="Buscar folio, código, motivo..." oninput="renderizarHistorialStock()">
+                <select id="stock-filtro-accion" class="form-select form-select-sm rounded-pill input-theme fw-bold" style="width: auto;" onchange="renderizarHistorialStock()">
+                  <option value="">Todas</option>
+                  <option value="ALTA">Solo ALTAS (+)</option>
+                  <option value="BAJA">Solo BAJAS (-)</option>
+                </select>
+                <select id="stock-filtro-bodega" class="form-select form-select-sm rounded-pill input-theme fw-bold" style="width: auto;" onchange="renderizarHistorialStock()">
+                  <option value="">Todas las bodegas</option>
+                  <option value="BONFIL">BONFIL</option>
+                  <option value="CEDIS">CEDIS</option>
+                  <option value="PUERTO">PUERTO</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="stock-lista-historial" class="d-flex flex-column gap-2"></div>
+          </div>
+        </div>
+      </section>
+
     </div>
   </div>
 
   <!-- =====================================================================
        MODALES OPERATIVOS DEL SISTEMA
        ===================================================================== -->
+
+  <!-- MODAL COMPROBANTE INDIVIDUAL DE REPORTE DE STOCK (IMPRIMIBLE) -->
+  <div class="modal fade" id="modalComprobanteStock" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-card rounded-4 border-0 shadow-lg">
+        <div class="modal-header border-bottom border-theme">
+          <h6 class="modal-title fw-bold mb-0">
+            <i class="bi bi-file-earmark-check-fill text-primary me-2"></i>Reporte Individual de Stock
+          </h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="cuerpo-comprobante-stock"></div>
+        <div class="modal-footer border-top border-theme py-2 d-flex justify-content-between">
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-bs-dismiss="modal">Cerrar</button>
+          <button type="button" class="btn btn-sm btn-dark rounded-pill px-4 fw-bold" onclick="imprimirComprobanteStock()">
+            <i class="bi bi-printer-fill me-1"></i>Imprimir Reporte
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL 1: CREAR / EDITAR ODS (1. PLANEACIÓN) -->
   <div class="modal fade" id="modalODS" tabindex="-1">
@@ -2295,6 +2537,7 @@
       zonas: [],
       viajes: [],
       historial: [],
+      altas_bajas: [],
       permisos: []
     };
 
@@ -3110,7 +3353,7 @@
       }
 
       STATE.moduloActivo = mod;
-      const vistas = ["menu", "ods", "zonas", "movimientos", "etiquetas", "hoja-operacion", "consultar"];
+      const vistas = ["menu", "ods", "zonas", "movimientos", "etiquetas", "hoja-operacion", "consultar", "stock"];
       vistas.forEach(v => {
         const el = document.getElementById("vista-" + v);
         if (el) el.classList.toggle("d-none", v !== mod);
@@ -3125,7 +3368,8 @@
         movimientos: "3. Traslados",
         etiquetas: "2. Alistamiento / Etiquetas",
         "hoja-operacion": "4. Hoja de Traslado / Operación",
-        consultar: "3. Traslados / Consultar Movimiento"
+        consultar: "3. Traslados / Consultar Movimiento",
+        stock: "5. Stock (Altas y Bajas)"
       };
       document.getElementById("breadcrumb-submodulo").textContent = titulos[mod] || "Entradas y Salidas";
       document.getElementById("subbar-titulo-fase").textContent = mod === "menu" ? "" : ("· " + titulos[mod]);
@@ -3136,6 +3380,7 @@
       if (mod === "etiquetas") dibujarLienzoVacioEtiqueta();
       if (mod === "hoja-operacion") inicializarVistaGeneradorHojaOperacion();
       if (mod === "consultar") ejecutarConsultaMovimientos();
+      if (mod === "stock") inicializarVistaStock();
     }
 
     function mostrarAvisoStockERP() {
@@ -3273,6 +3518,7 @@
           zonas: STATE.zonas,
           viajes: STATE.viajes,
           historial: STATE.historial,
+          altas_bajas: STATE.altas_bajas,
           permisos: STATE.permisos
         }));
       } catch (e) {}
@@ -3288,6 +3534,7 @@
         if (parsed.zonas) STATE.zonas = parsed.zonas;
         if (parsed.viajes) STATE.viajes = parsed.viajes;
         if (parsed.historial) STATE.historial = parsed.historial;
+        if (parsed.altas_bajas) STATE.altas_bajas = parsed.altas_bajas;
         if (parsed.permisos) STATE.permisos = parsed.permisos;
         sanitizarDatosEstado();
         poblarSelectoresCatalogos();
@@ -3327,6 +3574,7 @@
           STATE.zonas = data.zonas || [];
           STATE.viajes = data.viajes || [];
           STATE.historial = data.historial || [];
+          STATE.altas_bajas = data.altas_bajas || [];
           STATE.permisos = data.permisos || [];
           sanitizarDatosEstado();
           guardarCacheLocal();
@@ -3362,6 +3610,7 @@
       else if (STATE.moduloActivo === "zonas") renderizarZonaActiva();
       else if (STATE.moduloActivo === "movimientos") renderizarListaViajes();
       else if (STATE.moduloActivo === "consultar") ejecutarConsultaMovimientos();
+      else if (STATE.moduloActivo === "stock") inicializarVistaStock();
       if (STATE.idViajeEnGestion) refrescarModalGestionCargaActual();
     }
 
@@ -3378,6 +3627,11 @@
       const bAnden = document.getElementById("badge-count-anden");
       const bRuta = document.getElementById("badge-count-enruta");
       const bNov = document.getElementById("badge-novedades-top");
+      const bStock = document.getElementById("badge-hub-stock");
+      if (bStock) {
+        const totalRepStock = (STATE.altas_bajas || []).length;
+        bStock.textContent = totalRepStock + (totalRepStock === 1 ? " reporte" : " reportes");
+      }
 
       if (bViajes) bViajes.textContent = (enAnden + enRuta) + " activos";
       if (bOds) bOds.textContent = odsActivas + " activas";
@@ -3697,9 +3951,12 @@
             boxCod.classList.add("d-none");
           } else {
             boxCod.innerHTML = coincidencias.map(a => `
-              <div class="suggest-item d-flex justify-content-between align-items-center" onclick="seleccionarArticuloSugerido('${prefijo}', '${escaparArgOnclick(a.codigo)}', '${escaparArgOnclick(a.nombre)}')">
-                <span class="fw-bold text-primary">${a.codigo}</span>
-                <span class="text-truncate ms-2">${a.nombre}</span>
+              <div class="suggest-item d-flex justify-content-between align-items-center gap-2" onclick="seleccionarArticuloSugerido('${prefijo}', '${escaparArgOnclick(a.codigo)}', '${escaparArgOnclick(a.nombre)}')">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                  ${renderMiniaturaFotoArticuloIndex(a.codigo, a.nombre, 34, true)}
+                  <span class="fw-bold text-primary flex-shrink-0">${a.codigo}</span>
+                  <span class="text-truncate">${a.nombre}</span>
+                </div>
               </div>
             `).join("");
             boxCod.classList.remove("d-none");
@@ -3715,9 +3972,12 @@
             boxNom.classList.add("d-none");
           } else {
             boxNom.innerHTML = coincidencias.map(a => `
-              <div class="suggest-item d-flex justify-content-between align-items-center" onclick="seleccionarArticuloSugerido('${prefijo}', '${escaparArgOnclick(a.codigo)}', '${escaparArgOnclick(a.nombre)}')">
-                <span class="fw-semibold text-truncate">${a.nombre}</span>
-                <span class="badge bg-primary bg-opacity-10 text-primary ms-2">${a.codigo}</span>
+              <div class="suggest-item d-flex justify-content-between align-items-center gap-2" onclick="seleccionarArticuloSugerido('${prefijo}', '${escaparArgOnclick(a.codigo)}', '${escaparArgOnclick(a.nombre)}')">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                  ${renderMiniaturaFotoArticuloIndex(a.codigo, a.nombre, 34, true)}
+                  <span class="fw-semibold text-truncate">${a.nombre}</span>
+                </div>
+                <span class="badge bg-primary bg-opacity-10 text-primary ms-2 flex-shrink-0">${a.codigo}</span>
               </div>
             `).join("");
             boxNom.classList.remove("d-none");
@@ -4198,10 +4458,13 @@
             <div class="p-2">
               ${g.articulos.map(a => `
                 <div class="d-flex align-items-center justify-content-between p-2 border-bottom border-theme flex-wrap gap-2">
-                  <div class="d-flex flex-column align-items-start gap-1">
-                    <span class="badge bg-dark rounded-pill">C.OP: ${a.codigo_art}</span>
-                    <strong class="text-dark-fix">${a.nombre_art}</strong>
-                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary">ODS #${a.id_ods}</span>
+                  <div class="d-flex align-items-center gap-3 min-w-0">
+                    ${renderMiniaturaFotoArticuloIndex(a.codigo_art, a.nombre_art, 54, false)}
+                    <div class="d-flex flex-column align-items-start gap-1">
+                      <span class="badge bg-dark rounded-pill">C.OP: ${a.codigo_art}</span>
+                      <strong class="text-dark-fix">${a.nombre_art}</strong>
+                      <span class="badge bg-primary bg-opacity-10 text-primary border border-primary">ODS #${a.id_ods}</span>
+                    </div>
                   </div>
                   <div class="d-flex align-items-center gap-2">
                     <span class="badge bg-success rounded-pill px-3 py-1">${a.cantidad} pzas</span>
@@ -4234,23 +4497,26 @@
 
         return `
           <div class="bg-card rounded-4 border border-theme p-3 shadow-sm d-flex align-items-center justify-content-between flex-wrap gap-3">
-            <div class="d-flex flex-column align-items-start">
-              <!-- 1. Primero el Código -->
-              <div class="mb-1">
-                <span class="badge bg-dark rounded-pill px-3 py-1">C.OP: ${it.codigo_art || 'S/C'}</span>
-              </div>
-              <!-- 2. Abajo el Nombre -->
-              <div class="mb-1">
-                <strong class="fs-6 text-dark-fix">${it.nombre_art}</strong>
-              </div>
-              <!-- 3. Abajo la ODS -->
-              <div class="mb-2">
-                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary px-2 py-1">ODS #${it.id_ods || 'S/N'}</span>
-              </div>
-              <!-- 4. El resto como estaba (Locación y Montaje) -->
-              <div class="small text-muted d-flex flex-wrap gap-3">
-                <span><i class="bi bi-geo-alt text-danger me-1"></i>${locacionFinal}</span>
-                <span><i class="bi bi-calendar-event text-primary me-1"></i>Montaje: ${fechaFinal || 'N/A'}</span>
+            <div class="d-flex align-items-center gap-3 min-w-0">
+              ${renderMiniaturaFotoArticuloIndex(it.codigo_art, it.nombre_art, 64, false)}
+              <div class="d-flex flex-column align-items-start">
+                <!-- 1. Primero el Código -->
+                <div class="mb-1">
+                  <span class="badge bg-dark rounded-pill px-3 py-1">C.OP: ${it.codigo_art || 'S/C'}</span>
+                </div>
+                <!-- 2. Abajo el Nombre -->
+                <div class="mb-1">
+                  <strong class="fs-6 text-dark-fix">${it.nombre_art}</strong>
+                </div>
+                <!-- 3. Abajo la ODS -->
+                <div class="mb-2">
+                  <span class="badge bg-primary bg-opacity-10 text-primary border border-primary px-2 py-1">ODS #${it.id_ods || 'S/N'}</span>
+                </div>
+                <!-- 4. El resto como estaba (Locación y Montaje) -->
+                <div class="small text-muted d-flex flex-wrap gap-3">
+                  <span><i class="bi bi-geo-alt text-danger me-1"></i>${locacionFinal}</span>
+                  <span><i class="bi bi-calendar-event text-primary me-1"></i>Montaje: ${fechaFinal || 'N/A'}</span>
+                </div>
               </div>
             </div>
 
@@ -5456,8 +5722,13 @@
             ${esEvento ? '' : `<td class="text-center"><span class="badge bg-primary rounded-pill">ODS #${it.id_ods || 'S/N'}</span></td>`}
             <td class="text-center fw-bold">${it.codigo_art}</td>
             <td>
-              <strong class="text-dark-fix small">${it.nombre_art}</strong>
-              <small class="text-muted d-block" style="font-size: 0.7rem;">Área: ${it.zona_origen}${esEvento && it.id_ods ? (' · ODS #' + it.id_ods) : ''}</small>
+              <div class="d-flex align-items-center gap-2">
+                <span class="no-print">${renderMiniaturaFotoArticuloIndex(it.codigo_art, it.nombre_art, 38, true)}</span>
+                <div>
+                  <strong class="text-dark-fix small">${it.nombre_art}</strong>
+                  <small class="text-muted d-block" style="font-size: 0.7rem;">Área: ${it.zona_origen}${esEvento && it.id_ods ? (' · ODS #' + it.id_ods) : ''}</small>
+                </div>
+              </div>
             </td>
             <td class="text-center fw-bold fs-6 text-primary">${it.cant_enviada}</td>
             ${esEvento ? `
@@ -8237,10 +8508,13 @@
       cont.innerHTML = filtrados.map(h => `
         <div class="bg-card rounded-4 border border-theme p-3 shadow-sm">
           <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-            <div>
-              <span class="badge bg-primary me-1">ODS #${h.id_ods || 'S/N'}</span>
-              <span class="badge bg-dark me-1">C.OP: ${h.codigo_art || '-'}</span>
-              <strong class="text-dark-fix">${h.resumen_texto || ''}</strong>
+            <div class="d-flex align-items-center gap-2 min-w-0">
+              ${h.codigo_art ? renderMiniaturaFotoArticuloIndex(h.codigo_art, h.nombre_art || h.codigo_art, 46, true) : ""}
+              <div>
+                <span class="badge bg-primary me-1">ODS #${h.id_ods || 'S/N'}</span>
+                <span class="badge bg-dark me-1">C.OP: ${h.codigo_art || '-'}</span>
+                <strong class="text-dark-fix">${h.resumen_texto || ''}</strong>
+              </div>
             </div>
             <small class="text-muted fw-bold">${h.fecha_hora} · <span class="font-monospace">${h.id_viaje}</span></small>
           </div>
@@ -8253,6 +8527,588 @@
         </div>
       `).join("");
     }
+
+    // =========================================================================
+    // MÓDULO 5: STOCK (ALTAS Y BAJAS INDIVIDUALES CON PERMISOS)
+    // =========================================================================
+    const STOCK_MOTIVOS = {
+      ALTA: [
+        "Compra nueva",
+        "Fabricación / Taller",
+        "Ajuste por conteo físico",
+        "Recuperación / Reparación",
+        "Otro"
+      ],
+      BAJA: [
+        "Daño irreparable / Merma",
+        "Pérdida en evento",
+        "Faltante en conteo físico",
+        "Retiro por desgaste",
+        "Otro"
+      ]
+    };
+
+    let STOCK_TIPO_ACTIVO = "ALTA";
+    let STOCK_ARTICULO_SEL = null;
+    let STOCK_REPORTE_ACTUAL = null;
+
+    function escaparHtmlStock(v) {
+      return String(v === null || v === undefined ? "" : v)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function inicializarVistaStock() {
+      const perf = obtenerPerfilPermisosUsuarioActual();
+      const avisoSoloLect = document.getElementById("stock-aviso-solo-lectura");
+      const panelForm = document.getElementById("stock-panel-formulario");
+      const badgeResp = document.getElementById("stock-badge-responsable");
+
+      if (avisoSoloLect) avisoSoloLect.classList.toggle("d-none", perf.enPermisos);
+      if (panelForm) panelForm.classList.toggle("d-none", !perf.enPermisos);
+
+      if (badgeResp && STATE.usuario) {
+        badgeResp.innerHTML = '<i class="bi bi-person-check-fill me-1"></i>' + escaparHtmlStock(STATE.usuario.nombre || STATE.usuario.email);
+      }
+
+      seleccionarTipoStock(STOCK_TIPO_ACTIVO || "ALTA");
+      actualizarProyeccionStockUI();
+      renderizarHistorialStock();
+    }
+
+    function seleccionarTipoStock(tipo) {
+      STOCK_TIPO_ACTIVO = (tipo === "BAJA") ? "BAJA" : "ALTA";
+      const btnAlta = document.getElementById("btn-stock-tipo-alta");
+      const btnBaja = document.getElementById("btn-stock-tipo-baja");
+      if (btnAlta && btnBaja) {
+        btnAlta.className = STOCK_TIPO_ACTIVO === "ALTA"
+          ? "btn btn-success w-100 rounded-4 py-2 fw-bold shadow-sm"
+          : "btn btn-outline-success w-100 rounded-4 py-2 fw-bold";
+        btnBaja.className = STOCK_TIPO_ACTIVO === "BAJA"
+          ? "btn btn-danger w-100 rounded-4 py-2 fw-bold shadow-sm"
+          : "btn btn-outline-danger w-100 rounded-4 py-2 fw-bold";
+      }
+
+      const selMot = document.getElementById("stock-select-motivo");
+      if (selMot) {
+        const lista = STOCK_MOTIVOS[STOCK_TIPO_ACTIVO] || [];
+        selMot.innerHTML = lista.map(m => `<option value="${escaparHtmlStock(m)}">${escaparHtmlStock(m)}</option>`).join("");
+      }
+
+      actualizarProyeccionStockUI();
+    }
+
+    function buscarArticulosStock(queryRaw) {
+      const box = document.getElementById("stock-suggest-articulos");
+      if (!box) return;
+      const q = String(queryRaw || "").trim().toLowerCase();
+      if (q.length < 1) {
+        box.classList.add("d-none");
+        return;
+      }
+
+      const perf = obtenerPerfilPermisosUsuarioActual();
+      const todos = (STATE.catalogos && Array.isArray(STATE.catalogos.articulos)) ? STATE.catalogos.articulos : [];
+      const coincidencias = [];
+
+      for (let i = 0; i < todos.length; i++) {
+        const a = todos[i];
+        const cod = String(a.codigo || "");
+        const nom = String(a.nombre || "");
+        const bod = String(a.bodega_origen || "").toUpperCase();
+        const bodNorm = bod.startsWith("BONFIL") ? "BONFIL" : (bod.includes("CEDIS") ? "CEDIS" : (bod.includes("PUERTO") ? "PUERTO" : ""));
+
+        if (perf.enPermisos && perf.bodegas.length > 0 && bodNorm && !perf.bodegas.includes(bodNorm)) {
+          continue;
+        }
+
+        if (cod.toLowerCase().includes(q) || nom.toLowerCase().includes(q)) {
+          coincidencias.push(a);
+          if (coincidencias.length >= 25) break;
+        }
+      }
+
+      if (coincidencias.length === 0) {
+        box.innerHTML = '<div class="p-3 small text-muted text-center">No se encontraron artículos en tus bodegas permitidas.</div>';
+        box.classList.remove("d-none");
+        return;
+      }
+
+      box.innerHTML = coincidencias.map(a => {
+        const codJs = String(a.codigo || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        const cantDisp = Number(a.cantidad_total || 0);
+        return `
+          <div class="suggest-item d-flex align-items-center justify-content-between gap-2" onclick="elegirArticuloStock('${codJs}')">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+              ${renderMiniaturaFotoArticuloIndex(a.codigo, a.nombre, 40, true)}
+              <div class="min-w-0">
+                <span class="badge bg-dark me-1">${escaparHtmlStock(a.codigo)}</span>
+                <strong class="small">${escaparHtmlStock(a.nombre)}</strong>
+                <div class="text-muted" style="font-size: 0.72rem;">${escaparHtmlStock(a.bodega_origen || "SIN BODEGA")} · ${escaparHtmlStock(a.tipo || "")}</div>
+              </div>
+            </div>
+            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill flex-shrink-0">Stock: ${cantDisp}</span>
+          </div>`;
+      }).join("");
+      box.classList.remove("d-none");
+    }
+
+    function elegirArticuloStock(codigo) {
+      const target = String(codigo || "").trim().toUpperCase();
+      const todos = (STATE.catalogos && Array.isArray(STATE.catalogos.articulos)) ? STATE.catalogos.articulos : [];
+      const art = todos.find(a => String(a.codigo || "").trim().toUpperCase() === target);
+      if (!art) return;
+
+      STOCK_ARTICULO_SEL = art;
+      document.getElementById("stock-codigo-seleccionado").value = art.codigo;
+      document.getElementById("stock-input-buscar-art").value = art.codigo + " · " + art.nombre;
+      document.getElementById("stock-suggest-articulos").classList.add("d-none");
+      document.getElementById("btn-stock-limpiar-art").classList.remove("d-none");
+
+      document.getElementById("stock-art-codigo").textContent = art.codigo;
+      document.getElementById("stock-art-nombre").textContent = art.nombre;
+      document.getElementById("stock-art-bodega").textContent = art.bodega_origen || "SIN BODEGA";
+
+      const imgEl = document.getElementById("stock-art-foto");
+      if (art.foto) {
+        imgEl.src = art.foto;
+        imgEl.classList.remove("d-none");
+      } else {
+        imgEl.classList.add("d-none");
+      }
+
+      document.getElementById("stock-card-art-seleccionado").classList.remove("d-none");
+      actualizarProyeccionStockUI();
+    }
+
+    function limpiarArticuloSeleccionadoStock() {
+      STOCK_ARTICULO_SEL = null;
+      document.getElementById("stock-codigo-seleccionado").value = "";
+      document.getElementById("stock-input-buscar-art").value = "";
+      document.getElementById("btn-stock-limpiar-art").classList.add("d-none");
+      document.getElementById("stock-card-art-seleccionado").classList.add("d-none");
+      document.getElementById("stock-suggest-articulos").classList.add("d-none");
+      actualizarProyeccionStockUI();
+    }
+
+    function ajustarCantidadStock(delta) {
+      const inp = document.getElementById("stock-input-cantidad");
+      if (!inp) return;
+      const actual = parseInt(inp.value, 10) || 1;
+      inp.value = Math.max(1, actual + delta);
+      actualizarProyeccionStockUI();
+    }
+
+    function actualizarProyeccionStockUI() {
+      const el = document.getElementById("stock-proyeccion-texto");
+      if (!el || !STOCK_ARTICULO_SEL) return;
+      const actual = Number(STOCK_ARTICULO_SEL.cantidad_total || 0);
+      const cant = Math.max(1, parseInt(document.getElementById("stock-input-cantidad")?.value, 10) || 1);
+
+      if (STOCK_TIPO_ACTIVO === "ALTA") {
+        const nuevo = actual + cant;
+        el.innerHTML = `<span class="text-muted">${actual}</span> <i class="bi bi-arrow-right mx-1 text-muted"></i> <span class="text-success">${nuevo}</span>`;
+      } else {
+        const nuevo = actual - cant;
+        if (nuevo < 0) {
+          el.innerHTML = `<span class="text-muted">${actual}</span> <i class="bi bi-arrow-right mx-1 text-muted"></i> <span class="text-danger">Insuficiente</span>`;
+        } else {
+          el.innerHTML = `<span class="text-muted">${actual}</span> <i class="bi bi-arrow-right mx-1 text-muted"></i> <span class="text-danger">${nuevo}</span>`;
+        }
+      }
+    }
+
+    function mostrarSugerenciasODSStock(queryRaw) {
+      const box = document.getElementById("stock-suggest-ods");
+      if (!box) return;
+      const q = String(queryRaw || "").trim().toLowerCase();
+      const lista = (STATE.ods || []).filter(o => {
+        if (!q) return o.estado === "ACTIVA";
+        return String(o.id_ods || "").toLowerCase().includes(q)
+          || String(o.nombre_evento || "").toLowerCase().includes(q)
+          || String(o.locacion_nombre || "").toLowerCase().includes(q);
+      }).slice(0, 12);
+
+      if (lista.length === 0) {
+        box.classList.add("d-none");
+        return;
+      }
+
+      box.innerHTML = lista.map(o => {
+        const idJs = String(o.id_ods || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        return `
+          <div class="suggest-item" onclick="document.getElementById('stock-input-ods').value='${idJs}'; document.getElementById('stock-suggest-ods').classList.add('d-none');">
+            <span class="badge bg-primary me-1">#${escaparHtmlStock(o.id_ods)}</span>
+            <strong class="small">${escaparHtmlStock(o.nombre_evento || "")}</strong>
+            <div class="text-muted" style="font-size: 0.72rem;">${escaparHtmlStock(o.locacion_nombre || "")} · ${escaparHtmlStock(o.fecha_montaje || "")}</div>
+          </div>`;
+      }).join("");
+      box.classList.remove("d-none");
+    }
+
+    function resetearFormularioStock() {
+      limpiarArticuloSeleccionadoStock();
+      document.getElementById("stock-input-cantidad").value = 1;
+      document.getElementById("stock-input-ods").value = "";
+      document.getElementById("stock-input-nota").value = "";
+      document.getElementById("stock-suggest-ods").classList.add("d-none");
+      seleccionarTipoStock("ALTA");
+    }
+
+    async function confirmarRegistrarAltaBajaStock() {
+      const perf = obtenerPerfilPermisosUsuarioActual();
+      if (!perf.enPermisos) {
+        Swal.fire("Sin permisos", "Tu usuario no está autorizado en PERMISOS para modificar stock.", "warning");
+        return;
+      }
+      if (!STOCK_ARTICULO_SEL) {
+        Swal.fire("Falta artículo", "Busca y selecciona primero un artículo de la lista.", "warning");
+        return;
+      }
+
+      const cant = parseInt(document.getElementById("stock-input-cantidad")?.value, 10) || 0;
+      const actual = Number(STOCK_ARTICULO_SEL.cantidad_total || 0);
+      if (cant <= 0) {
+        Swal.fire("Cantidad inválida", "Ingresa una cantidad mayor a 0.", "warning");
+        return;
+      }
+      if (STOCK_TIPO_ACTIVO === "BAJA" && cant > actual) {
+        Swal.fire("Stock insuficiente", "No puedes dar de baja " + cant + " pzas porque el stock actual es de " + actual + " pzas.", "error");
+        return;
+      }
+
+      const motivo = String(document.getElementById("stock-select-motivo")?.value || "").trim();
+      const idOds = String(document.getElementById("stock-input-ods")?.value || "").trim();
+      const nota = String(document.getElementById("stock-input-nota")?.value || "").trim();
+      const nuevoStock = STOCK_TIPO_ACTIVO === "ALTA" ? (actual + cant) : (actual - cant);
+      const esAlta = (STOCK_TIPO_ACTIVO === "ALTA");
+
+      const conf = await Swal.fire({
+        icon: esAlta ? "question" : "warning",
+        title: (esAlta ? "Confirmar ALTA de Stock" : "Confirmar BAJA de Stock"),
+        html: `
+          <div class="text-start small p-2 rounded-3" style="background: rgba(148,163,184,0.1);">
+            <div><b>Artículo:</b> ${escaparHtmlStock(STOCK_ARTICULO_SEL.codigo)} · ${escaparHtmlStock(STOCK_ARTICULO_SEL.nombre)}</div>
+            <div><b>Movimiento:</b> <span class="fw-bold ${esAlta ? "text-success" : "text-danger"}">${esAlta ? ("+" + cant) : ("-" + cant)} pzas</span></div>
+            <div><b>Cantidad Total (Col H):</b> ${actual} &rarr; <b>${nuevoStock} pzas</b></div>
+            ${idOds ? `<div><b># ODS:</b> #${escaparHtmlStock(idOds)}</div>` : ""}
+            <div><b>Motivo:</b> ${escaparHtmlStock(motivo)}</div>
+            ${nota ? `<div><b>Nota:</b> ${escaparHtmlStock(nota)}</div>` : ""}
+          </div>`,
+        showCancelButton: true,
+        confirmButtonText: esAlta ? "Sí, registrar ALTA" : "Sí, registrar BAJA",
+        cancelButtonText: "Cancelar",
+        confirmButtonColor: esAlta ? "#10b981" : "#ef4444"
+      });
+      if (!conf.isConfirmed) return;
+
+      mostrarCargandoSwal("Registrando reporte...", "Actualizando Inventario General y generando folio");
+      try {
+        const res = await llamarApiPost({
+          action: "registrarAltaBajaStock",
+          payload: {
+            tipo_accion: STOCK_TIPO_ACTIVO,
+            codigo_art: STOCK_ARTICULO_SEL.codigo,
+            cantidad: cant,
+            bodega: STOCK_ARTICULO_SEL.bodega_origen || "",
+            id_ods: idOds,
+            motivo: motivo,
+            nota: nota,
+            responsable: (STATE.usuario && (STATE.usuario.nombre || STATE.usuario.email)) || "",
+            email_responsable: (STATE.usuario && STATE.usuario.email) || ""
+          }
+        });
+        cerrarCargandoSwal();
+
+        if (!res || !res.exito) {
+          Swal.fire("No se pudo registrar", (res && res.error) || "Error al guardar el reporte de stock.", "error");
+          return;
+        }
+
+        // Actualizar stock local del artículo y la lista de reportes
+        STOCK_ARTICULO_SEL.cantidad_total = Number(res.nuevo_stock);
+        if (Array.isArray(res.altas_bajas)) {
+          STATE.altas_bajas = res.altas_bajas;
+        } else if (res.reporte) {
+          STATE.altas_bajas = [res.reporte].concat(STATE.altas_bajas || []);
+        }
+        guardarCacheLocal();
+        actualizarContadoresMenu();
+        resetearFormularioStock();
+        renderizarHistorialStock();
+
+        if (res.reporte) {
+          abrirComprobanteStock(res.reporte.id_reporte);
+        }
+      } catch (err) {
+        cerrarCargandoSwal();
+        Swal.fire("Error de conexión", "No se pudo conectar con el servidor: " + err.message, "error");
+      }
+    }
+
+    function renderizarHistorialStock() {
+      const cont = document.getElementById("stock-lista-historial");
+      if (!cont) return;
+      const lista = Array.isArray(STATE.altas_bajas) ? STATE.altas_bajas : [];
+      const q = String(document.getElementById("stock-filtro-texto")?.value || "").trim().toLowerCase();
+      const acc = document.getElementById("stock-filtro-accion")?.value || "";
+      const bod = document.getElementById("stock-filtro-bodega")?.value || "";
+
+      const filtrados = lista.filter(r => {
+        if (acc && String(r.tipo_accion || "").toUpperCase() !== acc) return false;
+        if (bod && !String(r.bodega || "").toUpperCase().includes(bod)) return false;
+        if (q) {
+          const blob = [r.id_reporte, r.codigo_art, r.nombre_art, r.motivo, r.nota, r.responsable, r.id_ods, r.bodega].join(" ").toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtrados.length === 0) {
+        cont.innerHTML = `
+          <div class="text-center text-muted py-4">
+            <i class="bi bi-journal-x fs-2 d-block mb-1 opacity-50"></i>
+            <div class="small fw-bold">No hay reportes de altas o bajas registrados</div>
+          </div>`;
+        return;
+      }
+
+      cont.innerHTML = filtrados.map(r => {
+        const esAlta = String(r.tipo_accion || "").toUpperCase() === "ALTA";
+        const idJs = String(r.id_reporte || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        return `
+          <div class="p-3 rounded-4 border border-theme" style="background-color: var(--input-bg);">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                ${renderMiniaturaFotoArticuloIndex(r.codigo_art, r.nombre_art, 48, true)}
+                <span class="badge ${esAlta ? "bg-success" : "bg-danger"} rounded-pill px-3 py-1">
+                  ${esAlta ? ("ALTA +" + r.cantidad) : ("BAJA -" + r.cantidad)}
+                </span>
+                <span class="badge bg-dark rounded-pill">${escaparHtmlStock(r.codigo_art)}</span>
+                <strong class="text-dark-fix">${escaparHtmlStock(r.nombre_art)}</strong>
+                ${r.id_ods ? `<span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill">ODS #${escaparHtmlStock(r.id_ods)}</span>` : ""}
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <span class="small fw-bold font-monospace text-primary">${escaparHtmlStock(r.id_reporte)}</span>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-0 fw-bold" onclick="abrirComprobanteStock('${idJs}')">
+                  <i class="bi bi-file-earmark-text me-1"></i>Reporte
+                </button>
+              </div>
+            </div>
+            <div class="small text-muted mt-2 d-flex flex-wrap gap-3">
+              <span><b>Stock:</b> ${r.stock_antes} &rarr; <b class="text-dark-fix">${r.stock_despues}</b></span>
+              <span><b>Bodega:</b> ${escaparHtmlStock(r.bodega || "—")}</span>
+              <span><b>Motivo:</b> ${escaparHtmlStock(r.motivo || "—")}</span>
+              <span><b>Resp.:</b> ${escaparHtmlStock(r.responsable || "—")}</span>
+              <span><i class="bi bi-clock me-1"></i>${escaparHtmlStock(r.fecha_hora)}</span>
+            </div>
+            ${r.nota ? `<div class="small text-muted mt-1"><i class="bi bi-chat-left-text me-1"></i>${escaparHtmlStock(r.nota)}</div>` : ""}
+          </div>`;
+      }).join("");
+    }
+
+    function abrirComprobanteStock(idReporte) {
+      const rep = (STATE.altas_bajas || []).find(r => r.id_reporte === idReporte);
+      if (!rep) return;
+      STOCK_REPORTE_ACTUAL = rep;
+      const esAlta = String(rep.tipo_accion || "").toUpperCase() === "ALTA";
+      const cuerpo = document.getElementById("cuerpo-comprobante-stock");
+      if (!cuerpo) return;
+
+      cuerpo.innerHTML = `
+        <div class="p-3 rounded-4 border border-theme mb-3 text-center" style="background-color: var(--input-bg);">
+          <div class="small fw-bold text-uppercase text-muted">Folio de Reporte</div>
+          <div class="fs-4 fw-bold font-monospace text-primary">${escaparHtmlStock(rep.id_reporte)}</div>
+          <span class="badge ${esAlta ? "bg-success" : "bg-danger"} rounded-pill px-3 py-1 mt-1">
+            ${esAlta ? ("ALTA DE STOCK (+" + rep.cantidad + " pzas)") : ("BAJA DE STOCK (-" + rep.cantidad + " pzas)")}
+          </span>
+        </div>
+        <div class="small">
+          <div class="d-flex justify-content-between py-2 border-bottom border-theme"><span class="text-muted fw-semibold">Fecha y hora</span><strong>${escaparHtmlStock(rep.fecha_hora)}</strong></div>
+          <div class="d-flex justify-content-between py-2 border-bottom border-theme"><span class="text-muted fw-semibold">Código</span><strong>${escaparHtmlStock(rep.codigo_art)}</strong></div>
+          <div class="d-flex justify-content-between py-2 border-bottom border-theme gap-2"><span class="text-muted fw-semibold">Artículo</span><strong class="text-end">${escaparHtmlStock(rep.nombre_art)}</strong></div>
+          <div class="d-flex justify-content-between py-2 border-bottom border-theme"><span class="text-muted fw-semibold">Stock Anterior &rarr; Nuevo</span><strong>${rep.stock_antes} &rarr; <span class="${esAlta ? "text-success" : "text-danger"}">${rep.stock_despues} pzas</span></strong></div>
+          <div class="d-flex justify-content-between py-2 border-bottom border-theme"><span class="text-muted fw-semibold">Bodega Base</span><strong>${escaparHtmlStock(rep.bodega || "—")}</strong></div>
+          ${rep.id_ods ? `<div class="d-flex justify-content-between py-2 border-bottom border-theme"><span class="text-muted fw-semibold"># ODS Vinculada</span><strong>#${escaparHtmlStock(rep.id_ods)}</strong></div>` : ""}
+          <div class="d-flex justify-content-between py-2 border-bottom border-theme"><span class="text-muted fw-semibold">Motivo</span><strong>${escaparHtmlStock(rep.motivo || "—")}</strong></div>
+          ${rep.nota ? `<div class="d-flex justify-content-between py-2 border-bottom border-theme gap-2"><span class="text-muted fw-semibold">Nota</span><strong class="text-end">${escaparHtmlStock(rep.nota)}</strong></div>` : ""}
+          <div class="d-flex justify-content-between py-2"><span class="text-muted fw-semibold">Responsable</span><strong>${escaparHtmlStock(rep.responsable || "—")}</strong></div>
+        </div>`;
+
+      const modalEl = document.getElementById("modalComprobanteStock");
+      const inst = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+      inst.show();
+    }
+
+    function imprimirComprobanteStock() {
+      const r = STOCK_REPORTE_ACTUAL;
+      if (!r) return;
+      const esAlta = String(r.tipo_accion || "").toUpperCase() === "ALTA";
+      const w = window.open("", "_blank", "width=760,height=680");
+      if (!w) { window.print(); return; }
+      w.document.write(`
+        <!DOCTYPE html>
+        <html lang="es"><head><meta charset="utf-8"><title>Reporte ${escaparHtmlStock(r.id_reporte)}</title>
+        <style>
+          body{font-family:system-ui,sans-serif;padding:28px;color:#0f172a;max-width:680px;margin:0 auto;}
+          .head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:18px;}
+          .folio{font-family:monospace;font-size:20px;font-weight:900;color:#0284c7;}
+          .tag{display:inline-block;padding:6px 14px;border-radius:999px;font-weight:800;color:#fff;background:${esAlta ? "#10b981" : "#ef4444"};}
+          table{width:100%;border-collapse:collapse;margin-top:16px;}
+          td{padding:9px 6px;border-bottom:1px solid #e2e8f0;font-size:14px;}
+          td:first-child{color:#64748b;font-weight:700;width:38%;}
+          .firmas{display:flex;justify-content:space-between;margin-top:64px;gap:40px;}
+          .firma{flex:1;border-top:1px solid #0f172a;text-align:center;padding-top:6px;font-size:12px;color:#475569;}
+        </style></head><body>
+        <div class="head">
+          <div><div style="font-weight:900;font-size:18px;">ZÚÑIGA DECO · REPORTE DE STOCK</div><div style="font-size:12px;color:#64748b;">Control de Altas y Bajas de Inventario General</div></div>
+          <div style="text-align:right;"><div class="folio">${escaparHtmlStock(r.id_reporte)}</div><div style="font-size:12px;color:#64748b;">${escaparHtmlStock(r.fecha_hora)}</div></div>
+        </div>
+        <div style="text-align:center;margin:14px 0;"><span class="tag">${esAlta ? ("ALTA DE STOCK (+" + r.cantidad + " pzas)") : ("BAJA DE STOCK (-" + r.cantidad + " pzas)")}</span></div>
+        <table>
+          <tr><td>Código de Artículo</td><td><b>${escaparHtmlStock(r.codigo_art)}</b></td></tr>
+          <tr><td>Nombre del Artículo</td><td><b>${escaparHtmlStock(r.nombre_art)}</b></td></tr>
+          <tr><td>Bodega Base</td><td>${escaparHtmlStock(r.bodega || "—")}</td></tr>
+          <tr><td>Stock Anterior &rarr; Nuevo</td><td>${r.stock_antes} &rarr; <b>${r.stock_despues} pzas</b></td></tr>
+          ${r.id_ods ? `<tr><td># ODS Vinculada</td><td><b>#${escaparHtmlStock(r.id_ods)}</b></td></tr>` : ""}
+          <tr><td>Motivo</td><td>${escaparHtmlStock(r.motivo || "—")}</td></tr>
+          ${r.nota ? `<tr><td>Nota / Observación</td><td>${escaparHtmlStock(r.nota)}</td></tr>` : ""}
+          <tr><td>Responsable</td><td>${escaparHtmlStock(r.responsable || "—")}</td></tr>
+        </table>
+        <div class="firmas">
+          <div class="firma">Firma de Responsable (${escaparHtmlStock(r.responsable || "")})</div>
+          <div class="firma">Vo. Bo. Inventario / Administración</div>
+        </div>
+        </body></html>`);
+      w.document.close();
+      w.focus();
+      setTimeout(() => { w.print(); }, 250);
+    }
+
+    document.addEventListener("click", function(ev) {
+      const boxArt = document.getElementById("stock-suggest-articulos");
+      const inpArt = document.getElementById("stock-input-buscar-art");
+      if (boxArt && inpArt && !boxArt.contains(ev.target) && ev.target !== inpArt) {
+        boxArt.classList.add("d-none");
+      }
+      const boxOds = document.getElementById("stock-suggest-ods");
+      const inpOds = document.getElementById("stock-input-ods");
+      if (boxOds && inpOds && !boxOds.contains(ev.target) && ev.target !== inpOds) {
+        boxOds.classList.add("d-none");
+      }
+    });
+
+    // =========================================================================
+    // FOTOS DE ARTÍCULOS (COLUMNA U) + VISOR AMPLIADO LIGHTBOX EN INDEX
+    // =========================================================================
+    let CACHE_FOTOS_ART_MAP = null;
+    let CACHE_FOTOS_ART_REF = null;
+
+    function obtenerFotoArticuloPorCodigo(codigoArt) {
+      const cod = String(codigoArt || "").trim().toUpperCase();
+      if (!cod) return "";
+      const lista = (STATE.catalogos && Array.isArray(STATE.catalogos.articulos)) ? STATE.catalogos.articulos : [];
+      if (CACHE_FOTOS_ART_REF !== lista) {
+        CACHE_FOTOS_ART_REF = lista;
+        CACHE_FOTOS_ART_MAP = {};
+        for (let i = 0; i < lista.length; i++) {
+          const c = String(lista[i].codigo || "").trim().toUpperCase();
+          if (c && lista[i].foto) {
+            CACHE_FOTOS_ART_MAP[c] = lista[i].foto;
+          }
+        }
+      }
+      return (CACHE_FOTOS_ART_MAP && CACHE_FOTOS_ART_MAP[cod]) || "";
+    }
+
+    function convertirFotoUrlHDIndex(urlRaw) {
+      const u = String(urlRaw || "").trim();
+      if (!u) return "";
+      if (u.indexOf("lh3.googleusercontent.com/d/") !== -1) {
+        return u.replace(/=w\d+$/i, "=w1000");
+      }
+      if (u.indexOf("drive.google.com/thumbnail") !== -1) {
+        return u.replace(/sz=w\d+/i, "sz=w1000");
+      }
+      return u;
+    }
+
+    function renderMiniaturaFotoArticuloIndex(codigoArt, nombreArt, tamPx, ocultarSiVacio) {
+      const url = obtenerFotoArticuloPorCodigo(codigoArt);
+      const px = Number(tamPx) || 48;
+      if (!url) {
+        if (ocultarSiVacio) return "";
+        return `<div class="art-thumb-idx" style="width:${px}px;height:${px}px;" title="Sin fotografía"><i class="bi bi-image text-muted opacity-50" style="font-size:${Math.round(px * 0.42)}px;"></i></div>`;
+      }
+      const urlJs = String(url).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      const codJs = String(codigoArt || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      const nomJs = String(nombreArt || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      return `
+        <div class="art-thumb-idx has-photo" style="width:${px}px;height:${px}px;" title="Clic para ampliar foto" onclick="alClicarMiniaturaArticuloIndex(event, '${urlJs}', '${codJs}', '${nomJs}')">
+          <img src="${escaparHtmlStock(url)}" alt="${escaparHtmlStock(nombreArt || codigoArt)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.classList.remove('has-photo'); this.parentElement.innerHTML='<i class=\\'bi bi-image text-muted opacity-50\\'></i>';">
+        </div>`;
+    }
+
+    function alClicarMiniaturaArticuloIndex(ev, urlRaw, codigoArt, nombreArt) {
+      if (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+      abrirLightboxFotoIndex(urlRaw, (codigoArt ? (codigoArt + " · ") : "") + (nombreArt || ""), "Vista ampliada del artículo");
+    }
+
+    function alClicarFotoSeleccionadaStock() {
+      if (!STOCK_ARTICULO_SEL || !STOCK_ARTICULO_SEL.foto) return;
+      abrirLightboxFotoIndex(
+        STOCK_ARTICULO_SEL.foto,
+        STOCK_ARTICULO_SEL.codigo + " · " + STOCK_ARTICULO_SEL.nombre,
+        "Vista ampliada del artículo"
+      );
+    }
+
+    function abrirLightboxFotoIndex(urlRaw, titulo, subtitulo) {
+      const urlHd = convertirFotoUrlHDIndex(urlRaw);
+      if (!urlHd) return;
+      const img = document.getElementById("idx-lightbox-img");
+      const tit = document.getElementById("idx-lightbox-titulo");
+      const sub = document.getElementById("idx-lightbox-subtitulo");
+      const box = document.getElementById("modalLightboxFotoIndex");
+      if (!box || !img) return;
+      img.src = urlHd;
+      if (tit) tit.textContent = titulo || "Fotografía";
+      if (sub) sub.textContent = subtitulo || "";
+      box.classList.add("open");
+    }
+
+    function cerrarLightboxFotoIndex() {
+      const box = document.getElementById("modalLightboxFotoIndex");
+      if (box) box.classList.remove("open");
+    }
+
+    document.addEventListener("keydown", function(e) {
+      if (e.key === "Escape") cerrarLightboxFotoIndex();
+    });
   </script>
+
+  <!-- VISOR AMPLIADO DE FOTOGRAFÍAS DE ARTÍCULOS (LIGHTBOX GLOBAL) -->
+  <div class="idx-lightbox-backdrop no-print" id="modalLightboxFotoIndex" onclick="if(event.target===this) cerrarLightboxFotoIndex()">
+    <div class="idx-lightbox-card">
+      <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom border-theme">
+        <div class="min-w-0 pe-2">
+          <strong id="idx-lightbox-titulo" class="d-block text-truncate">---</strong>
+          <small id="idx-lightbox-subtitulo" class="text-muted">Vista ampliada del artículo</small>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle flex-shrink-0" style="width: 34px; height: 34px;" onclick="cerrarLightboxFotoIndex()" title="Cerrar (Esc)">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="idx-lightbox-stage">
+        <img id="idx-lightbox-img" src="" alt="Vista ampliada" referrerpolicy="no-referrer">
+      </div>
+    </div>
+  </div>
 </body>
 </html>

@@ -1430,11 +1430,12 @@
             <table class="table table-hover table-kardex">
               <thead>
                 <tr>
-                  <th>Fecha / Hora</th>
+                  <th>Folio / Fecha</th>
                   <th class="text-center">Acción</th>
                   <th class="text-center">Cant.</th>
                   <th class="text-center">Stock Antes &rarr; Nuevo</th>
                   <th>Bodega</th>
+                  <th class="text-center"># ODS</th>
                   <th>Motivo</th>
                   <th>Nota</th>
                   <th>Responsable</th>
@@ -3241,7 +3242,7 @@
       const filtrados = lista.filter(s => {
         if (acc && String(s.tipo_accion || "").toUpperCase() !== acc) return false;
         if (q) {
-          const blob = [s.fecha_hora, s.tipo_accion, s.bodega, s.motivo, s.nota, s.responsable].join(" ").toLowerCase();
+          const blob = [s.id_reporte, s.fecha_hora, s.tipo_accion, s.bodega, s.id_ods, s.motivo, s.nota, s.responsable].join(" ").toLowerCase();
           if (!blob.includes(q)) return false;
         }
         return true;
@@ -3253,7 +3254,7 @@
       if (filtrados.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="9" class="text-center text-muted py-4">
+            <td colspan="10" class="text-center text-muted py-4">
               <i class="bi bi-plus-slash-minus fs-4 d-block mb-1 opacity-50"></i>
               <div class="fw-bold small">Sin registros de altas o bajas todavía</div>
               <div style="font-size:0.78rem;">Aquí se mostrará el historial de altas y bajas de stock de este artículo.</div>
@@ -3267,10 +3268,13 @@
         const cantAbs = Math.abs(Number(s.cantidad || 0));
         return `
           <tr>
-            <td class="text-nowrap fw-semibold">${escaparHtmlKardex(s.fecha_hora)}</td>
+            <td class="text-nowrap">
+              ${s.id_reporte ? `<div class="fw-bold" style="font-size:0.76rem; color: var(--color-primary);">${escaparHtmlKardex(s.id_reporte)}</div>` : ""}
+              <div class="fw-semibold small">${escaparHtmlKardex(s.fecha_hora)}</div>
+            </td>
             <td class="text-center">
               <span class="badge ${esAlta ? "bg-success" : "bg-danger"} rounded-pill px-3 py-1">
-                ${esAlta ? "🟢 ALTA" : "🔴 BAJA"}
+                ${esAlta ? "ALTA" : "BAJA"}
               </span>
             </td>
             <td class="text-center fw-bold fs-6 ${esAlta ? "text-success" : "text-danger"}">
@@ -3282,6 +3286,11 @@
               <strong class="fs-6">${escaparHtmlKardex(s.stock_despues)}</strong>
             </td>
             <td class="fw-bold">${escaparHtmlKardex(s.bodega || "—")}</td>
+            <td class="text-center">
+              ${s.id_ods
+                ? `<span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill">#${escaparHtmlKardex(s.id_ods)}</span>`
+                : '<span class="text-muted small">—</span>'}
+            </td>
             <td class="fw-semibold">${escaparHtmlKardex(s.motivo || "—")}</td>
             <td class="small text-muted">${escaparHtmlKardex(s.nota || "")}</td>
             <td class="small fw-semibold">${escaparHtmlKardex(s.responsable || "—")}</td>

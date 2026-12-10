@@ -134,6 +134,27 @@ const EYS_CONFIG = {
         "resumen_texto",
         "activo"
       ]
+    },
+    ALTAS_BAJAS: {
+      NOMBRE: "ALTAS_BAJAS_STOCK",
+      COLUMNAS: [
+        "id_reporte",
+        "fecha_hora",
+        "codigo_art",
+        "nombre_art",
+        "tipo_accion",
+        "cantidad",
+        "stock_antes",
+        "stock_despues",
+        "bodega",
+        "id_ods",
+        "motivo",
+        "nota",
+        "responsable",
+        "email_responsable",
+        "url_evidencia",
+        "activo"
+      ]
     }
   }
 };
@@ -304,6 +325,9 @@ function doPost(e) {
 
       case "guardarUbicacionKardex":
         return _jsonResponse(apiGuardarUbicacionKardex(body.codigo || "", body.ubicacion || "", body.pin || "", body.editorToken || ""));
+
+      case "registrarAltaBajaStock":
+        return _jsonResponse(apiRegistrarAltaBajaStock(body.payload || body));
 
       default:
         return _jsonResponse({ exito: false, error: "Acción POST no reconocida: " + action });
@@ -622,6 +646,7 @@ function apiObtenerDatosIniciales() {
     zonas: estadoOp.zonas,
     viajes: estadoOp.viajes,
     historial: estadoOp.historial,
+    altas_bajas: estadoOp.altas_bajas || [],
     permisos: estadoOp.permisos || [],
     zonas_validas: EYS_CONFIG.ZONAS_VALIDAS,
     bodegas_fisicas: EYS_CONFIG.BODEGAS_FISICAS
@@ -648,7 +673,9 @@ function _leerCatalogosExternos() {
     const ssInv = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_INVENTARIO);
     const sheetInv = ssInv.getSheetByName("INVENTARIO");
     if (sheetInv && sheetInv.getLastRow() >= 4) {
-      const dataInv = sheetInv.getDataRange().getValues();
+      const lastRowInv = sheetInv.getLastRow();
+      const lastColInv = Math.max(sheetInv.getLastColumn(), 21);
+      const dataInv = sheetInv.getRange(1, 1, lastRowInv, lastColInv).getValues();
       for (let i = 3; i < dataInv.length; i++) {
         const fila = dataInv[i];
         const codigo = _limpiarLineaCat(fila[1]);
@@ -657,11 +684,17 @@ function _leerCatalogosExternos() {
         const estadoFila = String(fila[15] || "").trim().toUpperCase();
         if (estadoFila === "INACTIVO" || estadoFila === "BAJA") continue;
 
+        const cantRaw = fila[7];
+        const cantTotal = Number(String(cantRaw === null || cantRaw === undefined ? "" : cantRaw).replace(/[^0-9.-]/g, "")) || 0;
+        const fotoColU = _normalizarUrlFotoDrive(fila[20]);
+        const fotoColE = _normalizarUrlFotoDrive(fila[4]);
+
         resultado.articulos.push({
           codigo: codigo,
           nombre: nombre,
           tipo: _limpiarLineaCat(fila[3] || "MOBILIARIO"),
-          foto: _normalizarUrlFotoDrive(fila[4]),
+          cantidad_total: cantTotal,
+          foto: fotoColU || fotoColE,
           bodega_origen: _limpiarLineaCat(fila[11])
         });
       }
@@ -976,11 +1009,15 @@ function _leerEstadoOperativoCompleto(ssOp) {
   // 5. PERMISOS (usuario | bodega | zona)
   const listaPermisos = _leerHojaPermisosSegura(ssOp);
 
+  // 6. ALTAS_BAJAS_STOCK
+  const listaAltasBajas = _leerAltasBajasStockSegura(ssOp, "");
+
   return {
     ods: listaODS,
     zonas: listaZonas,
     viajes: listaViajes,
     historial: listaHistorial,
+    altas_bajas: listaAltasBajas,
     permisos: listaPermisos
   };
 }
@@ -2918,6 +2955,14 @@ function apiObtenerKardexArticulo(codigoRaw) {
       Logger.log("Aviso leyendo ZONAS_ALISTAMIENTO para Kardex: " + eOp.message);
     }
 
+    let listaAltasBajasArt = [];
+    try {
+      const ssOpStock = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_OPERACION);
+      listaAltasBajasArt = _leerAltasBajasStockSegura(ssOpStock, codBuscado);
+    } catch (eAb) {
+      Logger.log("Aviso leyendo ALTAS_BAJAS_STOCK para Kardex: " + eAb.message);
+    }
+
     return {
       exito: true,
       carpeta_fotos_id: EYS_CONFIG.IDS.FOLDER_FOTOS_INVENTARIO,
@@ -2935,8 +2980,8 @@ function apiObtenerKardexArticulo(codigoRaw) {
         en_evento: detallesEnEvento
       },
       movimientos_eys: [],
-      altas_bajas_stock: [],
-      fase_datos: "FASE_2_ALISTAMIENTO_EVENTO"
+      altas_bajas_stock: listaAltasBajasArt,
+      fase_datos: "FASE_2_ALISTAMIENTO_EVENTO_STOCK"
     };
   } catch (err) {
     return { exito: false, error: err.message };
@@ -3187,5 +3232,274 @@ function apiObtenerResumenOperativoKardex() {
     };
   } catch (err) {
     return { exito: false, error: String(err && err.message ? err.message : err) };
+  }
+}
+
+/**
+ * ============================================================================
+ * 11. MÓDULO 5: ALTAS Y BAJAS DE STOCK (ACTUALIZA COL H + ALTAS_BAJAS_STOCK)
+ * ============================================================================
+ */
+function _leerAltasBajasStockSegura(ssOp, codigoFiltroRaw) {
+  const resultado = [];
+  try {
+    const sheetAB = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.ALTAS_BAJAS.NOMBRE);
+    if (!sheetAB || sheetAB.getLastRow() <= 1) return resultado;
+
+    const codFiltro = _limpiarTextoKardex(codigoFiltroRaw).toUpperCase();
+    const datos = sheetAB.getDataRange().getValues();
+    for (let i = 1; i < datos.length; i++) {
+      const r = datos[i];
+      const idRep = _limpiarTextoKardex(r[0]);
+      const act = r[15];
+      if (!idRep || act === 0 || String(act) === "0" || String(act).toUpperCase() === "FALSE") continue;
+
+      const codArt = _limpiarTextoKardex(r[2]);
+      if (codFiltro && codArt.toUpperCase() !== codFiltro) continue;
+
+      resultado.push({
+        id_reporte: idRep,
+        fecha_hora: _formatearFechaHora(r[1]),
+        codigo_art: codArt,
+        nombre_art: _limpiarTextoKardex(r[3]),
+        tipo_accion: _limpiarTextoKardex(r[4]).toUpperCase(),
+        cantidad: Number(r[5]) || 0,
+        stock_antes: Number(r[6]) || 0,
+        stock_despues: Number(r[7]) || 0,
+        bodega: _limpiarTextoKardex(r[8]),
+        id_ods: _limpiarTextoKardex(r[9]),
+        motivo: _limpiarTextoKardex(r[10]),
+        nota: _limpiarTextoKardex(r[11]),
+        responsable: _limpiarTextoKardex(r[12]),
+        email_responsable: _limpiarTextoKardex(r[13]),
+        url_evidencia: _limpiarTextoKardex(r[14])
+      });
+    }
+
+    resultado.sort(function (a, b) {
+      return String(b.fecha_hora || "").localeCompare(String(a.fecha_hora || ""));
+    });
+  } catch (e) {
+    Logger.log("Aviso leyendo ALTAS_BAJAS_STOCK: " + e.message);
+  }
+  return resultado;
+}
+
+function _validarPermisoUsuarioStockServidor(ssOp, emailRaw, bodegaObjetivoRaw) {
+  const email = String(emailRaw || "").trim().toLowerCase();
+  if (!email) {
+    return { permitido: false, error: "Debes iniciar sesión con un usuario autorizado para modificar stock." };
+  }
+
+  const permisos = _leerHojaPermisosSegura(ssOp);
+  const filasUsr = permisos.filter(function (p) {
+    return String(p.usuario || "").trim().toLowerCase() === email;
+  });
+
+  if (filasUsr.length === 0) {
+    return { permitido: false, error: "Tu usuario (" + email + ") no está en la lista de PERMISOS para modificar stock." };
+  }
+
+  const bodObj = String(bodegaObjetivoRaw || "").trim().toUpperCase();
+  const bodNorm = bodObj.indexOf("BONFIL") === 0 ? "BONFIL"
+    : (bodObj.indexOf("CEDIS") !== -1 ? "CEDIS"
+      : (bodObj.indexOf("PUERTO") !== -1 ? "PUERTO" : ""));
+
+  if (!bodNorm) return { permitido: true };
+
+  let accesoBodega = false;
+  for (let i = 0; i < filasUsr.length; i++) {
+    const b = String(filasUsr[i].bodega || "").trim().toUpperCase();
+    const z = String(filasUsr[i].zona || "").trim().toUpperCase();
+    if ((!b && !z) || b === "TODAS" || b === "TODOS" || b === "ADMIN" || b === "GENERAL" || z === "TODAS") {
+      accesoBodega = true;
+      break;
+    }
+    if (bodNorm === "BONFIL" && (b.indexOf("BONFIL") === 0 || z.indexOf("BONFIL") === 0)) {
+      accesoBodega = true;
+      break;
+    }
+    if (bodNorm === "CEDIS" && (b.indexOf("CEDIS") !== -1 || z === "CEDIS")) {
+      accesoBodega = true;
+      break;
+    }
+    if (bodNorm === "PUERTO" && (b.indexOf("PUERTO") !== -1 || z === "PUERTO")) {
+      accesoBodega = true;
+      break;
+    }
+  }
+
+  if (!accesoBodega) {
+    return { permitido: false, error: "Tu permiso actual no incluye la bodega " + bodNorm + " para modificar este artículo." };
+  }
+  return { permitido: true };
+}
+
+function _sanitizarCeldaSeguraStock(txt, maxLen) {
+  let s = _limpiarTextoKardex(txt).replace(/^[=+\-@]+/, "").trim();
+  if (maxLen && s.length > maxLen) s = s.substring(0, maxLen);
+  return s;
+}
+
+function apiRegistrarAltaBajaStock(payload) {
+  const lock = LockService.getScriptLock();
+  const locked = lock.tryLock(15000);
+  if (!locked) {
+    return { exito: false, error: "El servidor está procesando otro movimiento de stock. Intenta nuevamente en unos segundos." };
+  }
+  try {
+    const p = payload || {};
+    const tipoAccion = _limpiarTextoKardex(p.tipo_accion).toUpperCase();
+    const codBuscado = _limpiarTextoKardex(p.codigo_art).toUpperCase();
+    const cantNum = parseInt(p.cantidad, 10);
+    const idOds = _sanitizarCeldaSeguraStock(p.id_ods || "", 40);
+    const motivo = _sanitizarCeldaSeguraStock(p.motivo || "", 120);
+    const nota = _sanitizarCeldaSeguraStock(p.nota || "", 300);
+    const responsable = _sanitizarCeldaSeguraStock(p.responsable || "", 100);
+    const emailResp = String(p.email_responsable || "").trim().toLowerCase();
+
+    if (tipoAccion !== "ALTA" && tipoAccion !== "BAJA") {
+      return { exito: false, error: "El tipo de movimiento debe ser ALTA o BAJA." };
+    }
+    if (!codBuscado) {
+      return { exito: false, error: "Selecciona un artículo válido." };
+    }
+    if (isNaN(cantNum) || cantNum <= 0) {
+      return { exito: false, error: "Ingresa una cantidad entera mayor a 0." };
+    }
+    if (!motivo) {
+      return { exito: false, error: "Selecciona un motivo para el reporte." };
+    }
+
+    const ssOp = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_OPERACION);
+    _garantizarHojasOperacion(ssOp);
+
+    // 1. Buscar artículo en INVENTARIO GENERAL
+    const ssInv = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_INVENTARIO);
+    const sheetInv = ssInv.getSheetByName("INVENTARIO");
+    if (!sheetInv || sheetInv.getLastRow() < 4) {
+      return { exito: false, error: "No se encontró la hoja INVENTARIO." };
+    }
+
+    const lastRow = sheetInv.getLastRow();
+    const lastCol = Math.max(sheetInv.getLastColumn(), 16);
+    const dataInv = sheetInv.getRange(4, 1, lastRow - 3, lastCol).getValues();
+
+    let filaEncontrada = -1;
+    let nombreArt = "";
+    let bodegaArt = "";
+    let stockAntes = 0;
+
+    for (let i = 0; i < dataInv.length; i++) {
+      const row = dataInv[i];
+      if (_limpiarTextoKardex(row[1]).toUpperCase() === codBuscado) {
+        filaEncontrada = i + 4;
+        nombreArt = _limpiarTextoKardex(row[2]);
+        bodegaArt = _limpiarTextoKardex(row[11] || p.bodega || "SIN BODEGA");
+        const cantRaw = row[7];
+        stockAntes = Number(String(cantRaw === null || cantRaw === undefined ? "" : cantRaw).replace(/[^0-9.-]/g, "")) || 0;
+        break;
+      }
+    }
+
+    if (filaEncontrada === -1) {
+      return { exito: false, error: "No se encontró el código '" + codBuscado + "' en INVENTARIO GENERAL." };
+    }
+
+    // 2. Validar permiso real en hoja PERMISOS (servidor)
+    const permCheck = _validarPermisoUsuarioStockServidor(ssOp, emailResp, bodegaArt);
+    if (!permCheck.permitido) {
+      return { exito: false, error: permCheck.error };
+    }
+
+    // 3. Calcular nuevo stock (nunca negativo)
+    let stockDespues = stockAntes;
+    if (tipoAccion === "ALTA") {
+      stockDespues = stockAntes + cantNum;
+    } else {
+      if (cantNum > stockAntes) {
+        return {
+          exito: false,
+          error: "No puedes dar de baja " + cantNum + " pzas porque el stock actual de " + codBuscado + " es de " + stockAntes + " pzas."
+        };
+      }
+      stockDespues = stockAntes - cantNum;
+    }
+
+    // 4. Generar folio único diario: STK-YYYYMMDD-001
+    const sheetAB = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.ALTAS_BAJAS.NOMBRE);
+    const hoyIso = _hoyIso().replace(/-/g, "");
+    const prefijoFolio = "STK-" + hoyIso + "-";
+    let maxSeq = 0;
+    if (sheetAB && sheetAB.getLastRow() > 1) {
+      const colIds = sheetAB.getRange(2, 1, sheetAB.getLastRow() - 1, 1).getValues();
+      for (let k = 0; k < colIds.length; k++) {
+        const valId = String(colIds[k][0] || "").trim();
+        if (valId.indexOf(prefijoFolio) === 0) {
+          const numS = parseInt(valId.substring(prefijoFolio.length), 10) || 0;
+          if (numS > maxSeq) maxSeq = numS;
+        }
+      }
+    }
+    const seqStr = String(maxSeq + 1);
+    const idReporte = prefijoFolio + (seqStr.length === 1 ? "00" + seqStr : (seqStr.length === 2 ? "0" + seqStr : seqStr));
+    const ahora = _ahoraStr();
+    const nombreRespFinal = responsable || emailResp || "Usuario autorizado";
+
+    // 5. Actualizar Columna H (columna 8 = CANTIDAD TOTAL) en INVENTARIO GENERAL
+    sheetInv.getRange(filaEncontrada, 8).setValue(stockDespues);
+
+    // 6. Guardar registro histórico en ALTAS_BAJAS_STOCK (activo = 1)
+    sheetAB.appendRow([
+      idReporte,
+      ahora,
+      codBuscado,
+      nombreArt,
+      tipoAccion,
+      cantNum,
+      stockAntes,
+      stockDespues,
+      bodegaArt,
+      idOds,
+      motivo,
+      nota,
+      nombreRespFinal,
+      emailResp,
+      "",
+      1
+    ]);
+
+    SpreadsheetApp.flush();
+
+    const nuevoReporte = {
+      id_reporte: idReporte,
+      fecha_hora: ahora,
+      codigo_art: codBuscado,
+      nombre_art: nombreArt,
+      tipo_accion: tipoAccion,
+      cantidad: cantNum,
+      stock_antes: stockAntes,
+      stock_despues: stockDespues,
+      bodega: bodegaArt,
+      id_ods: idOds,
+      motivo: motivo,
+      nota: nota,
+      responsable: nombreRespFinal,
+      email_responsable: emailResp,
+      url_evidencia: ""
+    };
+
+    const listaActualizada = _leerAltasBajasStockSegura(ssOp, "");
+
+    return {
+      exito: true,
+      reporte: nuevoReporte,
+      nuevo_stock: stockDespues,
+      altas_bajas: listaActualizada
+    };
+  } catch (err) {
+    return { exito: false, error: String(err && err.message ? err.message : err) };
+  } finally {
+    lock.releaseLock();
   }
 }
