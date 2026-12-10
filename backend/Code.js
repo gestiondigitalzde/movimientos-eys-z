@@ -14,13 +14,17 @@ const EYS_CONFIG = {
     SS_INVENTARIO: "1Av2UJLq7zOi4zlzt7PLYXhOV34qV_SIYUcIPwaF-od4",
     SS_CATALOGOS: "1qFbcn2alEpRsTQWREsElbLSbuPC4LJNdu7KDtdkn2UU",
     SS_OPERACION: "1VfgdfLmmIti2XljXAepw7_xcqv1ZQ73g3f071FQaSVk",
-    FOLDER_FOTOS_INVENTARIO: "1mIkKbdmpAamt39v9qikuzNVErxR0YNqy"
+    FOLDER_FOTOS_INVENTARIO: "1mIkKbdmpAamt39v9qikuzNVErxR0YNqy",
+    FOLDER_EVIDENCIA_ALTAS: "1JOa-JOONx5oY27JMxVVzFs-XGbyMpJXL",
+    FOLDER_EVIDENCIA_BAJAS_REPORTES: "1wf7qb5XSb4mg7xxK9BOmIBip-c6VwXix"
   },
   KARDEX_SECURITY: {
     PIN_HASH_DEFAULT: "4b5f67324eb8774e2d2592d08e3760884f943163c216574458dd5c470e024cc7",
     MAX_FAILED_ATTEMPTS: 5,
     LOCKOUT_SECONDS: 900,
-    MAX_IMAGE_BYTES: 3 * 1024 * 1024
+    MAX_IMAGE_BYTES: 3 * 1024 * 1024,
+    MAX_EVIDENCE_FILES: 6,
+    MAX_EVIDENCE_BYTES_PER_FILE: 2 * 1024 * 1024
   },
   ZONAS_VALIDAS: [
     "BONFIL MOBILIARIO",
@@ -175,7 +179,8 @@ const EYS_CONFIG = {
         "id_reporte_stock",
         "resuelto_por",
         "fecha_resolucion",
-        "activo"
+        "activo",
+        "url_evidencia"
       ]
     }
   }
@@ -454,6 +459,16 @@ function _garantizarHojasOperacion(ssOp) {
         .setBackground("#00a9e0")
         .setFontColor("#ffffff");
       sheet.setFrozenRows(1);
+    } else if (sheet.getLastColumn() < def.COLUMNAS.length) {
+      const colInicio = sheet.getLastColumn() + 1;
+      const faltantes = def.COLUMNAS.slice(colInicio - 1);
+      if (faltantes.length > 0) {
+        sheet.getRange(1, colInicio, 1, faltantes.length)
+          .setValues([faltantes])
+          .setFontWeight("bold")
+          .setBackground("#00a9e0")
+          .setFontColor("#ffffff");
+      }
     }
   });
 }
@@ -3476,6 +3491,92 @@ function _sanitizarCeldaSeguraStock(txt, maxLen) {
   return s;
 }
 
+function _combinarIdsEvidencia(existenteStr, nuevosIdsArr) {
+  const mapa = {};
+  const salida = [];
+  String(existenteStr || "").split(",").forEach(function (part) {
+    const limpio = _limpiarTextoKardex(part);
+    if (limpio && !mapa[limpio]) {
+      mapa[limpio] = true;
+      salida.push(limpio);
+    }
+  });
+  (Array.isArray(nuevosIdsArr) ? nuevosIdsArr : []).forEach(function (part) {
+    const limpio = _limpiarTextoKardex(part);
+    if (limpio && !mapa[limpio]) {
+      mapa[limpio] = true;
+      salida.push(limpio);
+    }
+  });
+  return salida.join(", ");
+}
+
+function _subirEvidenciasDriveStock(evidenciasRaw, folderId, prefijoNombre) {
+  const lista = Array.isArray(evidenciasRaw) ? evidenciasRaw : [];
+  if (lista.length === 0) {
+    return { exito: true, ids: [], texto_ids: "" };
+  }
+
+  const maxFiles = EYS_CONFIG.KARDEX_SECURITY.MAX_EVIDENCE_FILES || 6;
+  const maxBytes = EYS_CONFIG.KARDEX_SECURITY.MAX_EVIDENCE_BYTES_PER_FILE || (2 * 1024 * 1024);
+
+  if (lista.length > maxFiles) {
+    return { exito: false, error: "Puedes adjuntar un máximo de " + maxFiles + " fotografías por reporte." };
+  }
+
+  const archivosValidados = [];
+  for (let i = 0; i < lista.length; i++) {
+    const item = lista[i];
+    const b64Raw = typeof item === "string" ? item : (item && item.base64 ? item.base64 : "");
+    const cleanBase64 = String(b64Raw || "").replace(/^data:[^;]+;base64,/, "").trim();
+    if (!cleanBase64) continue;
+
+    let bytes;
+    try {
+      bytes = Utilities.base64Decode(cleanBase64);
+    } catch (eDec) {
+      return { exito: false, error: "La fotografía #" + (i + 1) + " tiene un formato dañado o inválido." };
+    }
+
+    if (bytes.length > maxBytes) {
+      return {
+        exito: false,
+        error: "La fotografía #" + (i + 1) + " excede el peso máximo permitido (" + Math.round(maxBytes / (1024 * 1024)) + " MB)."
+      };
+    }
+
+    const validImg = _validarMagicBytesImagenKardex(bytes);
+    if (!validImg.valido) {
+      return { exito: false, error: "Fotografía #" + (i + 1) + ": " + validImg.error };
+    }
+    archivosValidados.push({ bytes: bytes, mime: validImg.mime, ext: validImg.ext });
+  }
+
+  if (archivosValidados.length === 0) {
+    return { exito: true, ids: [], texto_ids: "" };
+  }
+
+  try {
+    const carpeta = DriveApp.getFolderById(folderId);
+    const idsSubidos = [];
+    const prefSeguro = String(prefijoNombre || "EVIDENCIA").replace(/[^A-Za-z0-9_-]/g, "_");
+    for (let j = 0; j < archivosValidados.length; j++) {
+      const av = archivosValidados[j];
+      const nombreArch = prefSeguro + "_" + (j + 1) + av.ext;
+      const blob = Utilities.newBlob(av.bytes, av.mime, nombreArch);
+      const file = carpeta.createFile(blob);
+      try {
+        file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      } catch (ePerm) {}
+      idsSubidos.push(file.getId());
+    }
+    return { exito: true, ids: idsSubidos, texto_ids: idsSubidos.join(", ") };
+  } catch (errDrive) {
+    const msg = String(errDrive && errDrive.message ? errDrive.message : errDrive);
+    return { exito: false, error: "No se pudieron guardar las fotografías en Drive: " + msg };
+  }
+}
+
 function apiRegistrarAltaBajaStock(payload) {
   const lock = LockService.getScriptLock();
   const locked = lock.tryLock(15000);
@@ -3581,6 +3682,16 @@ function apiRegistrarAltaBajaStock(payload) {
     const ahora = _ahoraStr();
     const nombreRespFinal = responsable || emailResp || "Usuario autorizado";
 
+    // 4.5. Subir evidencias fotográficas a la carpeta correspondiente en Drive (si fueron adjuntadas)
+    const carpetaEvidenciaId = (tipoAccion === "ALTA")
+      ? EYS_CONFIG.IDS.FOLDER_EVIDENCIA_ALTAS
+      : EYS_CONFIG.IDS.FOLDER_EVIDENCIA_BAJAS_REPORTES;
+    const evUpload = _subirEvidenciasDriveStock(p.evidencias, carpetaEvidenciaId, idReporte + "_" + codBuscado);
+    if (!evUpload.exito) {
+      return { exito: false, error: evUpload.error };
+    }
+    const urlEvidenciaFinal = evUpload.texto_ids || "";
+
     // 5. Actualizar Columna H (columna 8 = CANTIDAD TOTAL) en INVENTARIO GENERAL
     sheetInv.getRange(filaEncontrada, 8).setValue(stockDespues);
 
@@ -3600,7 +3711,7 @@ function apiRegistrarAltaBajaStock(payload) {
       nota,
       nombreRespFinal,
       emailResp,
-      "",
+      urlEvidenciaFinal,
       1
     ]);
 
@@ -3621,7 +3732,7 @@ function apiRegistrarAltaBajaStock(payload) {
       nota: nota,
       responsable: nombreRespFinal,
       email_responsable: emailResp,
-      url_evidencia: ""
+      url_evidencia: urlEvidenciaFinal
     };
 
     const listaActualizada = _leerAltasBajasStockSegura(ssOp, "");
@@ -3677,7 +3788,8 @@ function _leerReportesDanoSegura(ssOp, codigoFiltroRaw) {
         cant_baja: Number(r[12]) || 0,
         id_reporte_stock: _limpiarTextoKardex(r[13]),
         resuelto_por: _limpiarTextoKardex(r[14]),
-        fecha_resolucion: _formatearFechaHora(r[15])
+        fecha_resolucion: _formatearFechaHora(r[15]),
+        url_evidencia: _limpiarTextoKardex(r[17])
       });
     }
 
@@ -3773,6 +3885,13 @@ function apiRegistrarReporteDano(payload) {
     const ahora = _ahoraStr();
     const nomRepFinal = reportadoPor || emailRep || "Usuario autorizado";
 
+    // Subir evidencias fotográficas a la carpeta de Bajas y Reportes (si fueron adjuntadas)
+    const evDano = _subirEvidenciasDriveStock(p.evidencias, EYS_CONFIG.IDS.FOLDER_EVIDENCIA_BAJAS_REPORTES, idDano + "_" + codBuscado);
+    if (!evDano.exito) {
+      return { exito: false, error: evDano.error };
+    }
+    const urlEvidenciaDano = evDano.texto_ids || "";
+
     // NO descuenta stock (Columna H intacta hasta dictamen)
     sheetD.appendRow([
       idDano,
@@ -3791,7 +3910,8 @@ function apiRegistrarReporteDano(payload) {
       "",
       "",
       "",
-      1
+      1,
+      urlEvidenciaDano
     ]);
     SpreadsheetApp.flush();
 
@@ -3847,7 +3967,8 @@ function apiResolverReporteDano(payload) {
           bodega: _limpiarTextoKardex(datosD[i][5]),
           id_ods: _limpiarTextoKardex(datosD[i][6]),
           descripcion: _limpiarTextoKardex(datosD[i][7]),
-          estado_actual: _limpiarTextoKardex(datosD[i][10]).toUpperCase()
+          estado_actual: _limpiarTextoKardex(datosD[i][10]).toUpperCase(),
+          url_evidencia: _limpiarTextoKardex(datosD[i][17])
         };
         break;
       }
@@ -3871,6 +3992,13 @@ function apiResolverReporteDano(payload) {
     let idReporteStockGenerado = "";
     let nuevoStockFinal = null;
     let reporteStockObj = null;
+
+    // Evidencias opcionales agregadas durante el dictamen (se suman separadas por coma)
+    const evDict = _subirEvidenciasDriveStock(p.evidencias, EYS_CONFIG.IDS.FOLDER_EVIDENCIA_BAJAS_REPORTES, idDanoTarget + "_DICT_" + reg.codigo_art);
+    if (!evDict.exito) {
+      return { exito: false, error: evDict.error };
+    }
+    const evidenciaCombinada = _combinarIdsEvidencia(reg.url_evidencia, evDict.ids);
 
     if (resolucion === "BAJA_CONFIRMADA") {
       const cantBaja = cantBajaSolicitada > 0 ? Math.min(cantBajaSolicitada, reg.cantidad) : reg.cantidad;
@@ -3936,7 +4064,7 @@ function apiResolverReporteDano(payload) {
         notaFinalBaja,
         nomResFinal,
         emailRes,
-        "",
+        evidenciaCombinada,
         1
       ]);
 
@@ -3955,10 +4083,10 @@ function apiResolverReporteDano(payload) {
         nota: notaFinalBaja,
         responsable: nomResFinal,
         email_responsable: emailRes,
-        url_evidencia: ""
+        url_evidencia: evidenciaCombinada
       };
 
-      // Actualizar fila de REPORTES_DANO (cols 11..16)
+      // Actualizar fila de REPORTES_DANO (cols 11..16 + evidencia col 18)
       sheetD.getRange(filaDano, 11, 1, 6).setValues([[
         "BAJA_CONFIRMADA",
         dictamenNota || "Baja confirmada tras revisión",
@@ -3967,6 +4095,9 @@ function apiResolverReporteDano(payload) {
         nomResFinal,
         ahora
       ]]);
+      if (evidenciaCombinada !== reg.url_evidencia) {
+        sheetD.getRange(filaDano, 18).setValue(evidenciaCombinada);
+      }
     } else {
       sheetD.getRange(filaDano, 11, 1, 6).setValues([[
         resolucion,
@@ -3976,6 +4107,9 @@ function apiResolverReporteDano(payload) {
         nomResFinal,
         ahora
       ]]);
+      if (evidenciaCombinada !== reg.url_evidencia) {
+        sheetD.getRange(filaDano, 18).setValue(evidenciaCombinada);
+      }
     }
 
     SpreadsheetApp.flush();

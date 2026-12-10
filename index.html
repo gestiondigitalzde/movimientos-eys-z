@@ -598,6 +598,76 @@
       object-fit: contain;
       border-radius: 10px;
     }
+
+    .evidencia-preview-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .evidencia-thumb-card {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      overflow: hidden;
+      cursor: zoom-in;
+      flex-shrink: 0;
+    }
+
+    .evidencia-thumb-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .evidencia-thumb-remove {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(239, 68, 68, 0.92);
+      color: #ffffff;
+      font-size: 0.7rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .evidencia-thumb-kb {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(15, 23, 42, 0.72);
+      color: #ffffff;
+      font-size: 0.6rem;
+      text-align: center;
+      padding: 1px 2px;
+    }
+
+    .idx-lightbox-nav-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border-color);
+      background: var(--card-bg);
+    }
+
+    .idx-lightbox-nav-bar.active {
+      display: flex;
+    }
   </style>
 </head>
 <body>
@@ -1629,6 +1699,22 @@
                     <label class="form-label small fw-bold mb-1" id="stock-lbl-nota">5. Nota / Observación <span class="text-muted fw-normal">(opcional)</span></label>
                     <textarea id="stock-input-nota" rows="2" maxlength="320" class="form-control input-theme" placeholder="Detalles de la compra, daño, taller o evento..."></textarea>
                   </div>
+                  <div class="col-12" id="stock-wrap-evidencia">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-1 mb-1">
+                      <label class="form-label small fw-bold mb-0">6. Evidencia Fotográfica <span class="text-muted fw-normal">(opcional · máx. 6 fotos · 5 MB c/u)</span></label>
+                      <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill" id="stock-badge-carpeta-ev" style="font-size:0.68rem;">
+                        <i class="bi bi-folder2-open me-1"></i>Drive: Altas
+                      </span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                      <label for="stock-input-evidencias" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold mb-0" style="cursor:pointer;">
+                        <i class="bi bi-camera-fill me-1"></i>Agregar foto(s)
+                      </label>
+                      <input type="file" id="stock-input-evidencias" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif" multiple onchange="agregarFotosEvidenciaStock(this, 'STOCK')">
+                      <span class="text-muted" id="stock-txt-evidencia-count" style="font-size:0.75rem;">Sin fotos adjuntas</span>
+                    </div>
+                    <div id="stock-preview-evidencias" class="evidencia-preview-grid"></div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1736,9 +1822,21 @@
             <div class="form-text small" id="help-dictamen-cant-baja"></div>
           </div>
 
-          <div class="mb-1">
+          <div class="mb-3">
             <label class="form-label small fw-bold mb-1">2. Comentario / Dictamen <span class="text-muted fw-normal">(opcional)</span></label>
             <textarea id="input-dictamen-nota" rows="2" maxlength="300" class="form-control input-theme" placeholder="Ej: 1 pieza irreparable, 2 se mandan a retoque de pintura..."></textarea>
+          </div>
+
+          <div class="mb-1" id="dictamen-wrap-evidencia">
+            <label class="form-label small fw-bold mb-1">3. Agregar foto(s) del dictamen <span class="text-muted fw-normal">(opcional · máx. 6 · 5 MB c/u)</span></label>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <label for="dictamen-input-evidencias" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3 fw-bold mb-0" style="cursor:pointer;">
+                <i class="bi bi-camera-fill me-1"></i>Adjuntar foto(s)
+              </label>
+              <input type="file" id="dictamen-input-evidencias" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif" multiple onchange="agregarFotosEvidenciaStock(this, 'DICTAMEN')">
+              <span class="text-muted" id="dictamen-txt-evidencia-count" style="font-size:0.74rem;">Sin fotos nuevas</span>
+            </div>
+            <div id="dictamen-preview-evidencias" class="evidencia-preview-grid"></div>
           </div>
         </div>
         <div class="modal-footer border-top border-theme py-2 d-flex justify-content-between">
@@ -8715,6 +8813,17 @@
         selMot.innerHTML = lista.map(m => `<option value="${escaparHtmlStock(m)}">${escaparHtmlStock(m)}</option>`).join("");
       }
 
+      const badgeCarp = document.getElementById("stock-badge-carpeta-ev");
+      if (badgeCarp) {
+        if (STOCK_TIPO_ACTIVO === "ALTA") {
+          badgeCarp.className = "badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill";
+          badgeCarp.innerHTML = '<i class="bi bi-folder2-open me-1"></i>Drive: Evidencias Altas';
+        } else {
+          badgeCarp.className = "badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill";
+          badgeCarp.innerHTML = '<i class="bi bi-folder2-open me-1"></i>Drive: Bajas y Reportes';
+        }
+      }
+
       actualizarProyeccionStockUI();
     }
 
@@ -8913,12 +9022,158 @@
       box.classList.remove("d-none");
     }
 
+    let STOCK_EVIDENCIAS_SEL = [];
+    let DICTAMEN_EVIDENCIAS_SEL = [];
+    const MAX_EVIDENCIAS_FOTOS = 6;
+    const MAX_EVIDENCIA_RAW_BYTES = 5 * 1024 * 1024; // 5 MB máximo por archivo original
+
+    function comprimirImagenEvidencia(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("No se pudo leer la imagen " + file.name));
+        reader.onload = () => {
+          const dataUrl = String(reader.result || "");
+          const img = new Image();
+          img.onerror = () => reject(new Error("El archivo '" + file.name + "' no es una imagen válida."));
+          img.onload = () => {
+            try {
+              const maxLado = 1400;
+              let w = img.naturalWidth || img.width || 800;
+              let h = img.naturalHeight || img.height || 800;
+              if (w > maxLado || h > maxLado) {
+                if (w >= h) {
+                  h = Math.round((h * maxLado) / w);
+                  w = maxLado;
+                } else {
+                  w = Math.round((w * maxLado) / h);
+                  h = maxLado;
+                }
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+
+              let calidad = 0.78;
+              let outDataUrl = canvas.toDataURL("image/jpeg", calidad);
+              // Si aún pesara > 1.4 MB en base64, reducir un paso más la calidad
+              if (outDataUrl.length > 1900000) {
+                outDataUrl = canvas.toDataURL("image/jpeg", 0.62);
+              }
+              const kbAprox = Math.max(1, Math.round((outDataUrl.length * 0.75) / 1024));
+              resolve({
+                nombre: file.name || "evidencia.jpg",
+                base64: outDataUrl,
+                kb: kbAprox
+              });
+            } catch (errC) {
+              reject(errC);
+            }
+          };
+          img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function agregarFotosEvidenciaStock(inputEl, contexto) {
+      const files = Array.from((inputEl && inputEl.files) || []);
+      if (inputEl) inputEl.value = "";
+      if (files.length === 0) return;
+
+      const listaDestino = (contexto === "DICTAMEN") ? DICTAMEN_EVIDENCIAS_SEL : STOCK_EVIDENCIAS_SEL;
+      const errores = [];
+
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        if (listaDestino.length >= MAX_EVIDENCIAS_FOTOS) {
+          errores.push("Máximo " + MAX_EVIDENCIAS_FOTOS + " fotos por reporte.");
+          break;
+        }
+        if (!f.type || !f.type.startsWith("image/")) {
+          errores.push("'" + f.name + "' no es una imagen válida.");
+          continue;
+        }
+        if (f.size > MAX_EVIDENCIA_RAW_BYTES) {
+          const mb = (f.size / (1024 * 1024)).toFixed(1);
+          errores.push("'" + f.name + "' pesa " + mb + " MB (máximo permitido: 5 MB).");
+          continue;
+        }
+        try {
+          const proc = await comprimirImagenEvidencia(f);
+          if (proc.kb > 1800) {
+            errores.push("'" + f.name + "' sigue siendo demasiado pesada incluso comprimida.");
+            continue;
+          }
+          listaDestino.push(proc);
+        } catch (err) {
+          errores.push(err.message || ("Error procesando " + f.name));
+        }
+      }
+
+      renderizarPreviewEvidenciasStock(contexto);
+      if (errores.length > 0) {
+        Swal.fire({
+          icon: "warning",
+          title: "Algunas fotos no se agregaron",
+          html: '<div class="text-start small">' + errores.map(e => "• " + escaparHtmlStock(e)).join("<br>") + '</div>'
+        });
+      }
+    }
+
+    function quitarFotoEvidenciaStock(ev, idx, contexto) {
+      if (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+      const lista = (contexto === "DICTAMEN") ? DICTAMEN_EVIDENCIAS_SEL : STOCK_EVIDENCIAS_SEL;
+      if (idx >= 0 && idx < lista.length) {
+        lista.splice(idx, 1);
+      }
+      renderizarPreviewEvidenciasStock(contexto);
+    }
+
+    function previsualizarFotoLocalEvidencia(idx, contexto) {
+      const lista = (contexto === "DICTAMEN") ? DICTAMEN_EVIDENCIAS_SEL : STOCK_EVIDENCIAS_SEL;
+      if (!lista || !lista[idx]) return;
+      const items = lista.map(f => ({ thumbUrl: f.base64, hdUrl: f.base64, nombre: f.nombre }));
+      abrirGaleriaItemsLightboxIndex(items, "Vista previa de evidencia", "Por subir a Google Drive", idx);
+    }
+
+    function renderizarPreviewEvidenciasStock(contexto) {
+      const esDict = (contexto === "DICTAMEN");
+      const lista = esDict ? DICTAMEN_EVIDENCIAS_SEL : STOCK_EVIDENCIAS_SEL;
+      const grid = document.getElementById(esDict ? "dictamen-preview-evidencias" : "stock-preview-evidencias");
+      const txt = document.getElementById(esDict ? "dictamen-txt-evidencia-count" : "stock-txt-evidencia-count");
+      if (txt) {
+        if (lista.length === 0) {
+          txt.textContent = esDict ? "Sin fotos nuevas" : "Sin fotos adjuntas";
+        } else {
+          const totalKb = lista.reduce((acc, f) => acc + (Number(f.kb) || 0), 0);
+          txt.innerHTML = '<strong class="text-primary">' + lista.length + (lista.length === 1 ? " foto lista" : " fotos listas") + '</strong> (' + totalKb + ' KB total)';
+        }
+      }
+      if (!grid) return;
+      const ctxJs = esDict ? "DICTAMEN" : "STOCK";
+      grid.innerHTML = lista.map((f, idx) => `
+        <div class="evidencia-thumb-card" title="Clic para ampliar · ${escaparHtmlStock(f.nombre)}" onclick="previsualizarFotoLocalEvidencia(${idx}, '${ctxJs}')">
+          <img src="${f.base64}" alt="${escaparHtmlStock(f.nombre)}">
+          <button type="button" class="evidencia-thumb-remove" title="Quitar foto" onclick="quitarFotoEvidenciaStock(event, ${idx}, '${ctxJs}')">&times;</button>
+          <div class="evidencia-thumb-kb">${f.kb} KB</div>
+        </div>`).join("");
+    }
+
     function resetearFormularioStock() {
       limpiarArticuloSeleccionadoStock();
       document.getElementById("stock-input-cantidad").value = 1;
       document.getElementById("stock-input-ods").value = "";
       document.getElementById("stock-input-nota").value = "";
       document.getElementById("stock-suggest-ods").classList.add("d-none");
+      STOCK_EVIDENCIAS_SEL = [];
+      renderizarPreviewEvidenciasStock("STOCK");
       seleccionarTipoStock("ALTA");
     }
 
@@ -8963,6 +9218,7 @@
               <div><b>Impacto en stock:</b> Ninguno por ahora (queda <b>PENDIENTE</b> de revisión del encargado)</div>
               ${idOds ? `<div><b># ODS:</b> #${escaparHtmlStock(idOds)}</div>` : ""}
               <div><b>Descripción:</b> ${escaparHtmlStock(nota)}</div>
+              ${STOCK_EVIDENCIAS_SEL.length > 0 ? `<div><b>Evidencia fotográfica:</b> ${STOCK_EVIDENCIAS_SEL.length} ${STOCK_EVIDENCIAS_SEL.length === 1 ? "foto" : "fotos"} (Carpeta Bajas y Reportes)</div>` : ""}
             </div>`,
           showCancelButton: true,
           confirmButtonText: "Sí, dejar Pendiente",
@@ -8971,7 +9227,10 @@
         });
         if (!confDano.isConfirmed) return;
 
-        mostrarCargandoSwal("Guardando reporte de daño...", "Registrando folio pendiente de revisión");
+        mostrarCargandoSwal(
+          "Guardando reporte de daño...",
+          STOCK_EVIDENCIAS_SEL.length > 0 ? ("Subiendo " + STOCK_EVIDENCIAS_SEL.length + " foto(s) y registrando folio pendiente") : "Registrando folio pendiente de revisión"
+        );
         try {
           const resD = await llamarApiPost({
             action: "registrarReporteDano",
@@ -8982,7 +9241,8 @@
               id_ods: idOds,
               descripcion: nota,
               reportado_por: (STATE.usuario && (STATE.usuario.nombre || STATE.usuario.email)) || "",
-              email_reporta: (STATE.usuario && STATE.usuario.email) || ""
+              email_reporta: (STATE.usuario && STATE.usuario.email) || "",
+              evidencias: STOCK_EVIDENCIAS_SEL.map(f => ({ nombre: f.nombre, base64: f.base64 }))
             }
           });
           cerrarCargandoSwal();
@@ -9023,6 +9283,7 @@
             ${idOds ? `<div><b># ODS:</b> #${escaparHtmlStock(idOds)}</div>` : ""}
             <div><b>Motivo:</b> ${escaparHtmlStock(motivo)}</div>
             ${nota ? `<div><b>Nota:</b> ${escaparHtmlStock(nota)}</div>` : ""}
+            ${STOCK_EVIDENCIAS_SEL.length > 0 ? `<div><b>Evidencia fotográfica:</b> ${STOCK_EVIDENCIAS_SEL.length} ${STOCK_EVIDENCIAS_SEL.length === 1 ? "foto" : "fotos"} (${esAlta ? "Carpeta Altas" : "Carpeta Bajas y Reportes"})</div>` : ""}
           </div>`,
         showCancelButton: true,
         confirmButtonText: esAlta ? "Sí, registrar ALTA" : "Sí, registrar BAJA",
@@ -9031,7 +9292,10 @@
       });
       if (!conf.isConfirmed) return;
 
-      mostrarCargandoSwal("Registrando reporte...", "Actualizando Inventario General y generando folio");
+      mostrarCargandoSwal(
+        "Registrando reporte...",
+        STOCK_EVIDENCIAS_SEL.length > 0 ? ("Subiendo " + STOCK_EVIDENCIAS_SEL.length + " foto(s) y actualizando Inventario General") : "Actualizando Inventario General y generando folio"
+      );
       try {
         const res = await llamarApiPost({
           action: "registrarAltaBajaStock",
@@ -9044,7 +9308,8 @@
             motivo: motivo,
             nota: nota,
             responsable: (STATE.usuario && (STATE.usuario.nombre || STATE.usuario.email)) || "",
-            email_responsable: (STATE.usuario && STATE.usuario.email) || ""
+            email_responsable: (STATE.usuario && STATE.usuario.email) || "",
+            evidencias: STOCK_EVIDENCIAS_SEL.map(f => ({ nombre: f.nombre, base64: f.base64 }))
           }
         });
         cerrarCargandoSwal();
@@ -9105,6 +9370,10 @@
       cont.innerHTML = filtrados.map(r => {
         const esAlta = String(r.tipo_accion || "").toUpperCase() === "ALTA";
         const idJs = String(r.id_reporte || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        const evLista = parsearEvidenciasDriveIndex(r.url_evidencia);
+        const evRawJs = String(r.url_evidencia || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        const titEvJs = (r.id_reporte + " · " + r.codigo_art).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        const subEvJs = ((esAlta ? "Evidencia de ALTA" : "Evidencia de BAJA") + " · " + (r.fecha_hora || "")).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
         return `
           <div class="p-3 rounded-4 border border-theme" style="background-color: var(--input-bg);">
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
@@ -9117,8 +9386,12 @@
                 <strong class="text-dark-fix">${escaparHtmlStock(r.nombre_art)}</strong>
                 ${r.id_ods ? `<span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill">ODS #${escaparHtmlStock(r.id_ods)}</span>` : ""}
               </div>
-              <div class="d-flex align-items-center gap-2">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
                 <span class="small fw-bold font-monospace text-primary">${escaparHtmlStock(r.id_reporte)}</span>
+                ${evLista.length > 0 ? `
+                  <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-2 py-0 fw-bold" onclick="abrirGaleriaEvidenciaIndex('${evRawJs}', '${titEvJs}', '${subEvJs}', 0)">
+                    <i class="bi bi-images me-1"></i>Evidencia (${evLista.length})
+                  </button>` : ""}
                 <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-0 fw-bold" onclick="abrirComprobanteStock('${idJs}')">
                   <i class="bi bi-file-earmark-text me-1"></i>Reporte
                 </button>
@@ -9162,7 +9435,8 @@
           <div class="d-flex justify-content-between py-2 border-bottom border-theme"><span class="text-muted fw-semibold">Motivo</span><strong>${escaparHtmlStock(rep.motivo || "—")}</strong></div>
           ${rep.nota ? `<div class="d-flex justify-content-between py-2 border-bottom border-theme gap-2"><span class="text-muted fw-semibold">Nota</span><strong class="text-end">${escaparHtmlStock(rep.nota)}</strong></div>` : ""}
           <div class="d-flex justify-content-between py-2"><span class="text-muted fw-semibold">Responsable</span><strong>${escaparHtmlStock(rep.responsable || "—")}</strong></div>
-        </div>`;
+        </div>
+        ${renderTiraEvidenciasIndex(rep.url_evidencia, rep.id_reporte + " · " + rep.codigo_art, (esAlta ? "Evidencia de ALTA" : "Evidencia de BAJA") + " · " + (rep.fecha_hora || ""))}`;
 
       const modalEl = document.getElementById("modalComprobanteStock");
       const inst = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
@@ -9204,6 +9478,13 @@
           ${r.nota ? `<tr><td>Nota / Observación</td><td>${escaparHtmlStock(r.nota)}</td></tr>` : ""}
           <tr><td>Responsable</td><td>${escaparHtmlStock(r.responsable || "—")}</td></tr>
         </table>
+        ${(() => {
+          const evs = parsearEvidenciasDriveIndex(r.url_evidencia);
+          if (evs.length === 0) return "";
+          return '<div style="margin-top:16px;"><div style="font-size:12px;font-weight:700;color:#64748b;margin-bottom:8px;">EVIDENCIA FOTOGRÁFICA (' + evs.length + ')</div><div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+            evs.map(e => '<img src="' + escaparHtmlStock(e.thumbUrl) + '" referrerpolicy="no-referrer" style="width:120px;height:120px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;">').join("") +
+            '</div></div>';
+        })()}
         <div class="firmas">
           <div class="firma">Firma de Responsable (${escaparHtmlStock(r.responsable || "")})</div>
           <div class="firma">Vo. Bo. Inventario / Administración</div>
@@ -9295,18 +9576,94 @@
       );
     }
 
-    function abrirLightboxFotoIndex(urlRaw, titulo, subtitulo) {
-      const urlHd = convertirFotoUrlHDIndex(urlRaw);
-      if (!urlHd) return;
-      const img = document.getElementById("idx-lightbox-img");
+    let IDX_LIGHTBOX_ITEMS = [];
+    let IDX_LIGHTBOX_POS = 0;
+
+    function construirUrlDriveEvidenciaIndex(tokenRaw, ancho) {
+      const s = String(tokenRaw || "").trim();
+      if (!s) return "";
+      if (s.indexOf("data:image/") === 0) return s;
+      const w = Number(ancho) || 1200;
+      if (s.indexOf("http") === 0) {
+        const m = s.match(/[-\w]{25,}/);
+        if (m && (s.indexOf("drive.google.com") !== -1 || s.indexOf("docs.google.com") !== -1 || s.indexOf("googleusercontent.com") !== -1)) {
+          return "https:" + "/" + "/lh3.googleusercontent.com/d/" + m[0] + "=w" + w;
+        }
+        return s;
+      }
+      return "https:" + "/" + "/lh3.googleusercontent.com/d/" + s + "=w" + w;
+    }
+
+    function parsearEvidenciasDriveIndex(rawStr) {
+      const s = String(rawStr || "").trim();
+      if (!s) return [];
+      return s.split(",").map(p => String(p || "").trim()).filter(Boolean).map(tok => ({
+        id: tok,
+        thumbUrl: construirUrlDriveEvidenciaIndex(tok, 300),
+        hdUrl: construirUrlDriveEvidenciaIndex(tok, 1200)
+      }));
+    }
+
+    function renderTiraEvidenciasIndex(rawStr, titulo, subtitulo) {
+      const lista = parsearEvidenciasDriveIndex(rawStr);
+      if (lista.length === 0) return "";
+      const rawJs = String(rawStr || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      const titJs = String(titulo || "Evidencia").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      const subJs = String(subtitulo || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      return `
+        <div class="mt-3 pt-2 border-top border-theme">
+          <div class="small fw-bold text-muted mb-2"><i class="bi bi-images text-primary me-1"></i>Evidencia fotográfica (${lista.length})</div>
+          <div class="d-flex flex-wrap gap-2">
+            ${lista.map((ev, idx) => `
+              <div class="evidencia-thumb-card" title="Clic para ampliar (${idx + 1}/${lista.length})" onclick="abrirGaleriaEvidenciaIndex('${rawJs}', '${titJs}', '${subJs}', ${idx})">
+                <img src="${escaparHtmlStock(ev.thumbUrl)}" alt="Evidencia ${idx + 1}" loading="lazy" referrerpolicy="no-referrer">
+              </div>`).join("")}
+          </div>
+        </div>`;
+    }
+
+    function abrirGaleriaEvidenciaIndex(rawStr, titulo, subtitulo, idxInicial) {
+      const lista = parsearEvidenciasDriveIndex(rawStr);
+      if (lista.length === 0) return;
+      abrirGaleriaItemsLightboxIndex(lista, titulo, subtitulo, idxInicial || 0);
+    }
+
+    function abrirGaleriaItemsLightboxIndex(items, titulo, subtitulo, idxInicial) {
+      if (!Array.isArray(items) || items.length === 0) return;
+      IDX_LIGHTBOX_ITEMS = items;
+      IDX_LIGHTBOX_POS = Math.max(0, Math.min(Number(idxInicial) || 0, items.length - 1));
       const tit = document.getElementById("idx-lightbox-titulo");
       const sub = document.getElementById("idx-lightbox-subtitulo");
       const box = document.getElementById("modalLightboxFotoIndex");
-      if (!box || !img) return;
-      img.src = urlHd;
+      if (!box) return;
       if (tit) tit.textContent = titulo || "Fotografía";
       if (sub) sub.textContent = subtitulo || "";
+      mostrarSlideLightboxIndex(IDX_LIGHTBOX_POS);
       box.classList.add("open");
+    }
+
+    function mostrarSlideLightboxIndex(idx) {
+      const img = document.getElementById("idx-lightbox-img");
+      const navBar = document.getElementById("idx-lightbox-nav-bar");
+      const counter = document.getElementById("idx-lightbox-counter");
+      if (!img || IDX_LIGHTBOX_ITEMS.length === 0) return;
+      const total = IDX_LIGHTBOX_ITEMS.length;
+      IDX_LIGHTBOX_POS = ((idx % total) + total) % total;
+      const item = IDX_LIGHTBOX_ITEMS[IDX_LIGHTBOX_POS];
+      img.src = item.hdUrl || item.thumbUrl || "";
+      if (navBar) navBar.classList.toggle("active", total > 1);
+      if (counter) counter.textContent = "Foto " + (IDX_LIGHTBOX_POS + 1) + " de " + total;
+    }
+
+    function navegarGaleriaLightboxIndex(delta) {
+      if (IDX_LIGHTBOX_ITEMS.length <= 1) return;
+      mostrarSlideLightboxIndex(IDX_LIGHTBOX_POS + delta);
+    }
+
+    function abrirLightboxFotoIndex(urlRaw, titulo, subtitulo) {
+      const urlHd = convertirFotoUrlHDIndex(urlRaw);
+      if (!urlHd) return;
+      abrirGaleriaItemsLightboxIndex([{ thumbUrl: urlHd, hdUrl: urlHd }], titulo, subtitulo, 0);
     }
 
     function cerrarLightboxFotoIndex() {
@@ -9315,7 +9672,11 @@
     }
 
     document.addEventListener("keydown", function(e) {
+      const box = document.getElementById("modalLightboxFotoIndex");
+      if (!box || !box.classList.contains("open")) return;
       if (e.key === "Escape") cerrarLightboxFotoIndex();
+      else if (e.key === "ArrowLeft") navegarGaleriaLightboxIndex(-1);
+      else if (e.key === "ArrowRight") navegarGaleriaLightboxIndex(1);
     });
 
     // =========================================================================
@@ -9373,6 +9734,10 @@
         const puedeDictaminar = esAbierto && perf.enPermisos && usuarioPuedeOperarBodega(d.bodega || "BONFIL");
         const idJs = String(d.id_dano || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
         const stkJs = String(d.id_reporte_stock || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        const evDanoLista = parsearEvidenciasDriveIndex(d.url_evidencia);
+        const evDanoRawJs = String(d.url_evidencia || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        const titDanoEvJs = (d.id_dano + " · " + d.codigo_art).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        const subDanoEvJs = ("Evidencia de Daño · " + (d.fecha_hora || "")).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
         return `
           <div class="p-3 rounded-4 border ${d.estado === "PENDIENTE" ? "border-warning" : "border-theme"}" style="background-color: var(--input-bg);">
@@ -9385,8 +9750,12 @@
                 <span class="badge bg-warning bg-opacity-25 text-dark border border-warning rounded-pill fw-bold">${d.cantidad} pzas</span>
                 ${d.id_ods ? `<span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill">ODS #${escaparHtmlStock(d.id_ods)}</span>` : ""}
               </div>
-              <div class="d-flex align-items-center gap-2">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
                 <span class="small fw-bold font-monospace text-warning">${escaparHtmlStock(d.id_dano)}</span>
+                ${evDanoLista.length > 0 ? `
+                  <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-2 py-0 fw-bold" onclick="abrirGaleriaEvidenciaIndex('${evDanoRawJs}', '${titDanoEvJs}', '${subDanoEvJs}', 0)">
+                    <i class="bi bi-images me-1"></i>Evidencia (${evDanoLista.length})
+                  </button>` : ""}
                 ${puedeDictaminar ? `
                   <button type="button" class="btn btn-sm btn-warning text-dark rounded-pill px-3 py-1 fw-bold shadow-xs" onclick="abrirModalDictamenDano('${idJs}')">
                     <i class="bi bi-clipboard2-check me-1"></i>${d.estado === "EN_REPARACION" ? "Cerrar / Dictaminar" : "Dictaminar"}
@@ -9429,8 +9798,12 @@
           </div>
           <div class="fw-bold text-dark-fix mb-1">${escaparHtmlStock(d.nombre_art)}</div>
           <div class="text-muted">Cantidad reportada: <b>${d.cantidad} pzas</b> · Bodega: <b>${escaparHtmlStock(d.bodega)}</b>${d.id_ods ? (" · ODS #" + escaparHtmlStock(d.id_ods)) : ""}</div>
-          <div class="mt-1"><b>Daño:</b> ${escaparHtmlStock(d.descripcion)}</div>`;
+          <div class="mt-1"><b>Daño:</b> ${escaparHtmlStock(d.descripcion)}</div>
+          ${renderTiraEvidenciasIndex(d.url_evidencia, d.id_dano + " · " + d.codigo_art, "Evidencia adjunta al reporte")}`;
       }
+
+      DICTAMEN_EVIDENCIAS_SEL = [];
+      renderizarPreviewEvidenciasStock("DICTAMEN");
 
       const esEnRep = (d.estado === "EN_REPARACION");
       document.getElementById("btn-res-reparacion").classList.toggle("d-none", esEnRep);
@@ -9488,7 +9861,12 @@
       }
       const notaDict = String(document.getElementById("input-dictamen-nota")?.value || "").trim();
 
-      mostrarCargandoSwal("Aplicando dictamen...", DANO_RESOLUCION_SEL === "BAJA_CONFIRMADA" ? "Descontando stock y generando reporte de baja" : "Actualizando estado del reporte");
+      mostrarCargandoSwal(
+        "Aplicando dictamen...",
+        DICTAMEN_EVIDENCIAS_SEL.length > 0
+          ? ("Subiendo " + DICTAMEN_EVIDENCIAS_SEL.length + " foto(s) y guardando resolución")
+          : (DANO_RESOLUCION_SEL === "BAJA_CONFIRMADA" ? "Descontando stock y generando reporte de baja" : "Actualizando estado del reporte")
+      );
       try {
         const res = await llamarApiPost({
           action: "resolverReporteDano",
@@ -9498,7 +9876,8 @@
             cant_baja: cantBaja,
             dictamen_nota: notaDict,
             resuelto_por: (STATE.usuario && (STATE.usuario.nombre || STATE.usuario.email)) || "",
-            email_resuelve: (STATE.usuario && STATE.usuario.email) || ""
+            email_resuelve: (STATE.usuario && STATE.usuario.email) || "",
+            evidencias: DICTAMEN_EVIDENCIAS_SEL.map(f => ({ nombre: f.nombre, base64: f.base64 }))
           }
         });
         cerrarCargandoSwal();
@@ -9549,6 +9928,15 @@
       </div>
       <div class="idx-lightbox-stage">
         <img id="idx-lightbox-img" src="" alt="Vista ampliada" referrerpolicy="no-referrer">
+      </div>
+      <div class="idx-lightbox-nav-bar" id="idx-lightbox-nav-bar">
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" onclick="navegarGaleriaLightboxIndex(-1)">
+          <i class="bi bi-chevron-left me-1"></i>Anterior
+        </button>
+        <span class="small fw-bold text-muted" id="idx-lightbox-counter">Foto 1 de 1</span>
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" onclick="navegarGaleriaLightboxIndex(1)">
+          Siguiente<i class="bi bi-chevron-right ms-1"></i>
+        </button>
       </div>
     </div>
   </div>

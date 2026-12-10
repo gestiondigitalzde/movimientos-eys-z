@@ -445,6 +445,20 @@
       border-radius: 10px;
     }
 
+    .lightbox-nav-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border-color);
+      background: var(--bg-card);
+    }
+
+    .lightbox-nav-bar.active {
+      display: flex;
+    }
+
     .pin-input-big {
       letter-spacing: 8px;
       font-size: 1.5rem;
@@ -1616,7 +1630,16 @@
         </button>
       </div>
       <div class="lightbox-img-stage">
-        <img id="lightbox-img" src="" alt="Vista ampliada">
+        <img id="lightbox-img" src="" alt="Vista ampliada" referrerpolicy="no-referrer">
+      </div>
+      <div class="lightbox-nav-bar" id="lightbox-nav-bar">
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" onclick="navegarLightboxKardex(-1)">
+          <i class="bi bi-chevron-left me-1"></i>Anterior
+        </button>
+        <span class="small fw-bold text-muted" id="lightbox-counter">Foto 1 de 1</span>
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" onclick="navegarLightboxKardex(1)">
+          Siguiente<i class="bi bi-chevron-right ms-1"></i>
+        </button>
       </div>
     </div>
   </div>
@@ -1908,7 +1931,11 @@
       CATALOGO_MOSTRAR_OCULTOS = false;
 
       document.addEventListener("keydown", function(e) {
+        const boxLb = document.getElementById("modalLightboxFoto");
+        if (!boxLb || !boxLb.classList.contains("open")) return;
         if (e.key === "Escape") cerrarLightboxFoto();
+        else if (e.key === "ArrowLeft") navegarLightboxKardex(-1);
+        else if (e.key === "ArrowRight") navegarLightboxKardex(1);
       });
 
       const modalKpiEl = document.getElementById("modalDetalleKpi");
@@ -2265,10 +2292,57 @@
       );
     }
 
+    let KARDEX_LIGHTBOX_URLS = [];
+    let KARDEX_LIGHTBOX_POS = 0;
+
+    function parsearEvidenciasKardex(rawStr) {
+      const s = String(rawStr || "").trim();
+      if (!s) return [];
+      return s.split(",").map(p => String(p || "").trim()).filter(Boolean).map(tok => {
+        if (tok.indexOf("http") === 0) {
+          const m = tok.match(/[-\w]{25,}/);
+          if (m && (tok.indexOf("drive.google.com") !== -1 || tok.indexOf("docs.google.com") !== -1 || tok.indexOf("googleusercontent.com") !== -1)) {
+            return "https:" + "/" + "/lh3.googleusercontent.com/d/" + m[0] + "=w1200";
+          }
+          return tok;
+        }
+        return "https:" + "/" + "/lh3.googleusercontent.com/d/" + tok + "=w1200";
+      });
+    }
+
+    function mostrarSlideLightboxKardex(idx) {
+      const img = document.getElementById("lightbox-img");
+      const navBar = document.getElementById("lightbox-nav-bar");
+      const counter = document.getElementById("lightbox-counter");
+      if (!img || KARDEX_LIGHTBOX_URLS.length === 0) return;
+      const total = KARDEX_LIGHTBOX_URLS.length;
+      KARDEX_LIGHTBOX_POS = ((idx % total) + total) % total;
+      img.src = KARDEX_LIGHTBOX_URLS[KARDEX_LIGHTBOX_POS];
+      if (navBar) navBar.classList.toggle("active", total > 1);
+      if (counter) counter.textContent = "Foto " + (KARDEX_LIGHTBOX_POS + 1) + " de " + total;
+    }
+
+    function navegarLightboxKardex(delta) {
+      if (KARDEX_LIGHTBOX_URLS.length <= 1) return;
+      mostrarSlideLightboxKardex(KARDEX_LIGHTBOX_POS + delta);
+    }
+
+    function abrirGaleriaEvidenciaKardex(rawStr, titulo, subtitulo, idxInicial) {
+      const urls = parsearEvidenciasKardex(rawStr);
+      if (urls.length === 0) return;
+      KARDEX_LIGHTBOX_URLS = urls;
+      document.getElementById("lightbox-titulo").textContent = titulo || "Evidencia fotográfica";
+      document.getElementById("lightbox-subtitulo").textContent = subtitulo || "";
+      mostrarSlideLightboxKardex(idxInicial || 0);
+      document.getElementById("modalLightboxFoto").classList.add("open");
+    }
+
     function abrirLightboxConImagen(src, titulo, subtitulo) {
-      document.getElementById("lightbox-img").src = src;
+      if (!src) return;
+      KARDEX_LIGHTBOX_URLS = [src];
       document.getElementById("lightbox-titulo").textContent = titulo;
       document.getElementById("lightbox-subtitulo").textContent = subtitulo || "";
+      mostrarSlideLightboxKardex(0);
       document.getElementById("modalLightboxFoto").classList.add("open");
     }
 
@@ -2483,6 +2557,10 @@
       } else {
         cuerpoEl.innerHTML = lista.map(d => {
           const esPend = d.estado === "PENDIENTE";
+          const evDanoUrls = parsearEvidenciasKardex(d.url_evidencia);
+          const evDanoRawJs = String(d.url_evidencia || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+          const idDanoJs = String(d.id_dano || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+          const fechaDanoJs = String(d.fecha_hora || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
           return `
             <div class="detail-kv-row align-items-start">
               <div class="pe-2">
@@ -2497,6 +2575,12 @@
                 <div class="text-muted mt-1" style="font-size:0.74rem;">
                   Reportó: ${escaparHtmlKardex(d.reportado_por || "—")} · ${escaparHtmlKardex(d.fecha_hora || "")}
                 </div>
+                ${evDanoUrls.length > 0 ? `
+                  <div class="mt-2">
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0 fw-bold" onclick="abrirGaleriaEvidenciaKardex('${evDanoRawJs}', 'Evidencia · ${idDanoJs}', '${fechaDanoJs}', 0)">
+                      <i class="bi bi-images me-1"></i>Ver evidencia (${evDanoUrls.length})
+                    </button>
+                  </div>` : ""}
               </div>
               <span class="badge ${esPend ? "bg-warning text-dark" : "bg-info text-dark"} rounded-pill fs-6 px-3 flex-shrink-0">${Number(d.cantidad || 0)} pzas</span>
             </div>`;
@@ -3518,6 +3602,10 @@
       tbody.innerHTML = filtrados.map(s => {
         const esAlta = String(s.tipo_accion || "").toUpperCase() === "ALTA";
         const cantAbs = Math.abs(Number(s.cantidad || 0));
+        const evUrls = parsearEvidenciasKardex(s.url_evidencia);
+        const evRawJs = String(s.url_evidencia || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        const titEvJs = ((s.id_reporte || "Evidencia") + " · " + (esAlta ? "ALTA" : "BAJA")).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        const fechaEvJs = String(s.fecha_hora || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
         return `
           <tr>
             <td class="text-nowrap">
@@ -3547,8 +3635,8 @@
             <td class="small text-muted">${escaparHtmlKardex(s.nota || "")}</td>
             <td class="small fw-semibold">${escaparHtmlKardex(s.responsable || "—")}</td>
             <td class="text-center">
-              ${s.url_evidencia
-                ? `<button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0 fw-bold" onclick="abrirLightboxConImagen('${escaparHtmlKardex(s.url_evidencia)}', 'Evidencia de Stock', '${escaparHtmlKardex(s.fecha_hora)}')"><i class="bi bi-image me-1"></i>Ver</button>`
+              ${evUrls.length > 0
+                ? `<button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0 fw-bold text-nowrap" onclick="abrirGaleriaEvidenciaKardex('${evRawJs}', '${titEvJs}', '${fechaEvJs}', 0)"><i class="bi bi-images me-1"></i>Ver (${evUrls.length})</button>`
                 : '<span class="text-muted small">—</span>'}
             </td>
           </tr>`;
