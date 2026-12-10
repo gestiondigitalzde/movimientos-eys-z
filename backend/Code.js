@@ -236,6 +236,10 @@ function doGet(e) {
       return _jsonResponse(apiObtenerResumenOperativoKardex());
     }
 
+    if (action === "obtenerTableroZonasKardex") {
+      return _jsonResponse(apiObtenerTableroZonasKardex());
+    }
+
     if (action === "ping") {
       return _jsonResponse({ exito: true, mensaje: "API Movimientos EyS Z en línea", fecha: _ahoraStr() });
     }
@@ -329,6 +333,9 @@ function doPost(e) {
 
       case "obtenerResumenOperativoKardex":
         return _jsonResponse(apiObtenerResumenOperativoKardex());
+
+      case "obtenerTableroZonasKardex":
+        return _jsonResponse(apiObtenerTableroZonasKardex());
 
       case "validarPinKardexFoto":
         return _jsonResponse(apiValidarPinKardexFoto(body.pin || ""));
@@ -2992,6 +2999,9 @@ function apiObtenerKardexArticulo(codigoRaw) {
     let listaDanosActivosArt = [];
     let totalDanoPendiente = 0;
     let totalEnReparacion = 0;
+    let totalEnRuta = 0;
+    let detallesEnRuta = [];
+    let listaMovimientosEyS = [];
     try {
       const ssOpStock = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_OPERACION);
       listaAltasBajasArt = _leerAltasBajasStockSegura(ssOpStock, codBuscado);
@@ -3006,8 +3016,52 @@ function apiObtenerKardexArticulo(codigoRaw) {
           listaDanosActivosArt.push(rd);
         }
       }
+
+      // En Ruta (VIAJES + VIAJES_DETALLE activos sin doble conteo de ENVIO_EVENTO ya en LOCACIONES)
+      detallesEnRuta = _leerItemsEnRutaActivos(ssOpStock, codBuscado);
+      for (let rIdx = 0; rIdx < detallesEnRuta.length; rIdx++) {
+        totalEnRuta += Number(detallesEnRuta[rIdx].cantidad) || 0;
+      }
+
+      // Pestaña 1: Entradas y Salidas Operativas (HISTORIAL_MOVIMIENTOS)
+      const sheetHist = ssOpStock.getSheetByName(EYS_CONFIG.HOJAS_OP.HISTORIAL.NOMBRE);
+      if (sheetHist && sheetHist.getLastRow() > 1) {
+        const dH = sheetHist.getDataRange().getValues();
+        for (let h = 1; h < dH.length; h++) {
+          const rh = dH[h];
+          const idMov = _limpiarTextoKardex(rh[0]);
+          const actH = rh[21];
+          if (!idMov || actH === 0 || String(actH) === "0" || String(actH).toUpperCase() === "FALSE") continue;
+          const codH = _limpiarTextoKardex(rh[14]).toUpperCase();
+          if (codH !== codBuscado) continue;
+
+          const origenTxt = _limpiarTextoKardex(rh[6]) || _limpiarTextoKardex(rh[5]) || "—";
+          const destinoTxt = _limpiarTextoKardex(rh[8]) || _limpiarTextoKardex(rh[7]) || "—";
+          const choferTxt = _limpiarTextoKardex(rh[18]);
+          const vehTxt = _limpiarTextoKardex(rh[17]);
+
+          listaMovimientosEyS.push({
+            id_mov: idMov,
+            fecha_hora: _formatearFechaHora(rh[1]),
+            id_viaje: _limpiarTextoKardex(rh[3]),
+            tipo_movimiento: _limpiarTextoKardex(rh[4]),
+            origen: origenTxt,
+            destino: destinoTxt,
+            id_ods: _limpiarTextoKardex(rh[9]),
+            nombre_evento: _limpiarTextoKardex(rh[10]),
+            locacion_nombre: _limpiarTextoKardex(rh[11]),
+            cantidad: Number(rh[16]) || 0,
+            vehiculo: vehTxt,
+            chofer: choferTxt ? (vehTxt ? (choferTxt + " (" + vehTxt + ")") : choferTxt) : (vehTxt || "—"),
+            novedad: _limpiarTextoKardex(rh[19]) || _limpiarTextoKardex(rh[20])
+          });
+        }
+        listaMovimientosEyS.sort(function (a, b) {
+          return String(b.fecha_hora || "").localeCompare(String(a.fecha_hora || ""));
+        });
+      }
     } catch (eAb) {
-      Logger.log("Aviso leyendo ALTAS_BAJAS_STOCK / REPORTES_DANO para Kardex: " + eAb.message);
+      Logger.log("Aviso leyendo operación / historial para Kardex: " + eAb.message);
     }
 
     return {
@@ -3018,20 +3072,20 @@ function apiObtenerKardexArticulo(codigoRaw) {
       resumen: {
         stock_total: articuloEncontrado.cantidad_total,
         alistamiento: totalAlistamiento,
-        en_ruta: 0,
+        en_ruta: totalEnRuta,
         en_evento: totalEnEvento,
         dano_pendiente: totalDanoPendiente,
         en_reparacion: totalEnReparacion
       },
       detalles: {
         alistamiento: detallesAlistamiento,
-        en_ruta: [],
+        en_ruta: detallesEnRuta,
         en_evento: detallesEnEvento
       },
       reportes_dano_activos: listaDanosActivosArt,
-      movimientos_eys: [],
+      movimientos_eys: listaMovimientosEyS,
       altas_bajas_stock: listaAltasBajasArt,
-      fase_datos: "FASE_2_ALISTAMIENTO_EVENTO_STOCK"
+      fase_datos: "FASE_2_COMPLETA"
     };
   } catch (err) {
     return { exito: false, error: err.message };
@@ -3221,6 +3275,15 @@ function _leerMapaZonasOperacionKardex() {
         if (estD === "PENDIENTE") estados[codD].dp += cantD;
         else estados[codD].rep += cantD;
       }
+    }
+
+    const itemsEnRuta = _leerItemsEnRutaActivos(ssOp, "");
+    for (let r = 0; r < itemsEnRuta.length; r++) {
+      const itR = itemsEnRuta[r];
+      const codR = _limpiarTextoKardex(itR.codigo_art).toUpperCase();
+      if (!codR || itR.cantidad <= 0) continue;
+      if (!estados[codR]) estados[codR] = { al: 0, ru: 0, ev: 0, dp: 0, rep: 0 };
+      estados[codR].ru += itR.cantidad;
     }
   } catch (eOp) {
     Logger.log("Aviso leyendo resumen operativo Kardex: " + eOp.message);
@@ -3931,5 +3994,255 @@ function apiResolverReporteDano(payload) {
     return { exito: false, error: String(err && err.message ? err.message : err) };
   } finally {
     lock.releaseLock();
+  }
+}
+
+/**
+ * ============================================================================
+ * 13. EN RUTA (VIAJES ACTIVOS) Y TABLERO DE ZONAS / RUTA / LOCACIONES (KARDEX)
+ * ============================================================================
+ */
+function _leerItemsEnRutaActivos(ssOp, codigoFiltroRaw) {
+  const resultado = [];
+  try {
+    const sheetViajes = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.VIAJES.NOMBRE);
+    const sheetDet = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.VIAJES_DETALLE.NOMBRE);
+    if (!sheetViajes || sheetViajes.getLastRow() <= 1 || !sheetDet || sheetDet.getLastRow() <= 1) {
+      return resultado;
+    }
+
+    const mapaViajesActivos = {};
+    const dV = sheetViajes.getDataRange().getValues();
+    for (let v = 1; v < dV.length; v++) {
+      const rv = dV[v];
+      const idV = _limpiarTextoKardex(rv[0]);
+      const actV = rv[13];
+      if (!idV || actV === 0 || String(actV) === "0" || String(actV).toUpperCase() === "FALSE") continue;
+
+      let estV = _limpiarTextoKardex(rv[9] || "EN_CARGA").toUpperCase();
+      if (estV === "EN_CURSO") estV = "EN_RUTA";
+      if (estV !== "EN_CARGA" && estV !== "EN_RUTA") continue;
+
+      mapaViajesActivos[idV] = {
+        id_viaje: idV,
+        tipo_viaje: _limpiarTextoKardex(rv[1] || "TRASLADO_BODEGA").toUpperCase(),
+        bodega_origen: _limpiarTextoKardex(rv[2]),
+        destino: _limpiarTextoKardex(rv[3]),
+        id_ods_general: _limpiarTextoKardex(rv[4]),
+        nombre_evento_general: _limpiarTextoKardex(rv[5]),
+        fecha_montaje_general: _formatearFechaHora(rv[6]),
+        vehiculo: _limpiarTextoKardex(rv[7]),
+        chofer: _limpiarTextoKardex(rv[8]),
+        estado_viaje: estV,
+        fecha_salida: _formatearFechaHora(rv[10])
+      };
+    }
+
+    const codFiltro = _limpiarTextoKardex(codigoFiltroRaw).toUpperCase();
+    const dDet = sheetDet.getDataRange().getValues();
+    for (let d = 1; d < dDet.length; d++) {
+      const rd = dDet[d];
+      const idDet = _limpiarTextoKardex(rd[0]);
+      const idViaje = _limpiarTextoKardex(rd[1]);
+      const actD = rd[16];
+      if (!idDet || !idViaje || actD === 0 || String(actD) === "0" || String(actD).toUpperCase() === "FALSE") continue;
+
+      const viaje = mapaViajesActivos[idViaje];
+      if (!viaje) continue;
+
+      let estItem = _limpiarTextoKardex(rd[15] || "EN_CARGA").toUpperCase();
+      if (estItem === "EN_CURSO") estItem = "EN_RUTA";
+      // Excluir ítems ya descargados/entregados en locación o cancelados (cero doble conteo)
+      if (estItem !== "EN_CARGA" && estItem !== "EN_RUTA") continue;
+
+      const codArt = _limpiarTextoKardex(rd[2]);
+      const codUpper = codArt.toUpperCase();
+      if (!codUpper || codUpper === "EXTRA" || codUpper === "S/C") continue;
+      if (codFiltro && codUpper !== codFiltro) continue;
+
+      const cantEnv = Number(rd[11]) || 0;
+      const cantRec = Number(rd[12]) || 0;
+      const cantRestante = Math.max(0, cantEnv - cantRec);
+      if (cantRestante <= 0) continue;
+
+      resultado.push({
+        id_det: idDet,
+        id_viaje: idViaje,
+        estado_viaje: viaje.estado_viaje,
+        tipo_viaje: viaje.tipo_viaje,
+        bodega_origen: viaje.bodega_origen,
+        destino: viaje.destino,
+        vehiculo: viaje.vehiculo,
+        chofer: viaje.chofer,
+        fecha_salida: viaje.fecha_salida,
+        codigo_art: codArt,
+        nombre_art: _limpiarTextoKardex(rd[3]),
+        zona_origen: _limpiarTextoKardex(rd[5]),
+        zona_destino: _limpiarTextoKardex(rd[6]),
+        id_ods: _limpiarTextoKardex(rd[7]) || viaje.id_ods_general,
+        nombre_evento: _limpiarTextoKardex(rd[8]) || viaje.nombre_evento_general,
+        locacion_nombre: _limpiarTextoKardex(rd[9]) || (viaje.tipo_viaje === "ENVIO_EVENTO" ? viaje.destino : ""),
+        fecha_montaje: _formatearFechaHora(rd[10]) || viaje.fecha_montaje_general,
+        cantidad: cantRestante
+      });
+    }
+  } catch (e) {
+    Logger.log("Aviso leyendo ítems en ruta activos: " + e.message);
+  }
+  return resultado;
+}
+
+function apiObtenerTableroZonasKardex() {
+  try {
+    const ssOp = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_OPERACION);
+
+    // 1. Mapa ligero de fotos (Col B -> Col U) desde INVENTARIO GENERAL
+    const mapaFotos = {};
+    try {
+      const ssInv = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_INVENTARIO);
+      const sheetInv = ssInv.getSheetByName("INVENTARIO");
+      if (sheetInv && sheetInv.getLastRow() >= 4) {
+        const lastRowInv = sheetInv.getLastRow();
+        const lastColInv = Math.max(sheetInv.getLastColumn(), 21);
+        const colB = sheetInv.getRange(4, 2, lastRowInv - 3, 1).getValues();
+        const colU = sheetInv.getRange(4, 21, lastRowInv - 3, 1).getValues();
+        for (let i = 0; i < colB.length; i++) {
+          const c = _limpiarTextoKardex(colB[i][0]).toUpperCase();
+          if (!c) continue;
+          const fid = _extraerDriveIdFoto(colU[i][0]);
+          if (fid) mapaFotos[c] = fid;
+        }
+      }
+    } catch (eFotos) {
+      Logger.log("Aviso leyendo fotos para tablero zonas: " + eFotos.message);
+    }
+
+    // 2. Mapa de ODS para enriquecer datos de hotel/evento/fecha
+    const mapaOds = {};
+    const sheetOds = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.ODS.NOMBRE);
+    if (sheetOds && sheetOds.getLastRow() > 1) {
+      const dOds = sheetOds.getDataRange().getValues();
+      for (let i = 1; i < dOds.length; i++) {
+        const ro = dOds[i];
+        const idO = _limpiarTextoKardex(ro[0]);
+        const actO = ro[10];
+        if (!idO || actO === 0 || String(actO) === "0" || String(actO).toUpperCase() === "FALSE") continue;
+        mapaOds[idO] = {
+          nombre_evento: _limpiarTextoKardex(ro[1]),
+          vendedor_nombre: _limpiarTextoKardex(ro[3]),
+          locacion_nombre: _limpiarTextoKardex(ro[5]),
+          fecha_montaje: _formatearFechaHora(ro[6])
+        };
+      }
+    }
+
+    // 3. Inicializar las 6 zonas oficiales de alistamiento + Locaciones
+    const zonasOficiales = [
+      { zona: "BONFIL MOBILIARIO", bodega: "BONFIL", total_piezas: 0, items: [] },
+      { zona: "BONFIL MANUALIDADES", bodega: "BONFIL", total_piezas: 0, items: [] },
+      { zona: "BONFIL TELAS", bodega: "BONFIL", total_piezas: 0, items: [] },
+      { zona: "BONFIL ILUMINACIÓN", bodega: "BONFIL", total_piezas: 0, items: [] },
+      { zona: "CEDIS", bodega: "CEDIS", total_piezas: 0, items: [] },
+      { zona: "PUERTO", bodega: "PUERTO", total_piezas: 0, items: [] }
+    ];
+    const mapaZonasObj = {};
+    for (let z = 0; z < zonasOficiales.length; z++) {
+      mapaZonasObj[zonasOficiales[z].zona] = zonasOficiales[z];
+    }
+
+    const locacionesItems = [];
+    let totalPiezasLocaciones = 0;
+
+    const sheetZonas = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.ZONAS.NOMBRE);
+    if (sheetZonas && sheetZonas.getLastRow() > 1) {
+      const dZ = sheetZonas.getDataRange().getValues();
+      for (let j = 1; j < dZ.length; j++) {
+        const rz = dZ[j];
+        const idReg = _limpiarTextoKardex(rz[0]);
+        const cant = Number(rz[6]) || 0;
+        const actZ = rz[12];
+        if (!idReg || cant <= 0 || actZ === 0 || String(actZ) === "0" || String(actZ).toUpperCase() === "FALSE") continue;
+
+        const zonaTxt = _limpiarTextoKardex(rz[1]);
+        const zonaUpper = zonaTxt.toUpperCase();
+        const codArt = _limpiarTextoKardex(rz[3]);
+        const codUpper = codArt.toUpperCase();
+        const idOds = _limpiarTextoKardex(rz[7]);
+        const infoOds = idOds && mapaOds[idOds] ? mapaOds[idOds] : null;
+
+        const itemObj = {
+          id_reg: idReg,
+          zona: zonaTxt,
+          codigo_art: codArt,
+          nombre_art: _limpiarTextoKardex(rz[4]),
+          foto_id: mapaFotos[codUpper] || "",
+          cantidad: cant,
+          id_ods: idOds,
+          fecha_montaje: _formatearFechaHora(rz[8]) || (infoOds ? infoOds.fecha_montaje : ""),
+          locacion_nombre: _limpiarTextoKardex(rz[9]) || (infoOds ? infoOds.locacion_nombre : ""),
+          nombre_evento: _limpiarTextoKardex(rz[10]) || (infoOds ? infoOds.nombre_evento : ""),
+          fecha_actualizacion: _formatearFechaHora(rz[11])
+        };
+
+        if (zonaUpper === "LOCACIONES") {
+          totalPiezasLocaciones += cant;
+          locacionesItems.push(itemObj);
+        } else {
+          if (!mapaZonasObj[zonaUpper]) {
+            const nuevaZ = { zona: zonaUpper, bodega: _limpiarTextoKardex(rz[2]) || "OTRA", total_piezas: 0, items: [] };
+            mapaZonasObj[zonaUpper] = nuevaZ;
+            zonasOficiales.push(nuevaZ);
+          }
+          mapaZonasObj[zonaUpper].total_piezas += cant;
+          mapaZonasObj[zonaUpper].items.push(itemObj);
+        }
+      }
+    }
+
+    // 4. En Ruta (VIAJES + VIAJES_DETALLE activos)
+    const itemsRutaRaw = _leerItemsEnRutaActivos(ssOp, "");
+    let totalPiezasRuta = 0;
+    const viajesSet = {};
+    const itemsRuta = itemsRutaRaw.map(function (it) {
+      const codUpper = _limpiarTextoKardex(it.codigo_art).toUpperCase();
+      const infoOds = it.id_ods && mapaOds[it.id_ods] ? mapaOds[it.id_ods] : null;
+      totalPiezasRuta += Number(it.cantidad) || 0;
+      if (it.id_viaje) viajesSet[it.id_viaje] = true;
+      return {
+        id_viaje: it.id_viaje,
+        estado_viaje: it.estado_viaje,
+        tipo_viaje: it.tipo_viaje,
+        bodega_origen: it.bodega_origen,
+        destino: it.destino,
+        vehiculo: it.vehiculo,
+        chofer: it.chofer,
+        fecha_salida: it.fecha_salida,
+        codigo_art: it.codigo_art,
+        nombre_art: it.nombre_art,
+        foto_id: mapaFotos[codUpper] || "",
+        cantidad: it.cantidad,
+        id_ods: it.id_ods,
+        nombre_evento: it.nombre_evento || (infoOds ? infoOds.nombre_evento : ""),
+        locacion_nombre: it.locacion_nombre || (infoOds ? infoOds.locacion_nombre : ""),
+        fecha_montaje: it.fecha_montaje || (infoOds ? infoOds.fecha_montaje : "")
+      };
+    });
+
+    return {
+      exito: true,
+      actualizado_en: _ahoraStr(),
+      zonas_alistamiento: zonasOficiales,
+      en_ruta: {
+        total_piezas: totalPiezasRuta,
+        viajes_activos: Object.keys(viajesSet).length,
+        items: itemsRuta
+      },
+      locaciones: {
+        total_piezas: totalPiezasLocaciones,
+        items: locacionesItems
+      }
+    };
+  } catch (err) {
+    return { exito: false, error: String(err && err.message ? err.message : err) };
   }
 }

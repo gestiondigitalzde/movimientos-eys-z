@@ -1026,6 +1026,111 @@
       animation: toastSlideIn 0.25s ease-out;
     }
 
+    /* TABLERO DE ZONAS DE ALISTAMIENTO / EN RUTA / LOCACIONES (ÍCONOS GRANDES) */
+    .zona-big-card {
+      width: 100%;
+      text-align: center;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-color);
+      border-radius: 18px;
+      padding: 16px 12px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--text-main);
+    }
+
+    .zona-big-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--color-primary);
+      box-shadow: 0 8px 22px rgba(0, 169, 224, 0.14);
+    }
+
+    .zona-big-card.active {
+      border-width: 2px;
+      border-color: var(--zona-accent, var(--color-primary));
+      box-shadow: 0 0 0 3px rgba(0, 169, 224, 0.18);
+      background: var(--bg-subtle);
+    }
+
+    .zona-big-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.9rem;
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+    }
+
+    .zona-big-title {
+      font-weight: 800;
+      font-size: 0.84rem;
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+
+    .zona-big-count {
+      font-size: 1.25rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .hotel-grupo-box {
+      background: var(--bg-card);
+      border: 1.5px solid rgba(16, 185, 129, 0.42);
+      border-left: 5px solid #10b981;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    .hotel-grupo-header {
+      background: rgba(16, 185, 129, 0.1);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 16px;
+    }
+
+    .ods-grupo-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .ods-grupo-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-color);
+      background: var(--bg-card);
+    }
+
+    .zona-art-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      text-decoration: none;
+      color: var(--text-main);
+      border-bottom: 1px solid var(--border-color);
+      transition: background-color 0.14s ease;
+    }
+
+    .zona-art-link:last-child {
+      border-bottom: none;
+    }
+
+    .zona-art-link:hover {
+      background: rgba(0, 169, 224, 0.08);
+      color: var(--text-main);
+    }
+
     @keyframes toastSlideIn {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
@@ -1178,9 +1283,16 @@
 
     <!-- VISTA 1: PÁGINA PRINCIPAL / CATÁLOGO COMPLETO DE ARTÍCULOS -->
     <div id="vista-catalogo-home" class="d-none">
-      <div class="catalogo-hero">
-        <h1 class="catalogo-hero-title">KARDEX DE ARTÍCULOS</h1>
-        <div class="catalogo-hero-subtitle">Inventario General</div>
+      <div class="catalogo-hero d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div>
+          <h1 class="catalogo-hero-title">KARDEX DE ARTÍCULOS</h1>
+          <div class="catalogo-hero-subtitle">Inventario General</div>
+        </div>
+        <a href="?vista=zonas" id="btn-abrir-tablero-zonas" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm d-inline-flex align-items-center gap-2 no-print" onclick="manejarClickTableroZonas(event)">
+          <i class="bi bi-boxes"></i>
+          <span>Zonas · En Ruta · Locaciones</span>
+          <i class="bi bi-chevron-right small"></i>
+        </a>
       </div>
 
       <!-- BARRA FLOTANTE STICKY DE BÚSQUEDA Y FILTROS (VIAJA CON EL SCROLL) -->
@@ -1236,6 +1348,26 @@
 
       <!-- PAGINACIÓN INFERIOR COMPLETA -->
       <div id="paginacion-catalogo-footer" class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3 pt-2 no-print"></div>
+    </div>
+
+    <!-- VISTA 1B: TABLERO VISUAL DE ZONAS DE ALISTAMIENTO, EN RUTA (CAMIÓN) Y LOCACIONES (HOTEL) -->
+    <div id="vista-tablero-zonas" class="d-none">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-3">
+        <div>
+          <h2 class="fw-black mb-0" style="font-weight: 900; letter-spacing: -0.4px;">ZONAS, EN RUTA Y LOCACIONES</h2>
+          <div class="text-muted small fw-semibold" id="txt-sub-tablero-zonas">Selecciona una zona, vehículo en ruta u hotel para ver sus artículos agrupados por ODS</div>
+        </div>
+        <div class="input-group input-group-sm" style="max-width: 300px;">
+          <span class="input-group-text bg-transparent border-end-0" style="border-color: var(--border-color);"><i class="bi bi-search text-muted"></i></span>
+          <input type="text" id="input-buscar-tablero-zonas" class="form-control input-kardex border-start-0 rounded-end-pill" placeholder="Filtrar ODS, hotel, código..." oninput="renderizarDetalleTableroZona()">
+        </div>
+      </div>
+
+      <!-- TARJETAS CON ÍCONOS GRANDES -->
+      <div class="row g-2 g-md-3 mb-4" id="grid-tarjetas-zonas-grandes"></div>
+
+      <!-- DETALLE DE LA ZONA SELECCIONADA (AGRUPADO POR ODS / HOTEL) -->
+      <div id="panel-detalle-zona-seleccionada" class="pb-4"></div>
     </div>
 
     <!-- VISTA 2: CONTENIDO PRINCIPAL DEL KARDEX (FICHA INDIVIDUAL EN GRANDE) -->
@@ -1696,6 +1828,11 @@
     let LIVE_ULTIMA_REV_MS = 0;
     let MODAL_KPI_ABIERTO = "";
 
+    let TABLERO_ZONAS_DATA = null;
+    let TABLERO_ZONA_ACTIVA = "BONFIL MOBILIARIO"; // nombre zona | "EN_RUTA" | "LOCACIONES"
+    let TABLERO_CARGANDO = false;
+    let TABLERO_DEMO_LOCAL = false;
+
     let MAPA_ESTADO = {
       bodegaVista: "BE",
       pisoVista: "P1",
@@ -1760,8 +1897,10 @@
       const urlHome = obtenerUrlHomeLimpia();
       const linkBrand = document.getElementById("link-home-brand");
       const btnVolver = document.getElementById("btn-volver-catalogo");
+      const btnTabZonas = document.getElementById("btn-abrir-tablero-zonas");
       if (linkBrand) linkBrand.setAttribute("href", urlHome);
       if (btnVolver) btnVolver.setAttribute("href", urlHome);
+      if (btnTabZonas) btnTabZonas.setAttribute("href", urlHome + "?vista=zonas");
 
       // El switch de ocultos SIEMPRE arranca desactivado al entrar
       const swOcultos = document.getElementById("switch-mostrar-ocultos");
@@ -1797,19 +1936,38 @@
       iniciarMotorEnVivo();
     });
 
+    function obtenerVistaDesdeUrl() {
+      const params = new URLSearchParams(window.location.search);
+      return String(params.get("vista") || "").trim().toLowerCase();
+    }
+
     function sincronizarVistaConUrlActual() {
       const codUrl = obtenerCodigoDesdeUrl();
+      const vistaUrl = obtenerVistaDesdeUrl();
       if (codUrl) {
         VISTA_ACTUAL = "FICHA";
         document.getElementById("vista-catalogo-home").classList.add("d-none");
+        document.getElementById("vista-tablero-zonas").classList.add("d-none");
         document.getElementById("btn-volver-catalogo").classList.remove("d-none");
         document.getElementById("brand-topbar-texto").classList.remove("d-none");
         document.getElementById("buscador-rapido-top-wrap").classList.remove("d-none");
         document.getElementById("input-buscar-codigo-top").value = codUrl;
         cargarKardexPorCodigo(codUrl);
+      } else if (vistaUrl === "zonas") {
+        mostrarVistaTableroZonas(false);
       } else {
         mostrarVistaCatalogoHome(false);
       }
+    }
+
+    function manejarClickTableroZonas(ev) {
+      if (!esClickNavegacionInterna(ev)) return;
+      ev.preventDefault();
+      if (VISTA_ACTUAL === "CATALOGO") {
+        CATALOGO_SCROLL_GUARDADO = window.scrollY || 0;
+      }
+      window.history.pushState({ vista: "ZONAS" }, "", obtenerUrlHomeLimpia() + "?vista=zonas");
+      mostrarVistaTableroZonas(false);
     }
 
     function esClickNavegacionInterna(ev) {
@@ -1848,6 +2006,7 @@
       window.history.pushState({ vista: "FICHA", codigo: cod }, "", obtenerUrlArticulo(cod));
       VISTA_ACTUAL = "FICHA";
       document.getElementById("vista-catalogo-home").classList.add("d-none");
+      document.getElementById("vista-tablero-zonas").classList.add("d-none");
       document.getElementById("btn-volver-catalogo").classList.remove("d-none");
       document.getElementById("brand-topbar-texto").classList.remove("d-none");
       document.getElementById("buscador-rapido-top-wrap").classList.remove("d-none");
@@ -1866,6 +2025,8 @@
     function recargarVistaActual() {
       if (VISTA_ACTUAL === "CATALOGO") {
         cargarCatalogoKardex(true);
+      } else if (VISTA_ACTUAL === "ZONAS") {
+        cargarTableroZonasKardex(true);
       } else {
         recargarKardexActual();
       }
@@ -1881,6 +2042,7 @@
       document.getElementById("estado-kardex-error").classList.add("d-none");
       document.getElementById("contenido-kardex-principal").classList.add("d-none");
       document.getElementById("vista-catalogo-home").classList.add("d-none");
+      document.getElementById("vista-tablero-zonas").classList.add("d-none");
       document.getElementById("txt-sub-carga").textContent = mensajePersonalizado || ("Buscando código " + cod + " en INVENTARIO GENERAL...");
     }
 
@@ -1888,6 +2050,7 @@
       document.getElementById("estado-kardex-carga").classList.add("d-none");
       document.getElementById("contenido-kardex-principal").classList.add("d-none");
       document.getElementById("vista-catalogo-home").classList.add("d-none");
+      document.getElementById("vista-tablero-zonas").classList.add("d-none");
       document.getElementById("estado-kardex-error").classList.remove("d-none");
       document.getElementById("titulo-error-kardex").textContent = titulo;
       document.getElementById("detalle-error-kardex").textContent = detalle;
@@ -2203,14 +2366,33 @@
               <p class="small text-muted mb-0">Actualmente no hay viajes activos transportando este artículo.</p>
             </div>`;
         } else {
-          cuerpoEl.innerHTML = filas.map(f => `
-            <div class="detail-kv-row">
-              <div>
-                <strong class="d-block">${escaparHtmlKardex(f.id_viaje)} · ${escaparHtmlKardex(f.vehiculo || "")}</strong>
-                <small class="text-muted">${escaparHtmlKardex(f.chofer || "")} → ${escaparHtmlKardex(f.destino || "")}</small>
-              </div>
-              <span class="badge rounded-pill fs-6 px-3" style="background:#6366f1;">${Number(f.cantidad || 0)} pzas</span>
-            </div>`).join("");
+          const totalRuta = filas.reduce((acc, f) => acc + (Number(f.cantidad) || 0), 0);
+          cuerpoEl.innerHTML = `
+            <div class="p-3 rounded-4 mb-3 text-center" style="background: var(--bg-subtle); border: 1px solid var(--border-color);">
+              <div class="small fw-bold text-uppercase text-muted">Total en Vehículos / Ruta</div>
+              <div class="display-6 fw-black my-1" style="font-weight:900; color:#6366f1;">${totalRuta} pzas</div>
+              <div class="small text-muted">${filas.length} ${filas.length === 1 ? "registro activo" : "registros activos"}</div>
+            </div>
+            <div>
+              ${filas.map(f => {
+                const estLbl = f.estado_viaje === "EN_CARGA" ? "EN CARGA (ANDÉN)" : "EN RUTA";
+                return `
+                  <div class="detail-kv-row align-items-start">
+                    <div class="pe-2">
+                      <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                        <strong>${escaparHtmlKardex(f.id_viaje)}</strong>
+                        <span class="badge rounded-pill" style="background:#6366f1; font-size:0.68rem;">${estLbl}</span>
+                        ${f.id_ods ? `<span class="badge bg-primary bg-opacity-10 text-primary rounded-pill">ODS #${escaparHtmlKardex(f.id_ods)}</span>` : ""}
+                      </div>
+                      <div class="small text-muted">${escaparHtmlKardex(f.bodega_origen || f.zona_origen || "")} &rarr; <b>${escaparHtmlKardex(f.destino || "")}</b></div>
+                      <div class="text-muted mt-1" style="font-size:0.75rem;">
+                        <i class="bi bi-truck me-1"></i>${escaparHtmlKardex(f.vehiculo || "Sin unidad")} · <i class="bi bi-person me-1"></i>${escaparHtmlKardex(f.chofer || "Sin chofer")}
+                      </div>
+                    </div>
+                    <span class="badge rounded-pill fs-6 px-3 flex-shrink-0" style="background:#6366f1;">${Number(f.cantidad || 0)} pzas</span>
+                  </div>`;
+              }).join("")}
+            </div>`;
         }
       } else if (tipoKpi === "EN_EVENTO") {
         tituloEl.innerHTML = '<i class="bi bi-building-check text-success"></i><span>Detalle · En Evento</span>';
@@ -3398,6 +3580,7 @@
       document.getElementById("brand-topbar-texto").classList.add("d-none");
       document.getElementById("buscador-rapido-top-wrap").classList.add("d-none");
       document.getElementById("contenido-kardex-principal").classList.add("d-none");
+      document.getElementById("vista-tablero-zonas").classList.add("d-none");
       document.getElementById("estado-kardex-error").classList.add("d-none");
       document.getElementById("input-buscar-codigo-top").value = "";
 
@@ -3647,6 +3830,7 @@
             <span class="catalogo-metric-pill text-primary" title="Stock Total">Total: ${tot}</span>
             <span class="catalogo-metric-pill" title="Libres en bodega">Bodega: ${libres}</span>
             <span class="catalogo-metric-pill ${al > 0 ? "border-warning text-warning" : "text-muted"}" title="En Alistamiento">Alist.: ${al}</span>
+            ${ru > 0 ? `<span class="catalogo-metric-pill" style="border-color:#6366f1; color:#6366f1;" title="En Ruta">Ruta: ${ru}</span>` : ""}
             <span class="catalogo-metric-pill ${ev > 0 ? "border-success text-success" : "text-muted"}" title="En Evento">Evento: ${ev}</span>
             <i class="bi bi-chevron-right text-muted d-none d-md-inline ms-1"></i>
           </div>
@@ -3785,6 +3969,20 @@
           });
           if (res && res.exito && res.estados && VISTA_ACTUAL === "CATALOGO") {
             compararYAplicarCambiosCatalogo(res.estados);
+          }
+        } else if (VISTA_ACTUAL === "ZONAS" && TABLERO_ZONAS_DATA && !TABLERO_DEMO_LOCAL) {
+          const resZ = await llamarApiKardexPost({
+            action: "obtenerTableroZonasKardex"
+          });
+          if (resZ && resZ.exito && VISTA_ACTUAL === "ZONAS") {
+            const firmaAntes = JSON.stringify({ z: TABLERO_ZONAS_DATA.zonas_alistamiento, r: TABLERO_ZONAS_DATA.en_ruta, l: TABLERO_ZONAS_DATA.locaciones });
+            const firmaNueva = JSON.stringify({ z: resZ.zonas_alistamiento, r: resZ.en_ruta, l: resZ.locaciones });
+            if (firmaAntes !== firmaNueva) {
+              TABLERO_ZONAS_DATA = resZ;
+              renderizarTableroZonasCompleto();
+              destellarElementoEnVivo(document.getElementById("panel-detalle-zona-seleccionada"));
+              mostrarNotificacionEnVivo("Zonas y Operación: Datos actualizados en vivo");
+            }
           }
         }
       } catch (e) {
@@ -3963,6 +4161,488 @@
       } else {
         mostrarNotificacionEnVivo(mensajes[0] + " · " + mensajes[1] + " (y " + (mensajes.length - 2) + " artículos más)");
       }
+    }
+
+    // =========================================================================
+    // TABLERO VISUAL: ZONAS DE ALISTAMIENTO, EN RUTA (CAMIÓN) Y LOCACIONES (HOTEL)
+    // =========================================================================
+    const ZONA_ICONOS_CONFIG = {
+      "BONFIL MOBILIARIO": { icon: "bi-box-seam-fill", color: "#f59e0b", corto: "Bonfil Mobiliario" },
+      "BONFIL MANUALIDADES": { icon: "bi-palette-fill", color: "#ec4899", corto: "Bonfil Manualidades" },
+      "BONFIL TELAS": {
+        icon: "bi-layers-fill",
+        svg: '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="4" x2="22" y2="4"/><path d="M4 4v16c2.5-1.4 4.5-4.5 5.5-10.5"/><path d="M20 4v16c-2.5-1.4-4.5-4.5-5.5-10.5"/><path d="M4 13c2.2 0 4-.8 5.2-2.2"/><path d="M20 13c-2.2 0-4-.8-5.2-2.2"/><path d="M8.5 4c.8 4.2 1.8 7.5 3.5 9.5 1.7-2 2.7-5.3 3.5-9.5"/></svg>',
+        color: "#06b6d4",
+        corto: "Bonfil Telas"
+      },
+      "BONFIL ILUMINACIÓN": { icon: "bi-lightbulb-fill", color: "#eab308", corto: "Bonfil Iluminación" },
+      "CEDIS": {
+        icon: "bi-buildings-fill",
+        svg: '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10.5L12 4l10 6.5V20a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-9.5z"/><path d="M6 21v-8h12v8"/><line x1="6" y1="16" x2="18" y2="16"/><rect x="9" y="17.5" width="3" height="3.5"/><rect x="12.5" y="17.5" width="2.5" height="3.5"/></svg>',
+        color: "#3b82f6",
+        corto: "CEDIS"
+      },
+      "PUERTO": {
+        icon: "bi-shop",
+        svg: '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><line x1="12" y1="7.5" x2="12" y2="21"/><line x1="8" y1="11" x2="16" y2="11"/><path d="M5 13a7 7 0 0 0 14 0"/><polyline points="3.5 14.5 5 13 6.8 14.5"/><polyline points="17.2 14.5 19 13 20.5 14.5"/></svg>',
+        color: "#14b8a6",
+        corto: "Puerto Aventuras"
+      },
+      "EN_RUTA": { icon: "bi-truck", color: "#6366f1", corto: "En Ruta" },
+      "LOCACIONES": { icon: "bi-building-check", color: "#10b981", corto: "Locaciones / Hoteles" }
+    };
+
+    function renderIconoZonaTablero(cfg, tamPx) {
+      if (cfg && cfg.svg) {
+        if (tamPx) {
+          return cfg.svg.replace(/width="32" height="32"/, 'width="' + tamPx + '" height="' + tamPx + '"');
+        }
+        return cfg.svg;
+      }
+      return '<i class="bi ' + (cfg && cfg.icon ? cfg.icon : "bi-box-seam-fill") + '"></i>';
+    }
+
+    function mostrarVistaTableroZonas(forzarRecarga) {
+      CARGA_FICHA_REQ_ID++;
+      VISTA_ACTUAL = "ZONAS";
+      CODIGO_ACTUAL = "";
+      document.title = "Zonas, En Ruta y Locaciones · Kardex";
+      document.getElementById("vista-catalogo-home").classList.add("d-none");
+      document.getElementById("contenido-kardex-principal").classList.add("d-none");
+      document.getElementById("estado-kardex-error").classList.add("d-none");
+      document.getElementById("btn-volver-catalogo").classList.remove("d-none");
+      document.getElementById("brand-topbar-texto").classList.remove("d-none");
+      document.getElementById("buscador-rapido-top-wrap").classList.remove("d-none");
+      window.scrollTo({ top: 0, behavior: "instant" });
+
+      if (TABLERO_ZONAS_DATA && !forzarRecarga) {
+        document.getElementById("estado-kardex-carga").classList.add("d-none");
+        document.getElementById("vista-tablero-zonas").classList.remove("d-none");
+        renderizarTableroZonasCompleto();
+        return;
+      }
+      cargarTableroZonasKardex(Boolean(forzarRecarga));
+    }
+
+    function construirTableroZonasDemoLocal() {
+      return {
+        exito: true,
+        actualizado_en: "Vista previa local",
+        zonas_alistamiento: [
+          {
+            zona: "BONFIL MOBILIARIO",
+            bodega: "BONFIL",
+            total_piezas: 14,
+            items: [
+              { codigo_art: "B3000001", nombre_art: "MESA COCTELERA RECTANGULAR NEGRA", foto_id: "", cantidad: 8, id_ods: "4850", locacion_nombre: "Hotel Xcaret Arte", nombre_evento: "Boda Smith", fecha_montaje: "2026-12-12 09:00" },
+              { codigo_art: "B3000002", nombre_art: "MESA COCTELERA VINTAGE BLANCA", foto_id: "", cantidad: 6, id_ods: "4855", locacion_nombre: "Grand Velas", nombre_evento: "Cena Gala", fecha_montaje: "2026-12-13 15:00" }
+            ]
+          },
+          { zona: "BONFIL MANUALIDADES", bodega: "BONFIL", total_piezas: 0, items: [] },
+          { zona: "BONFIL TELAS", bodega: "BONFIL", total_piezas: 0, items: [] },
+          { zona: "BONFIL ILUMINACIÓN", bodega: "BONFIL", total_piezas: 0, items: [] },
+          { zona: "CEDIS", bodega: "CEDIS", total_piezas: 0, items: [] },
+          { zona: "PUERTO", bodega: "PUERTO", total_piezas: 0, items: [] }
+        ],
+        en_ruta: {
+          total_piezas: 10,
+          viajes_activos: 1,
+          items: [
+            { id_viaje: "VJ-DEMO-01", estado_viaje: "EN_RUTA", vehiculo: "Camión 3.5T #2", chofer: "Carlos López", bodega_origen: "BONFIL", destino: "CEDIS", codigo_art: "B3000001", nombre_art: "MESA COCTELERA RECTANGULAR NEGRA", foto_id: "", cantidad: 10, id_ods: "4850", locacion_nombre: "Hotel Xcaret Arte", nombre_evento: "Boda Smith", fecha_montaje: "2026-12-12" }
+          ]
+        },
+        locaciones: {
+          total_piezas: 22,
+          items: [
+            { codigo_art: "B3000001", nombre_art: "MESA COCTELERA RECTANGULAR NEGRA", foto_id: "", cantidad: 12, id_ods: "4850", locacion_nombre: "Hotel Xcaret Arte", nombre_evento: "Boda Smith", fecha_montaje: "2026-12-12 09:00" },
+            { codigo_art: "B3000002", nombre_art: "MESA COCTELERA VINTAGE BLANCA", foto_id: "", cantidad: 6, id_ods: "4859", locacion_nombre: "Hotel Xcaret Arte", nombre_evento: "Cóctel Corporativo", fecha_montaje: "2026-12-12 18:00" },
+            { codigo_art: "C3000004", nombre_art: "SILLA CROSSBACK MADERA NATURAL", foto_id: "", cantidad: 4, id_ods: "4861", locacion_nombre: "Moon Palace", nombre_evento: "Graduación", fecha_montaje: "2026-12-14 10:00" }
+          ]
+        }
+      };
+    }
+
+    async function cargarTableroZonasKardex(forzar) {
+      if (TABLERO_CARGANDO) return;
+      TABLERO_CARGANDO = true;
+      TABLERO_DEMO_LOCAL = false;
+      document.getElementById("banner-aviso-local-demo").classList.add("d-none");
+      mostrarEstadoCarga("", "Consultando zonas de alistamiento, viajes en ruta y locaciones...");
+
+      try {
+        const res = await llamarApiKardexPost({ action: "obtenerTableroZonasKardex" });
+        TABLERO_CARGANDO = false;
+
+        if (res && res.exito) {
+          TABLERO_ZONAS_DATA = res;
+          LIVE_ULTIMA_REV_MS = Date.now();
+          if (VISTA_ACTUAL !== "ZONAS") return;
+          document.getElementById("estado-kardex-carga").classList.add("d-none");
+          document.getElementById("vista-tablero-zonas").classList.remove("d-none");
+          renderizarTableroZonasCompleto();
+          return;
+        }
+
+        const errMsg = String((res && res.error) || "");
+        if (errMsg.indexOf("Acción POST no reconocida") !== -1 && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
+          TABLERO_DEMO_LOCAL = true;
+          TABLERO_ZONAS_DATA = construirTableroZonasDemoLocal();
+          document.getElementById("txt-aviso-local-demo").textContent = "Vista previa local activa (datos de muestra): el tablero real cargará al subir backend/Code.js mediante clasp.";
+          document.getElementById("banner-aviso-local-demo").classList.remove("d-none");
+          document.getElementById("estado-kardex-carga").classList.add("d-none");
+          document.getElementById("vista-tablero-zonas").classList.remove("d-none");
+          renderizarTableroZonasCompleto();
+          return;
+        }
+
+        mostrarErrorKardex("No se pudo cargar el tablero de zonas", errMsg || "Ocurrió un error al consultar la operación.");
+      } catch (err) {
+        TABLERO_CARGANDO = false;
+        mostrarErrorKardex("Error de conexión", "No fue posible consultar las zonas: " + (err && err.message ? err.message : String(err)));
+      }
+    }
+
+    function seleccionarTarjetaTableroZona(clave) {
+      TABLERO_ZONA_ACTIVA = clave;
+      renderizarTableroZonasCompleto();
+      const det = document.getElementById("panel-detalle-zona-seleccionada");
+      if (det && window.innerWidth < 768) {
+        det.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    function renderizarTableroZonasCompleto() {
+      if (!TABLERO_ZONAS_DATA) return;
+      const grid = document.getElementById("grid-tarjetas-zonas-grandes");
+      const subEl = document.getElementById("txt-sub-tablero-zonas");
+      if (subEl && TABLERO_ZONAS_DATA.actualizado_en) {
+        subEl.innerHTML = 'Actualizado: <b>' + escaparHtmlKardex(TABLERO_ZONAS_DATA.actualizado_en) + '</b> · Selecciona una tarjeta para ver los artículos agrupados por ODS';
+      }
+
+      const zonasLista = Array.isArray(TABLERO_ZONAS_DATA.zonas_alistamiento) ? TABLERO_ZONAS_DATA.zonas_alistamiento : [];
+      const enRutaObj = TABLERO_ZONAS_DATA.en_ruta || { total_piezas: 0, viajes_activos: 0, items: [] };
+      const locObj = TABLERO_ZONAS_DATA.locaciones || { total_piezas: 0, items: [] };
+
+      const cardsHtml = [];
+
+      // 1. Zonas de Alistamiento (muestra total de ODS como dato principal)
+      zonasLista.forEach(z => {
+        const cfg = ZONA_ICONOS_CONFIG[z.zona] || { icon: "bi-box-seam-fill", color: "#00a9e0", corto: z.zona };
+        const odsUnicas = new Set((z.items || []).map(i => i.id_ods || "S/N")).size;
+        const activa = (TABLERO_ZONA_ACTIVA === z.zona);
+        const zJs = String(z.zona).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        cardsHtml.push(`
+          <div class="col-6 col-md-4 col-lg-3">
+            <button type="button" class="zona-big-card ${activa ? "active" : ""}" style="--zona-accent:${cfg.color};" onclick="seleccionarTarjetaTableroZona('${zJs}')">
+              <div class="zona-big-icon" style="background:${cfg.color};">
+                ${renderIconoZonaTablero(cfg, 32)}
+              </div>
+              <div class="zona-big-title">${escaparHtmlKardex(cfg.corto)}</div>
+              <div class="zona-big-count" style="color:${cfg.color};">${odsUnicas} <span class="small fw-semibold text-muted" style="font-size:0.75rem;">ODS</span></div>
+            </button>
+          </div>`);
+      });
+
+      // 2. Tarjeta Grande: EN RUTA (Vehículos — sí muestra total de piezas)
+      const cfgRuta = ZONA_ICONOS_CONFIG.EN_RUTA;
+      const activaRuta = (TABLERO_ZONA_ACTIVA === "EN_RUTA");
+      cardsHtml.push(`
+        <div class="col-6 col-md-4 col-lg-3">
+          <button type="button" class="zona-big-card ${activaRuta ? "active" : ""}" style="--zona-accent:${cfgRuta.color};" onclick="seleccionarTarjetaTableroZona('EN_RUTA')">
+            <div class="zona-big-icon" style="background:${cfgRuta.color};">
+              <i class="bi ${cfgRuta.icon}"></i>
+            </div>
+            <div class="zona-big-title">En Ruta (Vehículos)</div>
+            <div class="zona-big-count" style="color:${cfgRuta.color};">${Number(enRutaObj.total_piezas || 0)} <span class="small fw-semibold text-muted" style="font-size:0.75rem;">pzas</span></div>
+            <div class="text-muted" style="font-size:0.72rem;">${Number(enRutaObj.viajes_activos || 0)} ${Number(enRutaObj.viajes_activos || 0) === 1 ? "viaje activo" : "viajes activos"}</div>
+          </button>
+        </div>`);
+
+      // 3. Tarjeta Grande: LOCACIONES / EN EVENTO (Hotel — muestra total de ODS + hoteles)
+      const cfgLoc = ZONA_ICONOS_CONFIG.LOCACIONES;
+      const activaLoc = (TABLERO_ZONA_ACTIVA === "LOCACIONES");
+      const hotelesUnicos = new Set((locObj.items || []).map(i => (i.locacion_nombre || "SIN HOTEL").toUpperCase())).size;
+      const odsLocUnicas = new Set((locObj.items || []).map(i => i.id_ods || "S/N")).size;
+      cardsHtml.push(`
+        <div class="col-6 col-md-4 col-lg-3">
+          <button type="button" class="zona-big-card ${activaLoc ? "active" : ""}" style="--zona-accent:${cfgLoc.color};" onclick="seleccionarTarjetaTableroZona('LOCACIONES')">
+            <div class="zona-big-icon" style="background:${cfgLoc.color};">
+              <i class="bi ${cfgLoc.icon}"></i>
+            </div>
+            <div class="zona-big-title">Locaciones (Hoteles)</div>
+            <div class="zona-big-count" style="color:${cfgLoc.color};">${odsLocUnicas} <span class="small fw-semibold text-muted" style="font-size:0.75rem;">ODS</span></div>
+            <div class="text-muted" style="font-size:0.72rem;">${hotelesUnicos} ${hotelesUnicos === 1 ? "hotel" : "hoteles"}</div>
+          </button>
+        </div>`);
+
+      if (grid) grid.innerHTML = cardsHtml.join("");
+      renderizarDetalleTableroZona();
+    }
+
+    function construirRenglonArticuloTablero(it) {
+      const codEsc = escaparHtmlKardex(it.codigo_art || "S/C");
+      const nomEsc = escaparHtmlKardex(it.nombre_art || "SIN NOMBRE");
+      const urlArt = obtenerUrlArticulo(it.codigo_art);
+      const codJs = String(it.codigo_art || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      const nomJs = String(it.nombre_art || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      const fotoJs = String(it.foto_id || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      const fotoThumb = it.foto_id ? construirUrlFotoDrive(it.foto_id, 200) : "";
+
+      const thumbHtml = fotoThumb
+        ? `<button type="button" class="catalogo-thumb-btn has-photo" style="width:46px;height:46px;min-width:46px;" title="Clic para ampliar foto" onclick="alClicarFotoLista(event, '${fotoJs}', '${codJs}', '${nomJs}')">
+             <img src="${escaparHtmlKardex(fotoThumb)}" alt="${nomEsc}" loading="lazy" onerror="this.parentElement.classList.remove('has-photo'); this.parentElement.innerHTML='<i class=\\'bi bi-image text-muted opacity-50\\'></i>';">
+           </button>`
+        : `<div class="catalogo-thumb-btn" style="width:46px;height:46px;min-width:46px;"><i class="bi bi-image text-muted opacity-50"></i></div>`;
+
+      return `
+        <a href="${escaparHtmlKardex(urlArt)}" class="zona-art-link" onclick="manejarClickArticuloLista(event, '${codJs}')">
+          <div class="d-flex align-items-center gap-2 min-w-0">
+            ${thumbHtml}
+            <div class="min-w-0">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="badge bg-dark rounded-pill" style="font-size:0.74rem;">${codEsc}</span>
+                <strong class="small text-truncate">${nomEsc}</strong>
+              </div>
+              ${it.fecha_actualizacion ? `<div class="text-muted" style="font-size:0.7rem;">Act: ${escaparHtmlKardex(it.fecha_actualizacion)}</div>` : ""}
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-shrink-0">
+            <span class="badge bg-primary rounded-pill px-3 py-1 fw-bold">${Number(it.cantidad || 0)} pzas</span>
+            <i class="bi bi-chevron-right text-muted small"></i>
+          </div>
+        </a>`;
+    }
+
+    function filtrarItemsTablero(lista, qNorm) {
+      if (!qNorm) return lista;
+      return lista.filter(it => {
+        const blob = normalizarTextoBusqueda([
+          it.codigo_art, it.nombre_art, it.id_ods, it.locacion_nombre,
+          it.nombre_evento, it.id_viaje, it.vehiculo, it.chofer, it.destino
+        ].join(" "));
+        return blob.indexOf(qNorm) !== -1;
+      });
+    }
+
+    function agruparItemsPorOds(items) {
+      const mapa = {};
+      items.forEach(it => {
+        const keyOds = String(it.id_ods || "SIN ODS").trim() || "SIN ODS";
+        if (!mapa[keyOds]) {
+          mapa[keyOds] = {
+            id_ods: it.id_ods || "",
+            label_ods: it.id_ods ? ("ODS #" + it.id_ods) : "Sin ODS asignada",
+            locacion_nombre: it.locacion_nombre || "",
+            nombre_evento: it.nombre_evento || "",
+            fecha_montaje: it.fecha_montaje || "",
+            total_piezas: 0,
+            items: []
+          };
+        }
+        mapa[keyOds].total_piezas += Number(it.cantidad || 0);
+        mapa[keyOds].items.push(it);
+      });
+      return Object.values(mapa).sort((a, b) => String(a.fecha_montaje || "9999").localeCompare(String(b.fecha_montaje || "9999")));
+    }
+
+    function renderizarDetalleTableroZona() {
+      const cont = document.getElementById("panel-detalle-zona-seleccionada");
+      if (!cont || !TABLERO_ZONAS_DATA) return;
+      const qNorm = normalizarTextoBusqueda(document.getElementById("input-buscar-tablero-zonas")?.value || "");
+
+      // CASO A: LOCACIONES / EN EVENTO -> AGRUPADO PRIMERO POR HOTEL Y DENTRO POR ODS
+      if (TABLERO_ZONA_ACTIVA === "LOCACIONES") {
+        const itemsLoc = filtrarItemsTablero((TABLERO_ZONAS_DATA.locaciones && TABLERO_ZONAS_DATA.locaciones.items) || [], qNorm);
+        if (itemsLoc.length === 0) {
+          cont.innerHTML = `
+            <div class="kardex-card p-5 text-center text-muted">
+              <i class="bi bi-building-check display-5 text-success d-block mb-2 opacity-50"></i>
+              <h6 class="fw-bold mb-1">Sin artículos en Locaciones / Hoteles</h6>
+              <p class="small mb-0">No hay piezas activas montadas en eventos para el criterio actual.</p>
+            </div>`;
+          return;
+        }
+
+        // Agrupar primero por HOTEL
+        const mapaHoteles = {};
+        itemsLoc.forEach(it => {
+          const nomHotel = String(it.locacion_nombre || "Hotel / Locación sin especificar").trim();
+          const keyHotel = nomHotel.toUpperCase();
+          if (!mapaHoteles[keyHotel]) {
+            mapaHoteles[keyHotel] = {
+              hotel: nomHotel,
+              total_piezas: 0,
+              items: []
+            };
+          }
+          mapaHoteles[keyHotel].total_piezas += Number(it.cantidad || 0);
+          mapaHoteles[keyHotel].items.push(it);
+        });
+
+        const listaHoteles = Object.values(mapaHoteles).sort((a, b) => a.hotel.localeCompare(b.hotel));
+
+        cont.innerHTML = `
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+            <h5 class="fw-bold mb-0"><i class="bi bi-building-check text-success me-2"></i>Locaciones · Agrupado por Hotel y ODS</h5>
+            <span class="badge bg-success rounded-pill px-3 py-2">${listaHoteles.length} ${listaHoteles.length === 1 ? "hotel" : "hoteles"} · ${new Set(itemsLoc.map(i => i.id_ods || "S/N")).size} ODS</span>
+          </div>
+          <div class="d-flex flex-column gap-3">
+            ${listaHoteles.map(h => {
+              const gruposOds = agruparItemsPorOds(h.items);
+              return `
+                <div class="hotel-grupo-box">
+                  <div class="hotel-grupo-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="badge bg-success rounded-circle p-2"><i class="bi bi-building-check fs-6"></i></span>
+                      <div>
+                        <div class="fw-bold fs-5 lh-sm">${escaparHtmlKardex(h.hotel)}</div>
+                        <small class="text-muted fw-semibold">${gruposOds.length} ODS en este hotel</small>
+                      </div>
+                    </div>
+                    <span class="badge bg-success rounded-pill fs-6 px-3 py-2">${gruposOds.length} ODS</span>
+                  </div>
+                  <div class="p-3 d-flex flex-column gap-3">
+                    ${gruposOds.map(g => `
+                      <div class="ods-grupo-card">
+                        <div class="ods-grupo-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                          <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="badge bg-primary rounded-pill px-3 py-1">${escaparHtmlKardex(g.label_ods)}</span>
+                            ${g.nombre_evento ? `<strong class="small">${escaparHtmlKardex(g.nombre_evento)}</strong>` : ""}
+                            ${g.fecha_montaje ? `<span class="small text-muted"><i class="bi bi-calendar-event me-1"></i>${escaparHtmlKardex(g.fecha_montaje)}</span>` : ""}
+                          </div>
+                          <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-2 py-1 fw-bold">${g.total_piezas} pzas</span>
+                        </div>
+                        <div>
+                          ${g.items.map(construirRenglonArticuloTablero).join("")}
+                        </div>
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>`;
+            }).join("")}
+          </div>`;
+        return;
+      }
+
+      // CASO B: EN RUTA (CAMIONES) -> AGRUPADO POR VIAJE Y DENTRO POR ODS
+      if (TABLERO_ZONA_ACTIVA === "EN_RUTA") {
+        const itemsRuta = filtrarItemsTablero((TABLERO_ZONAS_DATA.en_ruta && TABLERO_ZONAS_DATA.en_ruta.items) || [], qNorm);
+        if (itemsRuta.length === 0) {
+          cont.innerHTML = `
+            <div class="kardex-card p-5 text-center text-muted">
+              <i class="bi bi-truck display-5 d-block mb-2 opacity-50" style="color:#6366f1;"></i>
+              <h6 class="fw-bold mb-1">Sin artículos En Ruta</h6>
+              <p class="small mb-0">No hay vehículos cargando o en traslado con artículos en este momento.</p>
+            </div>`;
+          return;
+        }
+
+        const mapaViajes = {};
+        itemsRuta.forEach(it => {
+          const idV = it.id_viaje || "VIAJE";
+          if (!mapaViajes[idV]) {
+            mapaViajes[idV] = {
+              id_viaje: idV,
+              estado_viaje: it.estado_viaje,
+              vehiculo: it.vehiculo,
+              chofer: it.chofer,
+              bodega_origen: it.bodega_origen,
+              destino: it.destino,
+              fecha_salida: it.fecha_salida,
+              total_piezas: 0,
+              items: []
+            };
+          }
+          mapaViajes[idV].total_piezas += Number(it.cantidad || 0);
+          mapaViajes[idV].items.push(it);
+        });
+        const viajesLista = Object.values(mapaViajes);
+
+        cont.innerHTML = `
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+            <h5 class="fw-bold mb-0"><i class="bi bi-truck me-2" style="color:#6366f1;"></i>En Ruta · Vehículos Activos</h5>
+            <span class="badge rounded-pill px-3 py-2" style="background:#6366f1;">${viajesLista.length} ${viajesLista.length === 1 ? "viaje" : "viajes"} · ${itemsRuta.reduce((a, b) => a + (Number(b.cantidad) || 0), 0)} pzas</span>
+          </div>
+          <div class="d-flex flex-column gap-3">
+            ${viajesLista.map(v => {
+              const gruposOds = agruparItemsPorOds(v.items);
+              return `
+                <div class="kardex-card overflow-hidden" style="border-left: 5px solid #6366f1;">
+                  <div class="p-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2" style="background: rgba(99, 102, 241, 0.09); border-color: var(--border-color) !important;">
+                    <div>
+                      <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <strong class="fs-6">${escaparHtmlKardex(v.id_viaje)}</strong>
+                        <span class="badge rounded-pill" style="background:#6366f1;">${v.estado_viaje === "EN_CARGA" ? "EN CARGA" : "EN RUTA"}</span>
+                        <span class="small fw-bold">${escaparHtmlKardex(v.bodega_origen || "")} &rarr; ${escaparHtmlKardex(v.destino || "")}</span>
+                      </div>
+                      <div class="small text-muted mt-1">
+                        <i class="bi bi-truck me-1"></i>${escaparHtmlKardex(v.vehiculo || "Sin unidad")} &nbsp;·&nbsp;
+                        <i class="bi bi-person me-1"></i>${escaparHtmlKardex(v.chofer || "Sin chofer")}
+                      </div>
+                    </div>
+                    <span class="badge rounded-pill fs-6 px-3 py-2" style="background:#6366f1;">${v.total_piezas} pzas</span>
+                  </div>
+                  <div class="p-3 d-flex flex-column gap-3">
+                    ${gruposOds.map(g => `
+                      <div class="ods-grupo-card">
+                        <div class="ods-grupo-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                          <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="badge bg-primary rounded-pill px-3 py-1">${escaparHtmlKardex(g.label_ods)}</span>
+                            ${g.locacion_nombre ? `<span class="small fw-bold text-danger"><i class="bi bi-geo-alt-fill me-1"></i>${escaparHtmlKardex(g.locacion_nombre)}</span>` : ""}
+                            ${g.nombre_evento ? `<span class="small text-muted">${escaparHtmlKardex(g.nombre_evento)}</span>` : ""}
+                          </div>
+                          <span class="badge rounded-pill px-2 py-1 fw-bold" style="background: rgba(99,102,241,0.14); color:#6366f1;">${g.total_piezas} pzas</span>
+                        </div>
+                        <div>${g.items.map(construirRenglonArticuloTablero).join("")}</div>
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>`;
+            }).join("")}
+          </div>`;
+        return;
+      }
+
+      // CASO C: ZONA DE ALISTAMIENTO -> AGRUPADO POR ODS
+      const zonaObj = (TABLERO_ZONAS_DATA.zonas_alistamiento || []).find(z => z.zona === TABLERO_ZONA_ACTIVA);
+      const itemsZona = filtrarItemsTablero((zonaObj && zonaObj.items) || [], qNorm);
+      const cfgZ = ZONA_ICONOS_CONFIG[TABLERO_ZONA_ACTIVA] || { icon: "bi-box-seam-fill", color: "#00a9e0", corto: TABLERO_ZONA_ACTIVA };
+
+      if (itemsZona.length === 0) {
+        cont.innerHTML = `
+          <div class="kardex-card p-5 text-center text-muted">
+            <div class="mb-2 opacity-50 d-flex justify-content-center" style="color:${cfgZ.color}; font-size: 2.8rem;">${renderIconoZonaTablero(cfgZ, 48)}</div>
+            <h6 class="fw-bold mb-1">Sin artículos en ${escaparHtmlKardex(cfgZ.corto)}</h6>
+            <p class="small mb-0">No hay piezas registradas actualmente en esta zona de alistamiento.</p>
+          </div>`;
+        return;
+      }
+
+      const gruposOds = agruparItemsPorOds(itemsZona);
+
+      cont.innerHTML = `
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+          <h5 class="fw-bold mb-0 d-flex align-items-center gap-2"><span class="d-inline-flex align-items-center" style="color:${cfgZ.color};">${renderIconoZonaTablero(cfgZ, 22)}</span><span>${escaparHtmlKardex(cfgZ.corto)} · Agrupado por ODS</span></h5>
+          <span class="badge rounded-pill px-3 py-2" style="background:${cfgZ.color}; color:#111827;">${gruposOds.length} ODS</span>
+        </div>
+        <div class="d-flex flex-column gap-3">
+          ${gruposOds.map(g => `
+            <div class="ods-grupo-card shadow-sm">
+              <div class="ods-grupo-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <span class="badge bg-primary rounded-pill px-3 py-1">${escaparHtmlKardex(g.label_ods)}</span>
+                  ${g.locacion_nombre ? `<span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill"><i class="bi bi-geo-alt-fill me-1"></i>${escaparHtmlKardex(g.locacion_nombre)}</span>` : ""}
+                  ${g.nombre_evento ? `<strong class="small">${escaparHtmlKardex(g.nombre_evento)}</strong>` : ""}
+                  ${g.fecha_montaje ? `<span class="small text-muted"><i class="bi bi-calendar-event me-1"></i>${escaparHtmlKardex(g.fecha_montaje)}</span>` : ""}
+                </div>
+                <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-bold">${g.total_piezas} pzas</span>
+              </div>
+              <div>
+                ${g.items.map(construirRenglonArticuloTablero).join("")}
+              </div>
+            </div>
+          `).join("")}
+        </div>`;
     }
   </script>
 
