@@ -1164,7 +1164,7 @@
       <section id="vista-etiquetas" class="flex-grow-1 p-3 d-none">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
           <h6 class="fw-bold text-dark-fix mb-0">
-            <i class="bi bi-tags-fill text-warning me-2"></i>Generador de Etiquetas Térmicas con Logo Zúñiga (Niimbot B1 · 50x30 mm)
+            <i class="bi bi-qr-code text-primary me-2"></i>Generador de Etiquetas Térmicas con QR al Kardex (Niimbot B1 · 50x30 mm)
           </h6>
           <div class="d-flex align-items-center gap-2">
             <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" onclick="resetearFormularioEtiquetasEnBlanco()">
@@ -1233,12 +1233,10 @@
                 <div id="etq-suggest-nombre" class="suggest-box d-none"></div>
               </div>
 
-              <!-- 6. Cuadro seleccionable: Incluir logo Zúñiga -->
-              <div class="form-check p-2 px-3 mb-3 rounded-3 border border-theme d-flex align-items-center gap-2" style="background-color: var(--input-bg);">
-                <input class="form-check-input m-0 cursor-pointer" type="checkbox" id="etq-chk-incluir-logo" checked onchange="generarEtiquetaDesdeFormulario()" style="width: 18px; height: 18px;">
-                <label class="form-check-label fw-bold small cursor-pointer select-none" for="etq-chk-incluir-logo">
-                  Incluir logo Zúñiga en la etiqueta
-                </label>
+              <!-- 6. Aviso informativo: QR al Kardex obligatorio -->
+              <div class="p-2 px-3 mb-3 rounded-3 border border-primary border-opacity-25 d-flex align-items-center gap-2 small fw-bold text-primary" style="background-color: rgba(0, 169, 224, 0.08);">
+                <i class="bi bi-qr-code-scan fs-5"></i>
+                <span>Código QR directo al Kardex del artículo incluido en todas las etiquetas.</span>
               </div>
 
               <div class="d-flex gap-2">
@@ -2062,9 +2060,9 @@
           </div>
 
           <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-2 px-3 mb-2 rounded-3 border border-theme" style="background-color: var(--input-bg);">
-            <div class="form-check mb-0">
-              <input class="form-check-input" type="checkbox" id="lote-etq-chk-logo" checked>
-              <label class="form-check-label small fw-bold" for="lote-etq-chk-logo">Incluir logo Zúñiga en las etiquetas</label>
+            <div class="small fw-bold text-primary d-flex align-items-center gap-1">
+              <i class="bi bi-qr-code-scan"></i>
+              <span>QR al Kardex incluido en todas las etiquetas</span>
             </div>
             <span class="badge bg-primary rounded-pill px-3 py-1" id="lote-etq-resumen">0 artículos · 0 etiquetas en total</span>
           </div>
@@ -3051,6 +3049,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script>
     // =========================================================================
     // CONFIGURACIÓN Y ESTADO GLOBAL DE LA APLICACIÓN
@@ -8472,9 +8471,6 @@
         inpHora.readOnly = false;
       }
 
-      const chkLogo = document.getElementById("etq-chk-incluir-logo");
-      if (chkLogo) chkLogo.checked = true;
-
       const infoOds = document.getElementById("etq-info-ods");
       if (infoOds) {
         infoOds.className = "d-block mt-1 text-muted";
@@ -8738,7 +8734,6 @@
       const locManual = (document.getElementById("etq-input-locacion")?.value || "").trim();
       const diaManual = (document.getElementById("etq-input-fecha-dia")?.value || "").trim();
       const horaManual = (document.getElementById("etq-input-fecha-hora")?.value || "20:00").trim();
-      const incluirLogo = document.getElementById("etq-chk-incluir-logo") ? document.getElementById("etq-chk-incluir-logo").checked : true;
 
       if (!idOds && !cop && !nom) return;
 
@@ -8755,8 +8750,7 @@
         cop: cop || artObj.codigo || "S/C",
         locacion: locacionFinal,
         fechaEvento: fechaHoraFinal,
-        nombreArticulo: nom || artObj.nombre || (cop ? ("ART " + cop) : ""),
-        incluirLogo: incluirLogo
+        nombreArticulo: nom || artObj.nombre || (cop ? ("ART " + cop) : "")
       });
     }
 
@@ -8871,6 +8865,59 @@
       return corte + "...";
     }
 
+    function construirUrlKardexParaQR(codigoArtRaw) {
+      const base = "https:" + "/" + "/gestiondigitalzde.github.io/movimientos-eys-z/kardex.html";
+      const cod = String(codigoArtRaw || "").trim().toUpperCase();
+      if (!cod || cod === "S/C" || cod === "EXTRA") return base;
+      return base + "?codigo=" + encodeURIComponent(cod);
+    }
+
+    function dibujarQrKardexEnCanvas(ctx, urlTexto, boxX, boxY, boxSize) {
+      // Fondo blanco puro (quiet zone térmica)
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(boxX, boxY, boxSize, boxSize);
+
+      if (typeof window.qrcode !== "function") {
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(boxX + 4, boxY + 4, boxSize - 8, boxSize - 8);
+        ctx.fillStyle = "#000000";
+        ctx.textAlign = "center";
+        ctx.font = "900 13px Arial, Helvetica, sans-serif";
+        ctx.fillText("QR KARDEX", boxX + (boxSize / 2), boxY + (boxSize / 2) + 4);
+        return;
+      }
+
+      let qr;
+      try {
+        qr = window.qrcode(0, "M");
+        qr.addData(urlTexto);
+        qr.make();
+      } catch (eM) {
+        qr = window.qrcode(0, "L");
+        qr.addData(urlTexto);
+        qr.make();
+      }
+
+      const count = qr.getModuleCount();
+      // Garantizar módulos enteros nítidos para cabezal térmico 203 DPI + margen blanco
+      const maxQrArea = boxSize - 8;
+      let cell = Math.floor(maxQrArea / count);
+      if (cell < 2) cell = 2;
+      const qrRealSize = cell * count;
+      const offsetX = Math.floor(boxX + (boxSize - qrRealSize) / 2);
+      const offsetY = Math.floor(boxY + (boxSize - qrRealSize) / 2);
+
+      ctx.fillStyle = "#000000";
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            ctx.fillRect(offsetX + c * cell, offsetY + r * cell, cell, cell);
+          }
+        }
+      }
+    }
+
     async function renderizarEtiquetaCanvas(d) {
       const canvas = document.getElementById("labelCanvas");
       const ctx = canvas.getContext("2d");
@@ -8879,24 +8926,23 @@
       ctx.fillStyle = "#FFFFFF";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      const incluirLogo = d.incluirLogo !== false;
-
-      const [imgLogo, ico1, ico2, ico3] = await Promise.all([
-        cargarImagenPromesa(LOGO_ZUNIGA_ETIQUETA),
+      const [ico1, ico2, ico3] = await Promise.all([
         cargarImagenPromesa(ICO_MUEBLE),
         cargarImagenPromesa(ICO_MAPA),
         cargarImagenPromesa(ICO_CAL)
       ]);
 
-      // 1. Logo Zúñiga Deco Cancún (si el checkbox "Incluir logo Zúñiga" está activo)
-      if (incluirLogo) {
-        ctx.drawImage(imgLogo, 10, 20, 120, 120);
-      }
+      // 1. Código QR obligatorio directo al Kardex del artículo (siempre visible, no desactivable)
+      const urlQrKardex = construirUrlKardexParaQR(d.cop);
+      dibujarQrKardexEnCanvas(ctx, urlQrKardex, 8, 8, 126);
 
       ctx.fillStyle = "#000000";
+      ctx.textAlign = "center";
+      ctx.font = "900 12px Arial, Helvetica, sans-serif";
+      ctx.fillText("KARDEX", 71, 149);
 
-      const xDer = incluirLogo ? 136 : 16;
-      const maxAnchoDer = 374 - xDer; // 238px con logo, 358px sin logo
+      const xDer = 138;
+      const maxAnchoDer = 374 - xDer; // 236px para datos principales
 
       // 2. Título "ODS" y número de ODS (COMPLETO SÍ O SÍ, letra grande y autoajustable)
       const strOds = String(d.ods || "");
@@ -11468,7 +11514,6 @@
       const wrapProg = document.getElementById("lote-etq-progreso-wrap");
       const bar = document.getElementById("lote-etq-progreso-bar");
       const msg = document.getElementById("lote-etq-msg");
-      const incluirLogo = !!document.getElementById("lote-etq-chk-logo")?.checked;
       const totalEtiquetas = cola.reduce((a, i) => a + (Number(i.copias) || 1), 0);
 
       try {
@@ -11495,8 +11540,7 @@
             cop: item.codigo_art || "",
             locacion: item.locacion_nombre || "POR DEFINIR",
             fechaEvento: item.fecha_montaje || "",
-            nombreArticulo: item.nombre_art || "",
-            incluirLogo: incluirLogo
+            nombreArticulo: item.nombre_art || ""
           });
           const dataUrl = canvas.toDataURL("image/png");
           for (let c = 0; c < copias; c++) {
@@ -11942,7 +11986,6 @@
       const wrapProg = document.getElementById("lote-etq-progreso-wrap");
       const bar = document.getElementById("lote-etq-progreso-bar");
       const msg = document.getElementById("lote-etq-msg");
-      const incluirLogo = !!document.getElementById("lote-etq-chk-logo")?.checked;
       const totalEtiquetas = cola.reduce((a, i) => a + (Number(i.copias) || 1), 0);
 
       try {
@@ -11984,8 +12027,7 @@
             cop: item.codigo_art || "",
             locacion: item.locacion_nombre || "POR DEFINIR",
             fechaEvento: item.fecha_montaje || "",
-            nombreArticulo: item.nombre_art || "",
-            incluirLogo: incluirLogo
+            nombreArticulo: item.nombre_art || ""
           });
 
           const encodedImage = ImageEncoder.encodeCanvas(canvas, colorMode, printDirection);

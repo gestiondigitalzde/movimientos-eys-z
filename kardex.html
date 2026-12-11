@@ -1207,6 +1207,48 @@
       }
     }
 
+    .banner-sin-verificar-kardex {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(239, 68, 68, 0.14));
+      border: 2px solid #f59e0b;
+      border-radius: 18px;
+      padding: 16px 20px;
+      color: #78350f;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.18);
+    }
+
+    [data-theme="dark"] .banner-sin-verificar-kardex {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(239, 68, 68, 0.22));
+      border-color: #fbbf24;
+      color: #fef3c7;
+    }
+
+    .qr-etq-canvas-box {
+      background: #0f172a;
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-etq-canvas-box canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      background: #ffffff;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    .qr-aviso-hoja-preview {
+      background: #ffffff;
+      color: #0f172a;
+      border: 2px solid #0f172a;
+      border-radius: 14px;
+      padding: 14px;
+      max-width: 340px;
+      margin: 0 auto;
+    }
+
     @media print {
       .no-print { display: none !important; }
       body { background: #ffffff !important; color: #000000 !important; }
@@ -1250,6 +1292,10 @@
           </button>
         </div>
 
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold d-none" id="btn-cola-tarjetas-topbar" onclick="abrirModalColaTarjetasHoja()" title="Cola de tarjetas QR (4 por hoja carta)">
+          <i class="bi bi-grid-fill me-1"></i><span class="d-none d-sm-inline">Hoja 2×2</span>
+          <span class="badge bg-primary rounded-pill ms-1" id="badge-cola-hoja-top">0</span>
+        </button>
         <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" onclick="recargarVistaActual()" title="Recargar datos en vivo">
           <i class="bi bi-arrow-clockwise" id="ico-recargar-kardex"></i>
         </button>
@@ -1387,6 +1433,23 @@
     <!-- VISTA 2: CONTENIDO PRINCIPAL DEL KARDEX (FICHA INDIVIDUAL EN GRANDE) -->
     <div id="contenido-kardex-principal" class="d-none">
 
+      <!-- AVISO GRANDE: ARTÍCULO AÚN SIN VERIFICAR (COLUMNA F VACÍA O NO CORROBORADA) -->
+      <div id="banner-sin-verificar-ficha" class="banner-sin-verificar-kardex mb-3 d-none">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+          <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 54px; height: 54px; background: #f59e0b; color: #111827; font-size: 1.7rem;">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+          </div>
+          <div>
+            <div class="fs-4 fw-black lh-sm text-uppercase" style="font-weight: 900; letter-spacing: 0.4px;">
+              Aún sin verificar
+            </div>
+            <div class="small fw-semibold opacity-90 mt-1">
+              Este artículo todavía no ha sido verificado físicamente ni corroborado en el Inventario General.
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- TARJETA PRINCIPAL DEL ARTÍCULO -->
       <section class="kardex-card p-3 p-md-4 mb-4">
         <div class="row g-4 align-items-center">
@@ -1403,6 +1466,9 @@
             <div class="d-flex flex-column gap-2 mt-2 mx-auto no-print" style="max-width: 215px;">
               <button type="button" class="btn btn-sm btn-ubicacion-kardex rounded-pill fw-bold shadow-sm" id="btn-ver-ubicacion" onclick="abrirModalUbicacionMapa()">
                 <i class="bi bi-geo-alt-fill me-1"></i><span id="lbl-btn-ubicacion">Ver Ubicación</span>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-dark rounded-pill fw-bold shadow-sm d-none" id="btn-imprimir-qr-kardex" onclick="abrirModalImprimirQrKardex()">
+                <i class="bi bi-qr-code me-1"></i>Imprimir QR / Aviso
               </button>
               <label for="input-foto-kardex" class="btn btn-sm btn-primary rounded-pill fw-bold shadow-sm mb-0 d-none" id="btn-accion-foto" style="cursor: pointer;">
                 <i class="bi bi-camera-fill me-1"></i><span id="lbl-btn-foto">Agregar Foto</span>
@@ -1644,6 +1710,133 @@
     </div>
   </div>
 
+  <!-- MODAL: IMPRIMIR AVISO O ETIQUETA QR DEL ARTÍCULO (DIRECTO AL KARDEX) -->
+  <div class="modal fade" id="modalImprimirQrKardex" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content kardex-card border-0">
+        <div class="modal-header border-bottom" style="border-color: var(--border-color) !important;">
+          <h6 class="modal-title fw-bold mb-0">
+            <i class="bi bi-qr-code text-primary me-2"></i>Imprimir Aviso / Etiqueta QR del Artículo
+          </h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body p-3">
+          <!-- Selector de formato: Etiqueta Térmica vs Hoja / Aviso -->
+          <div class="d-flex justify-content-center mb-3">
+            <div class="d-flex gap-1 p-1 rounded-pill border" style="background: var(--bg-subtle); border-color: var(--border-color) !important;">
+              <button type="button" id="pill-qr-formato-etiqueta" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold" onclick="cambiarModoImprimirQrKardex('ETIQUETA')">
+                <i class="bi bi-tags-fill me-1"></i>Etiqueta Térmica (50×30 mm)
+              </button>
+              <button type="button" id="pill-qr-formato-hoja" class="btn btn-sm btn-outline-secondary border-0 rounded-pill px-3 fw-bold" onclick="cambiarModoImprimirQrKardex('HOJA')">
+                <i class="bi bi-file-earmark-text-fill me-1"></i>Aviso en Hoja (Carta)
+              </button>
+            </div>
+          </div>
+
+          <!-- MODO 1: ETIQUETA TÉRMICA NIIMBOT B1 (50x30 mm) -->
+          <div id="panel-qr-modo-etiqueta">
+            <div class="qr-etq-canvas-box mb-3">
+              <canvas id="kardexQrLabelCanvas" width="384" height="240"></canvas>
+            </div>
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-2 px-3 mb-3 rounded-3 border" style="background: var(--bg-subtle); border-color: var(--border-color) !important;">
+              <span class="small fw-bold"><i class="bi bi-files text-primary me-1"></i>Copias a imprimir:</span>
+              <div class="input-group input-group-sm" style="width: 145px;">
+                <button type="button" class="btn btn-outline-secondary fw-bold" onclick="ajustarCopiasQrKardex(-1)">-</button>
+                <input type="number" id="kardex-qr-copias" class="form-control text-center fw-bold input-kardex" min="1" max="50" value="1">
+                <button type="button" class="btn btn-outline-secondary fw-bold" onclick="ajustarCopiasQrKardex(1)">+</button>
+              </div>
+            </div>
+            <div class="row g-2">
+              <div class="col-12 col-sm-6">
+                <button type="button" id="btn-kardex-qr-bt" class="btn btn-primary w-100 rounded-pill py-2 fw-bold shadow-sm" onclick="imprimirQrEtiquetaKardexBT()">
+                  <i class="bi bi-bluetooth me-1"></i>Imprimir por Bluetooth (Niimbot B1)
+                </button>
+              </div>
+              <div class="col-12 col-sm-6">
+                <button type="button" class="btn btn-success w-100 rounded-pill py-2 fw-bold shadow-sm" onclick="imprimirQrEtiquetaKardexUSB()">
+                  <i class="bi bi-usb-plug-fill me-1"></i>Imprimir por Cable / USB
+                </button>
+              </div>
+            </div>
+            <div id="kardex-qr-bt-msg" class="small fw-bold text-center mt-2"></div>
+          </div>
+
+          <!-- MODO 2: AVISO EN HOJA NORMAL (TARJETA COMPACTA ~10 CM CON FOTO GRANDE + QR) -->
+          <div id="panel-qr-modo-hoja" class="d-none">
+            <div class="text-center small text-muted fw-semibold mb-2">Tarjeta compacta de ~10 cm de ancho (lista para imprimir en hoja carta y recortar)</div>
+            <div class="qr-aviso-hoja-preview mb-3">
+              <!-- Foto grande del artículo (si tiene foto registrada) -->
+              <div id="kardex-qr-hoja-foto-wrap" class="text-center mb-2 d-none">
+                <img id="kardex-qr-hoja-foto" src="" alt="Foto del artículo" referrerpolicy="no-referrer" style="max-width:100%;max-height:175px;object-fit:contain;border-radius:8px;border:1px solid #e2e8f0;padding:4px;background:#ffffff;">
+              </div>
+              <!-- QR compacto al lado del Código -->
+              <div class="d-flex align-items-center gap-2">
+                <canvas id="kardexQrHojaCanvas" width="84" height="84" style="width:84px;height:84px;border:1px solid #e2e8f0;border-radius:6px;flex-shrink:0;"></canvas>
+                <div class="text-start flex-grow-1 min-w-0">
+                  <div class="text-uppercase fw-bold" style="font-size:0.65rem;color:#64748b;letter-spacing:0.8px;">Código</div>
+                  <div id="kardex-qr-hoja-codigo" style="font-size:1.45rem;font-weight:900;line-height:1.08;word-break:break-word;">---</div>
+                  <div class="mt-1 fw-semibold" style="color:#0284c7;font-size:0.68rem;">
+                    <i class="bi bi-qr-code-scan me-1"></i>Escanea para Kardex
+                  </div>
+                </div>
+              </div>
+              <!-- Nombre del artículo abajo -->
+              <div class="mt-2 pt-2 text-center" style="border-top: 2px solid #0f172a;">
+                <div id="kardex-qr-hoja-nombre" style="font-size:1rem;font-weight:900;line-height:1.2;">---</div>
+              </div>
+            </div>
+            <div class="row g-2">
+              <div class="col-12 col-sm-6">
+                <button type="button" class="btn btn-primary w-100 rounded-pill py-2 fw-bold shadow-sm" onclick="agregarArticuloActualAColaHoja()">
+                  <i class="bi bi-grid-fill me-1"></i>+ Agregar a Hoja (4 por hoja)
+                </button>
+              </div>
+              <div class="col-12 col-sm-6">
+                <button type="button" class="btn btn-dark w-100 rounded-pill py-2 fw-bold shadow-sm" onclick="imprimirQrAvisoHojaKardex()">
+                  <i class="bi bi-printer-fill me-1"></i>Imprimir solo esta (~10 cm)
+                </button>
+              </div>
+            </div>
+            <div id="txt-estado-cola-desde-modal" class="small text-center mt-2 fw-semibold text-muted"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: COLA DE TARJETAS PARA IMPRIMIR 4 POR HOJA CARTA (2x2) -->
+  <div class="modal fade" id="modalColaTarjetasHoja" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content kardex-card border-0">
+        <div class="modal-header border-bottom" style="border-color: var(--border-color) !important;">
+          <div>
+            <h6 class="modal-title fw-bold mb-0">
+              <i class="bi bi-grid-fill text-primary me-2"></i>Cola de Tarjetas QR · 4 por Hoja Carta (2×2)
+            </h6>
+            <small class="text-muted fw-semibold" id="sub-cola-tarjetas-hoja">Aprovecha cada hoja imprimiendo hasta 4 artículos distintos (~9.6 × 12.5 cm c/u)</small>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-3">
+          <div id="resumen-cola-tarjetas-hoja" class="p-2 px-3 rounded-3 border mb-3 small fw-semibold d-flex align-items-center justify-content-between flex-wrap gap-2" style="background: var(--bg-subtle); border-color: var(--border-color) !important;"></div>
+          <div id="lista-cola-tarjetas-hoja" class="d-flex flex-column gap-2" style="max-height: 380px; overflow-y: auto;"></div>
+        </div>
+        <div class="modal-footer border-top py-2 d-flex justify-content-between flex-wrap gap-2" style="border-color: var(--border-color) !important;">
+          <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" onclick="vaciarColaTarjetasHoja()">
+            <i class="bi bi-trash3 me-1"></i>Vaciar cola
+          </button>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-bs-dismiss="modal">Seguir agregando</button>
+            <button type="button" class="btn btn-sm btn-dark rounded-pill px-4 fw-bold shadow-sm" id="btn-imprimir-cola-2x2" onclick="imprimirColaTarjetasHojaCarta()">
+              <i class="bi bi-printer-fill me-1"></i>Imprimir Hojas (4 por hoja)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL DE MODO EDITOR (DESBLOQUEO PERSISTENTE CON PIN DE SEGURIDAD) -->
   <div class="modal fade" id="modalModoEditor" tabindex="-1">
     <div class="modal-dialog modal-sm modal-dialog-centered">
@@ -1822,6 +2015,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script>
     const DEFAULT_GAS_URL = "https:" + "/" + "/script.google.com/macros/s/AKfycbwCIjRxi_e2aBzhezotDx-YcvGcLCoqKEvqLhW3wcHa5B1yggM53-0wv5Tn5Ctb2KOm/exec";
 
@@ -1929,6 +2123,8 @@
       const swOcultos = document.getElementById("switch-mostrar-ocultos");
       if (swOcultos) swOcultos.checked = false;
       CATALOGO_MOSTRAR_OCULTOS = false;
+
+      cargarColaTarjetasHoja();
 
       document.addEventListener("keydown", function(e) {
         const boxLb = document.getElementById("modalLightboxFoto");
@@ -2182,6 +2378,11 @@
       const badgeFotoFicha = document.getElementById("badge-falta-foto-ficha");
       if (badgeFotoFicha) {
         badgeFotoFicha.classList.toggle("d-none", art.verificacion_f !== "foto");
+      }
+      const bannerSinVerif = document.getElementById("banner-sin-verificar-ficha");
+      if (bannerSinVerif) {
+        const estaVerificado = (art.verificacion_f === "si" || art.verificacion_f === "SI" || art.verificacion_f === "foto");
+        bannerSinVerif.classList.toggle("d-none", estaVerificado);
       }
       document.getElementById("txt-meta-actualizacion").innerHTML =
         'Última consulta: <b>' + escaparHtmlKardex(KARDEX_DATA.actualizado_en || "") + '</b>';
@@ -2599,6 +2800,8 @@
       const btnTools = document.getElementById("btn-modo-editor");
       const lblTools = document.getElementById("lbl-modo-editor-activo");
       const btnFoto = document.getElementById("btn-accion-foto");
+      const btnQr = document.getElementById("btn-imprimir-qr-kardex");
+      const btnColaTop = document.getElementById("btn-cola-tarjetas-topbar");
 
       if (btnTools) {
         btnTools.classList.toggle("btn-editor-activo", MODO_EDITOR_ACTIVO);
@@ -2610,6 +2813,15 @@
       }
       if (btnFoto) {
         btnFoto.classList.toggle("d-none", !MODO_EDITOR_ACTIVO);
+      }
+      if (btnQr) {
+        btnQr.classList.toggle("d-none", !MODO_EDITOR_ACTIVO);
+      }
+      if (btnColaTop) {
+        btnColaTop.classList.toggle("d-none", !MODO_EDITOR_ACTIVO);
+      }
+      if (VISTA_ACTUAL === "CATALOGO" && Array.isArray(CATALOGO_ITEMS) && CATALOGO_ITEMS.length > 0) {
+        renderizarPaginaCatalogo();
       }
     }
 
@@ -3920,6 +4132,9 @@
             <span class="catalogo-metric-pill ${al > 0 ? "border-warning text-warning" : "text-muted"}" title="En Alistamiento">Alist.: ${al}</span>
             ${ru > 0 ? `<span class="catalogo-metric-pill" style="border-color:#6366f1; color:#6366f1;" title="En Ruta">Ruta: ${ru}</span>` : ""}
             <span class="catalogo-metric-pill ${ev > 0 ? "border-success text-success" : "text-muted"}" title="En Evento">Evento: ${ev}</span>
+            ${MODO_EDITOR_ACTIVO ? `<button type="button" class="btn btn-sm ${estaEnColaTarjetasHoja(it.c) ? "btn-success" : "btn-outline-secondary"} rounded-pill px-2 py-0 fw-bold no-print" style="font-size:0.72rem;" title="${estaEnColaTarjetasHoja(it.c) ? "Quitar de cola de Hoja 2x2" : "Agregar a cola de Hoja 2x2 (4 por hoja)"}" onclick="toggleArticuloEnColaHojaCatalogo(event, '${codJs}', '${nomJs}', '${fotoJs}')">
+              <i class="bi ${estaEnColaTarjetasHoja(it.c) ? "bi-check-lg" : "bi-grid-fill"} me-1"></i>${estaEnColaTarjetasHoja(it.c) ? "En hoja" : "+ Hoja"}
+            </button>` : ""}
             <i class="bi bi-chevron-right text-muted d-none d-md-inline ms-1"></i>
           </div>
         </a>`;
@@ -4747,6 +4962,700 @@
             </div>
           `).join("")}
         </div>`;
+    }
+
+    // =========================================================================
+    // IMPRESIÓN DE AVISO / ETIQUETA QR DEL ARTÍCULO (DIRECTO AL KARDEX)
+    // =========================================================================
+    let KARDEX_NIIMBOT_CLIENT = null;
+    let KARDEX_NIIMBOT_LIB = null;
+
+    function construirUrlKardexArticuloQR(codigoRaw) {
+      const base = "https:" + "/" + "/gestiondigitalzde.github.io/movimientos-eys-z/kardex.html";
+      const cod = String(codigoRaw || "").trim().toUpperCase();
+      return cod ? (base + "?codigo=" + encodeURIComponent(cod)) : base;
+    }
+
+    function dibujarQrMatrizEnCanvasKardex(ctx, urlTexto, boxX, boxY, boxSize) {
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(boxX, boxY, boxSize, boxSize);
+      if (typeof window.qrcode !== "function") {
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(boxX + 4, boxY + 4, boxSize - 8, boxSize - 8);
+        return;
+      }
+      let qr;
+      try {
+        qr = window.qrcode(0, "M");
+        qr.addData(urlTexto);
+        qr.make();
+      } catch (eM) {
+        qr = window.qrcode(0, "L");
+        qr.addData(urlTexto);
+        qr.make();
+      }
+      const count = qr.getModuleCount();
+      const maxArea = boxSize - 8;
+      let cell = Math.floor(maxArea / count);
+      if (cell < 2) cell = 2;
+      const qrPx = cell * count;
+      const ox = Math.floor(boxX + (boxSize - qrPx) / 2);
+      const oy = Math.floor(boxY + (boxSize - qrPx) / 2);
+      ctx.fillStyle = "#000000";
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            ctx.fillRect(ox + c * cell, oy + r * cell, cell, cell);
+          }
+        }
+      }
+    }
+
+    function dividirDosLineasCanvasKardex(ctx, texto, maxAncho) {
+      const limpio = String(texto || "").trim().replace(/\s+/g, " ");
+      if (!limpio) return ["", ""];
+      if (ctx.measureText(limpio).width <= maxAncho) return [limpio, ""];
+      const palabras = limpio.split(" ");
+      let l1 = "";
+      let i = 0;
+      while (i < palabras.length) {
+        const p = l1 ? (l1 + " " + palabras[i]) : palabras[i];
+        if (ctx.measureText(p).width <= maxAncho) {
+          l1 = p;
+          i++;
+        } else {
+          if (!l1) {
+            let cut = palabras[i];
+            while (cut.length > 1 && ctx.measureText(cut).width > maxAncho) cut = cut.slice(0, -1);
+            l1 = cut;
+            palabras[i] = palabras[i].slice(cut.length);
+          }
+          break;
+        }
+      }
+      let l2 = palabras.slice(i).join(" ").trim();
+      if (l2 && ctx.measureText(l2).width > maxAncho) {
+        while (l2.length > 1 && ctx.measureText(l2 + "...").width > maxAncho) l2 = l2.slice(0, -1).trim();
+        l2 = l2 + "...";
+      }
+      return [l1, l2];
+    }
+
+    function renderizarCanvasEtiquetaQrKardex(art) {
+      const canvas = document.getElementById("kardexQrLabelCanvas");
+      if (!canvas || !art) return;
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const urlQr = construirUrlKardexArticuloQR(art.codigo);
+      // 1. QR grande a la izquierda (144x144)
+      dibujarQrMatrizEnCanvasKardex(ctx, urlQr, 8, 8, 144);
+
+      // 2. Código del artículo a su lado derecho (grande, nítido y auto-ajustable)
+      const xDer = 160;
+      const maxAnchoCod = 374 - xDer; // 214px
+      ctx.fillStyle = "#000000";
+      ctx.textAlign = "center";
+      ctx.font = "900 16px Arial, Helvetica, sans-serif";
+      ctx.fillText("CÓDIGO", xDer + (maxAnchoCod / 2), 42);
+
+      const codStr = String(art.codigo || "S/C").toUpperCase();
+      let szCod = 38;
+      ctx.font = `900 ${szCod}px Arial, Helvetica, sans-serif`;
+      while (szCod > 18 && ctx.measureText(codStr).width > maxAnchoCod) {
+        szCod -= 1;
+        ctx.font = `900 ${szCod}px Arial, Helvetica, sans-serif`;
+      }
+      ctx.fillText(codStr, xDer + (maxAnchoCod / 2), 92);
+
+      ctx.font = "700 13px Arial, Helvetica, sans-serif";
+      ctx.fillText("ESCANEA KARDEX", xDer + (maxAnchoCod / 2), 132);
+
+      // 3. Línea divisoria horizontal
+      ctx.fillRect(10, 158, 364, 3);
+
+      // 4. Nombre del artículo abajo (ancho completo, hasta 2 renglones grandes)
+      const nomStr = String(art.nombre || "SIN NOMBRE").toUpperCase();
+      let szNom = 23;
+      ctx.font = `900 ${szNom}px Arial, Helvetica, sans-serif`;
+      let [lin1, lin2] = dividirDosLineasCanvasKardex(ctx, nomStr, 360);
+      if (lin2.endsWith("...")) {
+        szNom = 19;
+        ctx.font = `900 ${szNom}px Arial, Helvetica, sans-serif`;
+        [lin1, lin2] = dividirDosLineasCanvasKardex(ctx, nomStr, 360);
+      }
+      ctx.textAlign = "center";
+      if (lin2) {
+        ctx.fillText(lin1, 192, 192);
+        ctx.fillText(lin2, 192, 222);
+      } else {
+        ctx.fillText(lin1, 192, 208);
+      }
+
+      // Renderizar también QR compacto + Foto grande en la vista previa de Hoja Carta
+      const cHoja = document.getElementById("kardexQrHojaCanvas");
+      if (cHoja) {
+        const ctxH = cHoja.getContext("2d");
+        ctxH.imageSmoothingEnabled = false;
+        dibujarQrMatrizEnCanvasKardex(ctxH, urlQr, 0, 0, cHoja.width);
+      }
+      const fotoWrapH = document.getElementById("kardex-qr-hoja-foto-wrap");
+      const fotoImgH = document.getElementById("kardex-qr-hoja-foto");
+      if (fotoWrapH && fotoImgH) {
+        if (art.foto_url) {
+          fotoImgH.src = art.foto_url;
+          fotoWrapH.classList.remove("d-none");
+        } else {
+          fotoImgH.src = "";
+          fotoWrapH.classList.add("d-none");
+        }
+      }
+      const elCodH = document.getElementById("kardex-qr-hoja-codigo");
+      const elNomH = document.getElementById("kardex-qr-hoja-nombre");
+      if (elCodH) elCodH.textContent = codStr;
+      if (elNomH) elNomH.textContent = nomStr;
+    }
+
+    function abrirModalImprimirQrKardex() {
+      if (!MODO_EDITOR_ACTIVO) return;
+      if (!KARDEX_DATA || !KARDEX_DATA.articulo) return;
+      renderizarCanvasEtiquetaQrKardex(KARDEX_DATA.articulo);
+      const inpCop = document.getElementById("kardex-qr-copias");
+      if (inpCop) inpCop.value = 1;
+      const msg = document.getElementById("kardex-qr-bt-msg");
+      if (msg) msg.textContent = "";
+      actualizarBadgesColaTarjetasHoja();
+      cambiarModoImprimirQrKardex("ETIQUETA");
+      const modalEl = document.getElementById("modalImprimirQrKardex");
+      const inst = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+      inst.show();
+    }
+
+    function cambiarModoImprimirQrKardex(modo) {
+      const esHoja = (modo === "HOJA");
+      const pEtq = document.getElementById("panel-qr-modo-etiqueta");
+      const pHoj = document.getElementById("panel-qr-modo-hoja");
+      const bEtq = document.getElementById("pill-qr-formato-etiqueta");
+      const bHoj = document.getElementById("pill-qr-formato-hoja");
+      if (pEtq) pEtq.classList.toggle("d-none", esHoja);
+      if (pHoj) pHoj.classList.toggle("d-none", !esHoja);
+      if (bEtq && bHoj) {
+        bEtq.className = !esHoja ? "btn btn-sm btn-primary rounded-pill px-3 fw-bold" : "btn btn-sm btn-outline-secondary border-0 rounded-pill px-3 fw-bold";
+        bHoj.className = esHoja ? "btn btn-sm btn-primary rounded-pill px-3 fw-bold" : "btn btn-sm btn-outline-secondary border-0 rounded-pill px-3 fw-bold";
+      }
+    }
+
+    function ajustarCopiasQrKardex(delta) {
+      const inp = document.getElementById("kardex-qr-copias");
+      if (!inp) return;
+      inp.value = Math.max(1, Math.min(50, (parseInt(inp.value, 10) || 1) + delta));
+    }
+
+    async function imprimirQrEtiquetaKardexBT() {
+      const msg = document.getElementById("kardex-qr-bt-msg");
+      const btn = document.getElementById("btn-kardex-qr-bt");
+      try {
+        if (!navigator.bluetooth) {
+          if (msg) {
+            msg.className = "small fw-bold text-center mt-2 text-danger";
+            msg.textContent = "Este navegador no soporta Web Bluetooth. Abre en Chrome (Android o PC).";
+          }
+          return;
+        }
+        if (btn) btn.disabled = true;
+        if (msg) {
+          msg.className = "small fw-bold text-center mt-2 text-primary";
+          msg.textContent = "Conectando con Niimbot B1 por Bluetooth...";
+        }
+        if (!KARDEX_NIIMBOT_LIB) {
+          KARDEX_NIIMBOT_LIB = await import("https:" + "/" + "/cdn.jsdelivr.net/npm/@mmote/niimbluelib@0.49.1/+esm");
+        }
+        const { NiimbotBluetoothClient, ImageEncoder, PageColorType } = KARDEX_NIIMBOT_LIB;
+        if (!KARDEX_NIIMBOT_CLIENT) {
+          KARDEX_NIIMBOT_CLIENT = new NiimbotBluetoothClient();
+        }
+        if (!KARDEX_NIIMBOT_CLIENT.isConnected()) {
+          if (msg) msg.textContent = "Selecciona tu Niimbot B1 en la ventana Bluetooth...";
+          await KARDEX_NIIMBOT_CLIENT.connect();
+        }
+
+        const copias = Math.max(1, Math.min(50, parseInt(document.getElementById("kardex-qr-copias")?.value, 10) || 1));
+        const canvas = document.getElementById("kardexQrLabelCanvas");
+        const meta = KARDEX_NIIMBOT_CLIENT.getModelMetadata ? KARDEX_NIIMBOT_CLIENT.getModelMetadata() : null;
+        const printDirection = (meta && meta.printDirection) ? meta.printDirection : "top";
+        const taskType = (KARDEX_NIIMBOT_CLIENT.getPrintTaskType && KARDEX_NIIMBOT_CLIENT.getPrintTaskType()) || "B1";
+        const colorMode = (PageColorType && PageColorType.SingleColor !== undefined) ? PageColorType.SingleColor : 0;
+        const encoded = ImageEncoder.encodeCanvas(canvas, colorMode, printDirection);
+
+        if (msg) msg.textContent = "Imprimiendo " + copias + (copias === 1 ? " etiqueta..." : " copias...");
+        const printTask = KARDEX_NIIMBOT_CLIENT.protocol.newPrintTask(taskType, {
+          totalPages: copias,
+          density: 3,
+          labelType: 1,
+          statusPollIntervalMs: 100,
+          statusTimeoutMs: Math.max(8000, copias * 4500),
+          pageColor: colorMode
+        });
+        await printTask.printInit();
+        await printTask.printPage(encoded, copias);
+        await printTask.waitForFinished();
+
+        if (msg) {
+          msg.className = "small fw-bold text-center mt-2 text-success";
+          msg.textContent = "✅ ¡" + (copias === 1 ? "Etiqueta impresa" : (copias + " copias impresas")) + " por Bluetooth!";
+        }
+      } catch (err) {
+        if (KARDEX_NIIMBOT_CLIENT && !KARDEX_NIIMBOT_CLIENT.isConnected()) {
+          try { await KARDEX_NIIMBOT_CLIENT.disconnect(); } catch (e) {}
+        }
+        if (msg) {
+          msg.className = "small fw-bold text-center mt-2 text-danger";
+          msg.textContent = "Fallo Bluetooth: " + (err && err.message ? err.message : String(err));
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function imprimirQrEtiquetaKardexUSB() {
+      const canvas = document.getElementById("kardexQrLabelCanvas");
+      if (!canvas) return;
+      const copias = Math.max(1, Math.min(50, parseInt(document.getElementById("kardex-qr-copias")?.value, 10) || 1));
+      const dataUrl = canvas.toDataURL("image/png");
+      const imgs = [];
+      for (let i = 0; i < copias; i++) {
+        imgs.push('<img src="' + dataUrl + '" style="width:50mm;height:30mm;display:block;page-break-after:always;">');
+      }
+      const w = window.open("", "_blank", "width=420,height=320");
+      if (!w) { window.print(); return; }
+      w.document.write(`
+        <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Etiqueta QR</title>
+        <style>@page{size:50mm 30mm;margin:0;}html,body{margin:0;padding:0;background:#fff;}</style>
+        </head><body>${imgs.join("")}</body></html>`);
+      w.document.close();
+      w.focus();
+      setTimeout(() => { w.print(); }, 220);
+    }
+
+    function imprimirQrAvisoHojaKardex() {
+      if (!KARDEX_DATA || !KARDEX_DATA.articulo) return;
+      const art = KARDEX_DATA.articulo;
+      const cHoja = document.getElementById("kardexQrHojaCanvas");
+      const qrDataUrl = cHoja ? cHoja.toDataURL("image/png") : "";
+      const codStr = escaparHtmlKardex(String(art.codigo || "S/C").toUpperCase());
+      const nomStr = escaparHtmlKardex(String(art.nombre || "SIN NOMBRE").toUpperCase());
+      const fotoUrl = art.foto_url ? escaparHtmlKardex(art.foto_url) : "";
+      const w = window.open("", "_blank", "width=880,height=760");
+      if (!w) { window.print(); return; }
+      w.document.write(`
+        <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Aviso QR ${codStr}</title>
+        <style>
+          @page{size:letter portrait;margin:10mm;}
+          body{font-family:Arial,Helvetica,sans-serif;margin:0;padding:4mm;color:#0f172a;background:#fff;}
+          .aviso{width:100mm;border:2px solid #0f172a;border-radius:4mm;padding:4.5mm;box-sizing:border-box;}
+          .foto-box{text-align:center;margin-bottom:3.5mm;padding:2mm;border:1px solid #cbd5e1;border-radius:3mm;background:#ffffff;}
+          .foto-box img{max-width:100%;max-height:54mm;object-fit:contain;display:block;margin:0 auto;border-radius:2mm;}
+          .mid{display:flex;align-items:center;gap:3.5mm;}
+          .qr{width:24mm;height:24mm;flex-shrink:0;image-rendering:pixelated;border:1px solid #cbd5e1;border-radius:2mm;padding:1mm;box-sizing:border-box;}
+          .cod-lbl{font-size:7.5pt;font-weight:800;color:#475569;letter-spacing:0.8px;text-transform:uppercase;}
+          .cod-val{font-size:21pt;font-weight:900;line-height:1.05;margin:1mm 0 1.5mm 0;word-break:break-word;}
+          .scan-hint{font-size:7.5pt;font-weight:700;color:#0284c7;}
+          .nom-box{margin-top:3.5mm;padding-top:3mm;border-top:2px solid #0f172a;text-align:center;font-size:12.5pt;font-weight:900;line-height:1.2;}
+          .foot{margin-top:2mm;text-align:center;font-size:6.5pt;color:#64748b;font-weight:700;}
+        </style></head><body>
+        <div class="aviso">
+          ${fotoUrl ? `<div class="foto-box"><img id="img-foto-aviso-hoja" src="${fotoUrl}" referrerpolicy="no-referrer" alt="${nomStr}"></div>` : ""}
+          <div class="mid">
+            <img class="qr" src="${qrDataUrl}" alt="QR Kardex">
+            <div>
+              <div class="cod-lbl">Código de Artículo</div>
+              <div class="cod-val">${codStr}</div>
+              <div class="scan-hint">Escanea el código QR para consultar el Kardex en vivo</div>
+            </div>
+          </div>
+          <div class="nom-box">${nomStr}</div>
+          <div class="foot">ZÚÑIGA DECO · INVENTARIO GENERAL</div>
+        </div>
+        </body></html>`);
+      w.document.close();
+      w.focus();
+      const lanzarPrint = () => setTimeout(() => { w.print(); }, 250);
+      const imgFoto = w.document.getElementById("img-foto-aviso-hoja");
+      if (imgFoto && !imgFoto.complete) {
+        imgFoto.onload = lanzarPrint;
+        imgFoto.onerror = lanzarPrint;
+      } else {
+        lanzarPrint();
+      }
+    }
+
+    // =========================================================================
+    // COLA DE TARJETAS QR PARA IMPRIMIR 4 POR HOJA CARTA (CUADRÍCULA 2x2)
+    // =========================================================================
+    const STORAGE_KEY_COLA_HOJA = "eys_kardex_cola_tarjetas_hoja";
+    let COLA_TARJETAS_HOJA = []; // [{ codigo, nombre, foto_id, foto_url, copias }]
+
+    function cargarColaTarjetasHoja() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_COLA_HOJA);
+        const parsed = raw ? JSON.parse(raw) : [];
+        COLA_TARJETAS_HOJA = Array.isArray(parsed) ? parsed.filter(x => x && x.codigo) : [];
+      } catch (e) {
+        COLA_TARJETAS_HOJA = [];
+      }
+      actualizarBadgesColaTarjetasHoja();
+    }
+
+    function guardarColaTarjetasHoja() {
+      try {
+        localStorage.setItem(STORAGE_KEY_COLA_HOJA, JSON.stringify(COLA_TARJETAS_HOJA));
+      } catch (e) {}
+      actualizarBadgesColaTarjetasHoja();
+    }
+
+    function estaEnColaTarjetasHoja(codigoRaw) {
+      const cod = String(codigoRaw || "").trim().toUpperCase();
+      return COLA_TARJETAS_HOJA.some(x => String(x.codigo || "").toUpperCase() === cod);
+    }
+
+    function obtenerTotalTarjetasEnColaHoja() {
+      return COLA_TARJETAS_HOJA.reduce((acc, it) => acc + Math.max(1, Number(it.copias) || 1), 0);
+    }
+
+    function actualizarBadgesColaTarjetasHoja() {
+      const totTarjetas = obtenerTotalTarjetasEnColaHoja();
+      const hojas = totTarjetas > 0 ? Math.ceil(totTarjetas / 4) : 0;
+      const resto = totTarjetas % 4;
+      const faltan = resto === 0 ? 0 : (4 - resto);
+
+      const badgeTop = document.getElementById("badge-cola-hoja-top");
+      const btnTop = document.getElementById("btn-cola-tarjetas-topbar");
+      if (badgeTop) {
+        badgeTop.textContent = totTarjetas;
+        badgeTop.className = totTarjetas > 0 ? "badge bg-white text-primary rounded-pill ms-1" : "badge bg-primary rounded-pill ms-1";
+      }
+      if (btnTop) {
+        btnTop.className = (totTarjetas > 0
+          ? "btn btn-sm btn-primary rounded-pill px-3 fw-bold shadow-sm"
+          : "btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold") + (MODO_EDITOR_ACTIVO ? "" : " d-none");
+      }
+
+      const txtModal = document.getElementById("txt-estado-cola-desde-modal");
+      if (txtModal) {
+        if (totTarjetas === 0) {
+          txtModal.innerHTML = 'Tu cola de Hoja 2×2 está vacía. Agrega hasta 4 artículos distintos por hoja.';
+        } else {
+          const avisoEsp = faltan === 0
+            ? '<span class="text-success">Hoja(s) completas ✓</span>'
+            : ('Te ' + (faltan === 1 ? 'cabe 1 tarjeta más' : ('caben ' + faltan + ' tarjetas más')) + ' en la hoja actual');
+          txtModal.innerHTML = 'Cola actual: <b>' + totTarjetas + (totTarjetas === 1 ? ' tarjeta' : ' tarjetas') + '</b> (' + hojas + (hojas === 1 ? ' hoja' : ' hojas') + ') · ' + avisoEsp + ' · <button type="button" class="btn btn-link btn-sm p-0 fw-bold align-baseline" onclick="abrirModalColaTarjetasHoja()">Abrir cola</button>';
+        }
+      }
+    }
+
+    function toggleArticuloEnColaHojaCatalogo(ev, codigo, nombre, fotoId) {
+      if (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+      if (!MODO_EDITOR_ACTIVO) return;
+      const codUp = String(codigo || "").trim().toUpperCase();
+      if (!codUp) return;
+      const idx = COLA_TARJETAS_HOJA.findIndex(x => String(x.codigo || "").toUpperCase() === codUp);
+      if (idx !== -1) {
+        COLA_TARJETAS_HOJA.splice(idx, 1);
+      } else {
+        COLA_TARJETAS_HOJA.push({
+          codigo: codUp,
+          nombre: String(nombre || "SIN NOMBRE").trim(),
+          foto_id: String(fotoId || "").trim(),
+          foto_url: fotoId ? construirUrlFotoDrive(fotoId, 900) : "",
+          copias: 1
+        });
+      }
+      guardarColaTarjetasHoja();
+      if (VISTA_ACTUAL === "CATALOGO") {
+        renderizarPaginaCatalogo();
+      }
+    }
+
+    function agregarArticuloActualAColaHoja() {
+      if (!MODO_EDITOR_ACTIVO) return;
+      if (!KARDEX_DATA || !KARDEX_DATA.articulo) return;
+      const art = KARDEX_DATA.articulo;
+      const codUp = String(art.codigo || "").trim().toUpperCase();
+      if (!codUp) return;
+      const existente = COLA_TARJETAS_HOJA.find(x => String(x.codigo || "").toUpperCase() === codUp);
+      if (existente) {
+        existente.copias = Math.min(20, (Number(existente.copias) || 1) + 1);
+      } else {
+        COLA_TARJETAS_HOJA.push({
+          codigo: codUp,
+          nombre: String(art.nombre || "SIN NOMBRE").trim(),
+          foto_id: String(art.foto_id || "").trim(),
+          foto_url: art.foto_url || (art.foto_id ? construirUrlFotoDrive(art.foto_id, 900) : ""),
+          copias: 1
+        });
+      }
+      guardarColaTarjetasHoja();
+      const tot = obtenerTotalTarjetasEnColaHoja();
+      const faltan = (tot % 4 === 0) ? 0 : (4 - (tot % 4));
+      mostrarToastEnVivo(
+        codUp + " agregado a Hoja 2×2 (" + tot + (tot === 1 ? " tarjeta" : " tarjetas") + (faltan > 0 ? (", faltan " + faltan + " para llenar hoja") : ", hoja completa ✓") + ")"
+      );
+    }
+
+    function abrirModalColaTarjetasHoja() {
+      if (!MODO_EDITOR_ACTIVO) return;
+      // Cerrar modal de QR individual si estuviera abierto para evitar doble backdrop
+      const mQr = document.getElementById("modalImprimirQrKardex");
+      const instQr = mQr ? bootstrap.Modal.getInstance(mQr) : null;
+      if (instQr) instQr.hide();
+
+      renderizarModalColaTarjetasHoja();
+      const modalEl = document.getElementById("modalColaTarjetasHoja");
+      const inst = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+      inst.show();
+    }
+
+    function renderizarModalColaTarjetasHoja() {
+      const resEl = document.getElementById("resumen-cola-tarjetas-hoja");
+      const listaEl = document.getElementById("lista-cola-tarjetas-hoja");
+      const btnPrint = document.getElementById("btn-imprimir-cola-2x2");
+      const totTarjetas = obtenerTotalTarjetasEnColaHoja();
+      const hojas = totTarjetas > 0 ? Math.ceil(totTarjetas / 4) : 0;
+      const resto = totTarjetas % 4;
+      const faltan = resto === 0 ? 0 : (4 - resto);
+
+      if (resEl) {
+        if (totTarjetas === 0) {
+          resEl.innerHTML = '<span>No has agregado tarjetas todavía. Usa <b>+ Hoja</b> en el catálogo o <b>+ Agregar a Hoja</b> desde cualquier ficha.</span>';
+        } else {
+          resEl.innerHTML = `
+            <span><b>${totTarjetas}</b> ${totTarjetas === 1 ? "tarjeta" : "tarjetas"} en cola &rarr; <b>${hojas}</b> ${hojas === 1 ? "hoja Carta" : "hojas Carta"} (2×2)</span>
+            <span class="badge ${faltan === 0 ? "bg-success" : "bg-warning text-dark"} rounded-pill px-3 py-1">
+              ${faltan === 0 ? "Hoja(s) aprovechadas al 100% ✓" : ("Te " + (faltan === 1 ? "cabe 1 tarjeta más" : ("caben " + faltan + " tarjetas más")) + " en la última hoja")}
+            </span>`;
+        }
+      }
+      if (btnPrint) {
+        btnPrint.disabled = totTarjetas === 0;
+        btnPrint.innerHTML = '<i class="bi bi-printer-fill me-1"></i>Imprimir ' + (hojas > 0 ? (hojas + (hojas === 1 ? ' Hoja' : ' Hojas') + ' (' + totTarjetas + ' tarjetas)') : 'Hojas (4 por hoja)');
+      }
+      if (!listaEl) return;
+
+      if (COLA_TARJETAS_HOJA.length === 0) {
+        listaEl.innerHTML = `
+          <div class="text-center text-muted py-4 small">
+            <i class="bi bi-grid display-5 d-block mb-2 opacity-50"></i>
+            Agrega hasta 4 artículos distintos (o repite copias) para imprimirlos juntos en una sola hoja carta.
+          </div>`;
+        return;
+      }
+
+      listaEl.innerHTML = COLA_TARJETAS_HOJA.map(it => {
+        const codJs = String(it.codigo || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        const thumbUrl = it.foto_id ? construirUrlFotoDrive(it.foto_id, 180) : (it.foto_url || "");
+        return `
+          <div class="p-2 px-3 rounded-3 border d-flex align-items-center justify-content-between gap-2 flex-wrap" style="border-color: var(--border-color) !important; background: var(--bg-card);">
+            <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+              ${thumbUrl
+                ? `<div class="catalogo-thumb-btn" style="width:46px;height:46px;min-width:46px;"><img src="${escaparHtmlKardex(thumbUrl)}" alt="${escaparHtmlKardex(it.nombre)}" referrerpolicy="no-referrer"></div>`
+                : `<div class="catalogo-thumb-btn" style="width:46px;height:46px;min-width:46px;"><i class="bi bi-image text-muted opacity-50"></i></div>`}
+              <div class="min-w-0">
+                <span class="badge bg-dark rounded-pill" style="font-size:0.74rem;">${escaparHtmlKardex(it.codigo)}</span>
+                <div class="fw-bold small text-truncate">${escaparHtmlKardex(it.nombre)}</div>
+              </div>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+              <div class="input-group input-group-sm" style="width: 108px;">
+                <button type="button" class="btn btn-outline-secondary fw-bold px-2" onclick="ajustarCopiasColaHoja('${codJs}', -1)">-</button>
+                <input type="text" class="form-control text-center fw-bold input-kardex px-1" readonly value="${Number(it.copias || 1)}">
+                <button type="button" class="btn btn-outline-secondary fw-bold px-2" onclick="ajustarCopiasColaHoja('${codJs}', 1)">+</button>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-danger rounded-circle" style="width:30px;height:30px;padding:0;" title="Quitar de la cola" onclick="quitarDeColaHoja('${codJs}')">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function ajustarCopiasColaHoja(codigo, delta) {
+      const codUp = String(codigo || "").trim().toUpperCase();
+      const it = COLA_TARJETAS_HOJA.find(x => String(x.codigo || "").toUpperCase() === codUp);
+      if (!it) return;
+      it.copias = Math.max(1, Math.min(20, (Number(it.copias) || 1) + delta));
+      guardarColaTarjetasHoja();
+      renderizarModalColaTarjetasHoja();
+    }
+
+    function quitarDeColaHoja(codigo) {
+      const codUp = String(codigo || "").trim().toUpperCase();
+      COLA_TARJETAS_HOJA = COLA_TARJETAS_HOJA.filter(x => String(x.codigo || "").toUpperCase() !== codUp);
+      guardarColaTarjetasHoja();
+      renderizarModalColaTarjetasHoja();
+      if (VISTA_ACTUAL === "CATALOGO") renderizarPaginaCatalogo();
+    }
+
+    function vaciarColaTarjetasHoja() {
+      COLA_TARJETAS_HOJA = [];
+      guardarColaTarjetasHoja();
+      renderizarModalColaTarjetasHoja();
+      if (VISTA_ACTUAL === "CATALOGO") renderizarPaginaCatalogo();
+    }
+
+    function generarQrDataUrlParaHoja(urlTexto, sizePx) {
+      const c = document.createElement("canvas");
+      c.width = sizePx || 140;
+      c.height = sizePx || 140;
+      const ctx = c.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      dibujarQrMatrizEnCanvasKardex(ctx, urlTexto, 0, 0, c.width);
+      return c.toDataURL("image/png");
+    }
+
+    function imprimirColaTarjetasHojaCarta() {
+      if (COLA_TARJETAS_HOJA.length === 0) return;
+
+      // Expandir según copias solicitadas
+      const tarjetasPlanas = [];
+      COLA_TARJETAS_HOJA.forEach(it => {
+        const cant = Math.max(1, Math.min(20, Number(it.copias) || 1));
+        const qrUrl = generarQrDataUrlParaHoja(construirUrlKardexArticuloQR(it.codigo), 140);
+        const fotoUrl = it.foto_url || (it.foto_id ? construirUrlFotoDrive(it.foto_id, 900) : "");
+        for (let i = 0; i < cant; i++) {
+          tarjetasPlanas.push({
+            codigo: String(it.codigo || "").toUpperCase(),
+            nombre: String(it.nombre || "SIN NOMBRE").toUpperCase(),
+            fotoUrl: fotoUrl,
+            qrDataUrl: qrUrl
+          });
+        }
+      });
+
+      // Dividir en bloques de 4 tarjetas por hoja Carta (2x2)
+      const paginasHtml = [];
+      for (let p = 0; p < tarjetasPlanas.length; p += 4) {
+        const grupo = tarjetasPlanas.slice(p, p + 4);
+        const esUltima = (p + 4 >= tarjetasPlanas.length);
+        const celdasHtml = grupo.map(t => `
+          <div class="celda-corte">
+            <div class="aviso">
+              ${t.fotoUrl ? `<div class="foto-box"><img class="img-art-print" src="${escaparHtmlKardex(t.fotoUrl)}" referrerpolicy="no-referrer" alt="${escaparHtmlKardex(t.nombre)}"></div>` : '<div class="foto-box foto-vacia">Sin fotografía</div>'}
+              <div class="mid">
+                <img class="qr" src="${t.qrDataUrl}" alt="QR Kardex">
+                <div class="cod-wrap">
+                  <div class="cod-lbl">Código</div>
+                  <div class="cod-val">${escaparHtmlKardex(t.codigo)}</div>
+                  <div class="scan-hint">Escanea para Kardex</div>
+                </div>
+              </div>
+              <div class="nom-box">${escaparHtmlKardex(t.nombre)}</div>
+              <div class="foot">ZÚÑIGA DECO · INVENTARIO GENERAL</div>
+            </div>
+          </div>`).join("");
+        paginasHtml.push(`<div class="hoja-grid ${esUltima ? "ultima" : ""}">${celdasHtml}</div>`);
+      }
+
+      const w = window.open("", "_blank", "width=920,height=800");
+      if (!w) { window.print(); return; }
+      w.document.write(`
+        <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Tarjetas QR · 4 por Hoja</title>
+        <style>
+          @page{size:letter portrait;margin:8mm;}
+          *{box-sizing:border-box;}
+          body{font-family:Arial,Helvetica,sans-serif;margin:0;padding:0;color:#0f172a;background:#fff;}
+          .hoja-grid{
+            width:198mm;
+            height:260mm;
+            margin:0 auto;
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            grid-template-rows:1fr 1fr;
+            gap:4mm;
+            page-break-after:always;
+          }
+          .hoja-grid.ultima{page-break-after:auto;}
+          .celda-corte{
+            border:1px dashed #94a3b8;
+            padding:2mm;
+            display:flex;
+            align-items:stretch;
+            justify-content:stretch;
+            overflow:hidden;
+          }
+          .aviso{
+            width:100%;
+            height:100%;
+            border:2px solid #0f172a;
+            border-radius:3.5mm;
+            padding:3.5mm;
+            display:flex;
+            flex-direction:column;
+            justify-content:space-between;
+            overflow:hidden;
+          }
+          .foto-box{
+            flex:1 1 auto;
+            min-height:0;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            border:1px solid #cbd5e1;
+            border-radius:2.5mm;
+            padding:1.5mm;
+            margin-bottom:2.5mm;
+            background:#ffffff;
+            overflow:hidden;
+          }
+          .foto-box img{
+            max-width:100%;
+            max-height:54mm;
+            object-fit:contain;
+            display:block;
+          }
+          .foto-vacia{color:#94a3b8;font-size:9pt;font-weight:700;}
+          .mid{display:flex;align-items:center;gap:3mm;flex-shrink:0;}
+          .qr{width:22mm;height:22mm;flex-shrink:0;image-rendering:pixelated;border:1px solid #cbd5e1;border-radius:1.5mm;padding:0.8mm;}
+          .cod-wrap{min-width:0;flex:1;}
+          .cod-lbl{font-size:7pt;font-weight:800;color:#475569;letter-spacing:0.6px;text-transform:uppercase;}
+          .cod-val{font-size:19pt;font-weight:900;line-height:1.05;margin:0.5mm 0 1mm 0;word-break:break-word;}
+          .scan-hint{font-size:7pt;font-weight:700;color:#0284c7;}
+          .nom-box{
+            margin-top:2.5mm;
+            padding-top:2mm;
+            border-top:2px solid #0f172a;
+            text-align:center;
+            font-size:11pt;
+            font-weight:900;
+            line-height:1.18;
+            flex-shrink:0;
+            display:-webkit-box;
+            -webkit-line-clamp:2;
+            -webkit-box-orient:vertical;
+            overflow:hidden;
+          }
+          .foot{margin-top:1.5mm;text-align:center;font-size:6pt;color:#64748b;font-weight:700;flex-shrink:0;}
+        </style></head><body>
+        ${paginasHtml.join("")}
+        </body></html>`);
+      w.document.close();
+      w.focus();
+
+      // Esperar a que carguen todas las fotos antes de lanzar la impresión
+      const imgs = Array.from(w.document.querySelectorAll("img.img-art-print"));
+      const promesas = imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => {
+        img.onload = res;
+        img.onerror = res;
+        setTimeout(res, 4500);
+      }));
+      Promise.all(promesas).then(() => {
+        setTimeout(() => { w.print(); }, 250);
+      });
     }
   </script>
 
