@@ -87,7 +87,8 @@ const EYS_CONFIG = {
         "fecha_salida",
         "fecha_cierre",
         "observaciones_cierre",
-        "activo"
+        "activo",
+        "encargado_operacion"
       ]
     },
     VIAJES_DETALLE: {
@@ -109,7 +110,8 @@ const EYS_CONFIG = {
         "cant_diferencia",
         "novedad",
         "estado_item",
-        "activo"
+        "activo",
+        "id_hoja"
       ]
     },
     HISTORIAL: {
@@ -181,6 +183,46 @@ const EYS_CONFIG = {
         "fecha_resolucion",
         "activo",
         "url_evidencia"
+      ]
+    },
+    HOJAS_SALIDA: {
+      NOMBRE: "HOJAS_SALIDA",
+      COLUMNAS: [
+        "id_hoja",
+        "zona_origen",
+        "bodega_origen",
+        "etiqueta",
+        "estado",
+        "id_viaje",
+        "destino_heredado",
+        "zona_destino",
+        "vehiculo_heredado",
+        "chofer_heredado",
+        "fecha_salida",
+        "creado_por",
+        "email_creador",
+        "fecha_creacion",
+        "ultima_mod",
+        "activo"
+      ]
+    },
+    HOJAS_SALIDA_DETALLE: {
+      NOMBRE: "HOJAS_SALIDA_DETALLE",
+      COLUMNAS: [
+        "id_item_hoja",
+        "id_hoja",
+        "es_extra",
+        "requiere_retorno",
+        "codigo_art",
+        "nombre_art",
+        "tipo_art",
+        "id_ods",
+        "fecha_montaje",
+        "locacion_nombre",
+        "nombre_evento",
+        "cantidad",
+        "observaciones",
+        "activo"
       ]
     }
   }
@@ -368,6 +410,21 @@ function doPost(e) {
 
       case "resolverReporteDano":
         return _jsonResponse(apiResolverReporteDano(body.payload || body));
+
+      case "guardarHojaSalida":
+        return _jsonResponse(apiGuardarHojaSalida(body.payload || body));
+
+      case "cancelarHojaSalida":
+        return _jsonResponse(apiCancelarHojaSalida(body.payload || body));
+
+      case "subirHojaAViaje":
+        return _jsonResponse(apiSubirHojaAViaje(body.payload || body));
+
+      case "bajarHojaDeViaje":
+        return _jsonResponse(apiBajarHojaDeViaje(body.payload || body));
+
+      case "ajustarItemEnViaje":
+        return _jsonResponse(apiAjustarItemEnViaje(body.payload || body));
 
       default:
         return _jsonResponse({ exito: false, error: "Acción POST no reconocida: " + action });
@@ -698,6 +755,7 @@ function apiObtenerDatosIniciales() {
     historial: estadoOp.historial,
     altas_bajas: estadoOp.altas_bajas || [],
     reportes_dano: estadoOp.reportes_dano || [],
+    hojas_salida: estadoOp.hojas_salida || [],
     permisos: estadoOp.permisos || [],
     zonas_validas: EYS_CONFIG.ZONAS_VALIDAS,
     bodegas_fisicas: EYS_CONFIG.BODEGAS_FISICAS
@@ -871,11 +929,12 @@ function _leerCatalogosExternos() {
 
         const idPuesto = String(row[idxPue] || "").trim();
         const nomPuesto = mapaPuestos[idPuesto] || idPuesto || "";
+        const rawFotoEmp = row[idxFotoP] || row[4] || "";
         const itemEmp = {
           id: idEmp || nomCompleto,
           nombre: nomCompleto,
           puesto: nomPuesto,
-          foto: _normalizarUrlFotoDrive(row[idxFotoP]),
+          foto: _normalizarUrlFotoDrive(rawFotoEmp),
           es_chofer: nomPuesto.toUpperCase().indexOf("CHOFER") !== -1
         };
 
@@ -979,7 +1038,8 @@ function _leerEstadoOperativoCompleto(ssOp) {
         cant_recibida: Number(rd[12]) || 0,
         cant_diferencia: Number(rd[13]) || 0,
         novedad: String(rd[14] || "").trim(),
-        estado_item: String(rd[15] || "EN_CARGA").trim()
+        estado_item: String(rd[15] || "EN_CARGA").trim(),
+        id_hoja: String(rd[17] || "").trim()
       });
     }
   }
@@ -1010,6 +1070,7 @@ function _leerEstadoOperativoCompleto(ssOp) {
         fecha_salida: _formatearFechaHora(rv[10]),
         fecha_cierre: _formatearFechaHora(rv[11]),
         observaciones_cierre: String(rv[12] || "").trim(),
+        encargado_operacion: String(rv[14] || "").trim(),
         items: detallesPorViaje[idV] || []
       });
     }
@@ -1066,6 +1127,9 @@ function _leerEstadoOperativoCompleto(ssOp) {
   // 7. REPORTES_DANO
   const listaReportesDano = _leerReportesDanoSegura(ssOp, "");
 
+  // 8. HOJAS_SALIDA
+  const listaHojasSalida = _leerHojasSalidaSegura(ssOp);
+
   return {
     ods: listaODS,
     zonas: listaZonas,
@@ -1073,6 +1137,7 @@ function _leerEstadoOperativoCompleto(ssOp) {
     historial: listaHistorial,
     altas_bajas: listaAltasBajas,
     reportes_dano: listaReportesDano,
+    hojas_salida: listaHojasSalida,
     permisos: listaPermisos
   };
 }
@@ -1731,6 +1796,7 @@ function apiCrearCabeceraViaje(payload) {
     const destino = String(payload.destino || "").trim();
     const vehiculo = String(payload.vehiculo || "").trim();
     const chofer = String(payload.chofer || "").trim();
+    const encargadoOp = String(payload.encargado_operacion || "").trim();
     const idOdsGeneral = String(payload.id_ods_general || "").trim();
     const nomEvGeneral = String(payload.nombre_evento_general || "").trim();
     const fMontGeneral = _formatearFechaHora(payload.fecha_montaje_general);
@@ -1761,7 +1827,8 @@ function apiCrearCabeceraViaje(payload) {
       ahora,
       "",
       "",
-      1
+      1,
+      encargadoOp
     ]);
 
     const estadoOp = _leerEstadoOperativoCompleto(ssOp);
@@ -1879,11 +1946,12 @@ function apiSubirItemsAViaje(payload) {
         locItem,
         fMontItem,
         cant,
-        cant,
+        0,
         0,
         obsItem,
         estadoItemNuevo,
-        1
+        1,
+        String(it.id_hoja || "").trim()
       ]);
 
       _registrarHistorial(sheetHist, {
@@ -2045,8 +2113,8 @@ function apiDarSalidaViaje(idViaje, usuarioNombre) {
       const esEnvioEvento = infoViaje.tipo_viaje === "ENVIO_EVENTO";
       sheetDet.getRange(d + 1, 16).setValue(esEnvioEvento ? "ENTREGADO_LOCACION" : "EN_RUTA");
 
-      // Si es ENVIO_EVENTO, al salir se descarga automáticamente en LOCACIONES (en el hotel con su ODS)
-      if (esEnvioEvento) {
+      // Si es ENVIO_EVENTO, al salir se descarga automáticamente en LOCACIONES (salvo EXTRA fuera de inventario)
+      if (esEnvioEvento && codArt.toUpperCase() !== "EXTRA" && codArt.toUpperCase() !== "S/C") {
         _modificarStockZona(sheetZonas, {
           zona: "LOCACIONES",
           codigo_art: codArt,
@@ -2097,6 +2165,7 @@ function apiDarSalidaViaje(idViaje, usuarioNombre) {
       sheetViajes.getRange(filaViaje, 11).setValue(ahora);
       sheetViajes.getRange(filaViaje, 12).setValue(ahora);
       sheetViajes.getRange(filaViaje, 13).setValue("Entregado automáticamente en locación: " + infoViaje.destino);
+      _actualizarEstadoHojasDeViaje(ssOp, target, "ENTREGADA", false);
     } else {
       sheetViajes.getRange(filaViaje, 10).setValue("EN_RUTA");
       sheetViajes.getRange(filaViaje, 11).setValue(ahora);
@@ -2108,7 +2177,8 @@ function apiDarSalidaViaje(idViaje, usuarioNombre) {
       entregado_en_locacion: infoViaje.tipo_viaje === "ENVIO_EVENTO",
       zonas: estadoOp.zonas,
       viajes: estadoOp.viajes,
-      historial: estadoOp.historial
+      historial: estadoOp.historial,
+      hojas_salida: estadoOp.hojas_salida
     };
   } finally {
     lock.releaseLock();
@@ -2225,19 +2295,22 @@ function apiCompletarViaje(payload) {
       const cantRestanteItem = Math.max(0, cantEnCamion - cantTomada);
 
       if (cantTomada > 0) {
-        _modificarStockZona(sheetZonas, {
-          zona: zonaFinalItem,
-          codigo_art: codArt,
-          nombre_art: nomArt,
-          tipo_art: tipoArt,
-          id_ods: idOds,
-          fecha_montaje: fMont,
-          locacion_nombre: locNom,
-          nombre_evento: nomEv,
-          delta: cantTomada
-        });
+        const esExtraItem = (codArt.toUpperCase() === "EXTRA" || codArt.toUpperCase() === "S/C");
+        if (!esExtraItem) {
+          _modificarStockZona(sheetZonas, {
+            zona: zonaFinalItem,
+            codigo_art: codArt,
+            nombre_art: nomArt,
+            tipo_art: tipoArt,
+            id_ods: idOds,
+            fecha_montaje: fMont,
+            locacion_nombre: locNom,
+            nombre_evento: nomEv,
+            delta: cantTomada
+          });
+        }
 
-        const txtRec = "📥 ODS " + idOds + " x " + cantTomada + " (" + nomArt + ") se bajó del vehículo " + infoViaje.vehiculo + " (" + idViaje + ") hacia zona " + zonaFinalItem + (novedadItem ? (" [Novedad: " + novedadItem + "]") : "");
+        const txtRec = (esExtraItem ? "📦 [EXTRA] " : "📥 ") + "ODS " + idOds + " x " + cantTomada + " (" + nomArt + ") se bajó del vehículo " + infoViaje.vehiculo + " (" + idViaje + ") hacia " + zonaFinalItem + (novedadItem ? (" [Novedad: " + novedadItem + "]") : "");
         _registrarHistorial(sheetHist, {
           fecha_hora: ahora,
           id_viaje: idViaje,
@@ -2288,7 +2361,7 @@ function apiCompletarViaje(payload) {
       if (cantRestanteItem > 0) {
         // Descarga parcial: el resto del artículo sigue arriba del vehículo (bodega móvil)
         sheetDet.getRange(d + 1, 12).setValue(cantRestanteItem);
-        sheetDet.getRange(d + 1, 13).setValue(cantRestanteItem);
+        sheetDet.getRange(d + 1, 13).setValue(0);
         if (novedadItem) sheetDet.getRange(d + 1, 15).setValue(novedadItem);
         piezasRestantesEnVehiculo += cantRestanteItem;
       } else {
@@ -2309,6 +2382,7 @@ function apiCompletarViaje(payload) {
       sheetViajes.getRange(filaViaje, 10).setValue("COMPLETADO");
       sheetViajes.getRange(filaViaje, 12).setValue(ahora);
       if (obsGeneral) sheetViajes.getRange(filaViaje, 13).setValue(obsGeneral);
+      _actualizarEstadoHojasDeViaje(ssOp, idViaje, "ENTREGADA", false);
     } else if (obsGeneral) {
       sheetViajes.getRange(filaViaje, 13).setValue(obsGeneral);
     }
@@ -2320,7 +2394,8 @@ function apiCompletarViaje(payload) {
       piezas_restantes: piezasRestantesEnVehiculo,
       zonas: estadoOp.zonas,
       viajes: estadoOp.viajes,
-      historial: estadoOp.historial
+      historial: estadoOp.historial,
+      hojas_salida: estadoOp.hojas_salida
     };
   } finally {
     lock.releaseLock();
@@ -2536,40 +2611,44 @@ function apiCancelarViaje(idViaje, motivo) {
       const fMont = _formatearFechaHora(rd[10]);
       const cantEnv = Number(rd[11]) || 0;
 
-      // Devolver a la zona origen
-      _modificarStockZona(sheetZonas, {
-        zona: zonaOrigen,
-        codigo_art: codArt,
-        nombre_art: nomArt,
-        tipo_art: tipoArt,
-        id_ods: idOds,
-        fecha_montaje: fMont,
-        locacion_nombre: locNom,
-        nombre_evento: nomEv,
-        delta: cantEnv
-      });
-
-      // Si ya estaba EN_RUTA y era ENVIO_EVENTO, quitar de LOCACIONES
-      if ((infoViaje.estado === "EN_RUTA" || infoViaje.estado === "EN_CURSO") && infoViaje.tipo_viaje === "ENVIO_EVENTO") {
+      // Devolver a la zona origen (salvo EXTRA fuera de inventario)
+      if (codArt.toUpperCase() !== "EXTRA" && codArt.toUpperCase() !== "S/C") {
         _modificarStockZona(sheetZonas, {
-          zona: "LOCACIONES",
+          zona: zonaOrigen,
           codigo_art: codArt,
           nombre_art: nomArt,
           tipo_art: tipoArt,
           id_ods: idOds,
           fecha_montaje: fMont,
-          locacion_nombre: infoViaje.destino,
+          locacion_nombre: locNom,
           nombre_evento: nomEv,
-          delta: -cantEnv
+          delta: cantEnv
         });
+
+        // Si ya estaba EN_RUTA y era ENVIO_EVENTO, quitar de LOCACIONES
+        if ((infoViaje.estado === "EN_RUTA" || infoViaje.estado === "EN_CURSO") && infoViaje.tipo_viaje === "ENVIO_EVENTO") {
+          _modificarStockZona(sheetZonas, {
+            zona: "LOCACIONES",
+            codigo_art: codArt,
+            nombre_art: nomArt,
+            tipo_art: tipoArt,
+            id_ods: idOds,
+            fecha_montaje: fMont,
+            locacion_nombre: infoViaje.destino,
+            nombre_evento: nomEv,
+            delta: -cantEnv
+          });
+        }
       }
 
       sheetDet.getRange(d + 1, 16).setValue("CANCELADO");
+      sheetDet.getRange(d + 1, 17).setValue(0);
     }
 
     sheetViajes.getRange(filaViaje, 10).setValue("CANCELADO");
     sheetViajes.getRange(filaViaje, 12).setValue(ahora);
     sheetViajes.getRange(filaViaje, 13).setValue(String(motivo || "Viaje cancelado"));
+    _actualizarEstadoHojasDeViaje(ssOp, target, "PREPARADA", true);
 
     _registrarHistorial(sheetHist, {
       fecha_hora: ahora,
@@ -2598,7 +2677,8 @@ function apiCancelarViaje(idViaje, motivo) {
       exito: true,
       zonas: estadoOp.zonas,
       viajes: estadoOp.viajes,
-      historial: estadoOp.historial
+      historial: estadoOp.historial,
+      hojas_salida: estadoOp.hojas_salida
     };
   } finally {
     lock.releaseLock();
@@ -4194,9 +4274,8 @@ function _leerItemsEnRutaActivos(ssOp, codigoFiltroRaw) {
       if (!codUpper || codUpper === "EXTRA" || codUpper === "S/C") continue;
       if (codFiltro && codUpper !== codFiltro) continue;
 
-      const cantEnv = Number(rd[11]) || 0;
-      const cantRec = Number(rd[12]) || 0;
-      const cantRestante = Math.max(0, cantEnv - cantRec);
+      // Para filas activas en EN_CARGA o EN_RUTA, col 12 (cant_enviada) siempre contiene el saldo exacto actual arriba del vehículo
+      const cantRestante = Math.max(0, Number(rd[11]) || 0);
       if (cantRestante <= 0) continue;
 
       resultado.push({
@@ -4333,12 +4412,39 @@ function apiObtenerTableroZonasKardex() {
       }
     }
 
-    // 4. En Ruta (VIAJES + VIAJES_DETALLE activos)
+    // 4. En Ruta (VIAJES + VIAJES_DETALLE activos) + Mapa de fotos de vehículos (VEHICULO Col C)
+    const mapaFotosVeh = {};
+    try {
+      const ssCatV = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_CATALOGOS);
+      const sheetVehK = ssCatV.getSheetByName("VEHICULO");
+      if (sheetVehK && sheetVehK.getLastRow() > 1) {
+        const dVehK = sheetVehK.getDataRange().getValues();
+        for (let v = 1; v < dVehK.length; v++) {
+          const nomV = _limpiarTextoKardex(dVehK[v][1]).toUpperCase();
+          const idVCol = _limpiarTextoKardex(dVehK[v][0]).toUpperCase();
+          const rawF = _limpiarTextoKardex(dVehK[v][2]);
+          if (!rawF) continue;
+          let fotoIdLimpio = "";
+          if (rawF.indexOf("http") === 0) {
+            const mv = rawF.match(/[-\w]{25,}/);
+            if (mv) fotoIdLimpio = mv[0];
+          } else if (/^[-\w]{20,}$/.test(rawF)) {
+            fotoIdLimpio = rawF;
+          }
+          if (fotoIdLimpio) {
+            if (nomV) mapaFotosVeh[nomV] = fotoIdLimpio;
+            if (idVCol) mapaFotosVeh[idVCol] = fotoIdLimpio;
+          }
+        }
+      }
+    } catch (eVehF) {}
+
     const itemsRutaRaw = _leerItemsEnRutaActivos(ssOp, "");
     let totalPiezasRuta = 0;
     const viajesSet = {};
     const itemsRuta = itemsRutaRaw.map(function (it) {
       const codUpper = _limpiarTextoKardex(it.codigo_art).toUpperCase();
+      const vehUpper = _limpiarTextoKardex(it.vehiculo).toUpperCase();
       const infoOds = it.id_ods && mapaOds[it.id_ods] ? mapaOds[it.id_ods] : null;
       totalPiezasRuta += Number(it.cantidad) || 0;
       if (it.id_viaje) viajesSet[it.id_viaje] = true;
@@ -4349,6 +4455,7 @@ function apiObtenerTableroZonasKardex() {
         bodega_origen: it.bodega_origen,
         destino: it.destino,
         vehiculo: it.vehiculo,
+        vehiculo_foto_id: mapaFotosVeh[vehUpper] || "",
         chofer: it.chofer,
         fecha_salida: it.fecha_salida,
         codigo_art: it.codigo_art,
@@ -4378,5 +4485,936 @@ function apiObtenerTableroZonasKardex() {
     };
   } catch (err) {
     return { exito: false, error: String(err && err.message ? err.message : err) };
+  }
+}
+
+/**
+ * ============================================================================
+ * 14. HOJAS DE SALIDA PREPARADAS (PRE-DESPACHO EN ALISTAMIENTO -> VEHÍCULO)
+ * ============================================================================
+ */
+function _leerHojasSalidaSegura(ssOp) {
+  const resultado = [];
+  try {
+    const sheetH = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.HOJAS_SALIDA.NOMBRE);
+    if (!sheetH || sheetH.getLastRow() <= 1) return resultado;
+
+    const detallesPorHoja = {};
+    const sheetDet = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.HOJAS_SALIDA_DETALLE.NOMBRE);
+    if (sheetDet && sheetDet.getLastRow() > 1) {
+      const dDet = sheetDet.getDataRange().getValues();
+      for (let i = 1; i < dDet.length; i++) {
+        const rd = dDet[i];
+        const idItem = _limpiarTextoKardex(rd[0]);
+        const idHoja = _limpiarTextoKardex(rd[1]);
+        const actD = rd[13];
+        if (!idItem || !idHoja || actD === 0 || String(actD) === "0" || String(actD).toUpperCase() === "FALSE") continue;
+        if (!detallesPorHoja[idHoja]) detallesPorHoja[idHoja] = [];
+        detallesPorHoja[idHoja].push({
+          id_item_hoja: idItem,
+          id_hoja: idHoja,
+          es_extra: (rd[2] === true || rd[2] === 1 || String(rd[2]).toUpperCase() === "TRUE" || String(rd[2]) === "1"),
+          requiere_retorno: (rd[3] === true || rd[3] === 1 || String(rd[3]).toUpperCase() === "TRUE" || String(rd[3]) === "1"),
+          codigo_art: _limpiarTextoKardex(rd[4]),
+          nombre_art: _limpiarTextoKardex(rd[5]),
+          tipo_art: _limpiarTextoKardex(rd[6] || "MOBILIARIO"),
+          id_ods: _limpiarTextoKardex(rd[7]),
+          fecha_montaje: _formatearFechaHora(rd[8]),
+          locacion_nombre: _limpiarTextoKardex(rd[9]),
+          nombre_evento: _limpiarTextoKardex(rd[10]),
+          cantidad: Number(rd[11]) || 0,
+          observaciones: _limpiarTextoKardex(rd[12])
+        });
+      }
+    }
+
+    const dH = sheetH.getDataRange().getValues();
+    for (let h = 1; h < dH.length; h++) {
+      const rh = dH[h];
+      const idHoja = _limpiarTextoKardex(rh[0]);
+      const actH = rh[15];
+      if (!idHoja || actH === 0 || String(actH) === "0" || String(actH).toUpperCase() === "FALSE") continue;
+      resultado.push({
+        id_hoja: idHoja,
+        zona_origen: _limpiarTextoKardex(rh[1]).toUpperCase(),
+        bodega_origen: _limpiarTextoKardex(rh[2]).toUpperCase(),
+        etiqueta: _limpiarTextoKardex(rh[3]),
+        estado: _limpiarTextoKardex(rh[4] || "PREPARADA").toUpperCase(),
+        id_viaje: _limpiarTextoKardex(rh[5]),
+        destino_heredado: _limpiarTextoKardex(rh[6]),
+        zona_destino: _limpiarTextoKardex(rh[7]),
+        vehiculo_heredado: _limpiarTextoKardex(rh[8]),
+        chofer_heredado: _limpiarTextoKardex(rh[9]),
+        fecha_salida: _formatearFechaHora(rh[10]),
+        creado_por: _limpiarTextoKardex(rh[11]),
+        email_creador: _limpiarTextoKardex(rh[12]),
+        fecha_creacion: _formatearFechaHora(rh[13]),
+        ultima_mod: _formatearFechaHora(rh[14]),
+        items: detallesPorHoja[idHoja] || []
+      });
+    }
+
+    const ordenEst = { PREPARADA: 0, CARGADA: 1, ENTREGADA: 2, CON_FALTANTE: 3, CANCELADA: 4 };
+    resultado.sort(function (a, b) {
+      const pa = ordenEst[a.estado] !== undefined ? ordenEst[a.estado] : 9;
+      const pb = ordenEst[b.estado] !== undefined ? ordenEst[b.estado] : 9;
+      if (pa !== pb) return pa - pb;
+      return String(b.ultima_mod || b.fecha_creacion || "").localeCompare(String(a.ultima_mod || a.fecha_creacion || ""));
+    });
+  } catch (e) {
+    Logger.log("Aviso leyendo HOJAS_SALIDA: " + e.message);
+  }
+  return resultado;
+}
+
+function _validarPermisoZonaServidor(ssOp, emailRaw, zonaObjetivoRaw) {
+  const email = String(emailRaw || "").trim().toLowerCase();
+  if (!email) {
+    return { permitido: false, error: "Debes iniciar sesión con un usuario autorizado en PERMISOS." };
+  }
+  const permisos = _leerHojaPermisosSegura(ssOp);
+  const filasUsr = permisos.filter(function (p) {
+    return String(p.usuario || "").trim().toLowerCase() === email;
+  });
+  if (filasUsr.length === 0) {
+    return { permitido: false, error: "Tu usuario (" + email + ") no está autorizado en PERMISOS." };
+  }
+
+  const zObj = String(zonaObjetivoRaw || "").trim().toUpperCase();
+  if (!zObj) return { permitido: true };
+  const bObj = _obtenerBodegaBaseDeZona(zObj);
+
+  for (let i = 0; i < filasUsr.length; i++) {
+    const b = String(filasUsr[i].bodega || "").trim().toUpperCase();
+    const z = String(filasUsr[i].zona || "").trim().toUpperCase();
+    if ((!b && !z) || b === "TODAS" || b === "TODOS" || b === "ADMIN" || b === "GENERAL" || z === "TODAS") {
+      return { permitido: true };
+    }
+    if (z && z === zObj) return { permitido: true };
+    if (!z && b && b === bObj) return { permitido: true };
+    if (zObj === "BONFIL" && (b === "BONFIL" || z.indexOf("BONFIL") === 0)) return { permitido: true };
+  }
+  return { permitido: false, error: "Tu usuario no tiene permiso para operar la zona " + zObj + "." };
+}
+
+function _claveItemZonaHoja(zona, codArt, idOds) {
+  return String(zona || "").trim().toUpperCase() + "|" + String(codArt || "").trim().toUpperCase() + "|" + String(idOds || "").trim().toUpperCase();
+}
+
+function _obtenerMapaStockZonasServidor(sheetZonas) {
+  const mapa = {};
+  if (!sheetZonas || sheetZonas.getLastRow() <= 1) return mapa;
+  const datos = sheetZonas.getDataRange().getValues();
+  for (let i = 1; i < datos.length; i++) {
+    const r = datos[i];
+    if (r[12] === 0 || String(r[12]) === "0") continue;
+    const cant = Number(r[6]) || 0;
+    if (cant <= 0) continue;
+    const k = _claveItemZonaHoja(r[1], r[3], r[7]);
+    mapa[k] = (mapa[k] || 0) + cant;
+  }
+  return mapa;
+}
+
+function _obtenerMapaComprometidoHojasPreparadas(ssOp, idHojaExcluir) {
+  const mapa = {};
+  const excl = String(idHojaExcluir || "").trim();
+  const hojas = _leerHojasSalidaSegura(ssOp);
+  for (let i = 0; i < hojas.length; i++) {
+    const h = hojas[i];
+    if (h.estado !== "PREPARADA") continue;
+    if (excl && h.id_hoja === excl) continue;
+    for (let j = 0; j < h.items.length; j++) {
+      const it = h.items[j];
+      if (it.es_extra) continue;
+      const k = _claveItemZonaHoja(h.zona_origen, it.codigo_art, it.id_ods);
+      mapa[k] = (mapa[k] || 0) + (Number(it.cantidad) || 0);
+    }
+  }
+  return mapa;
+}
+
+function _generarFolioHojaSalida(sheetHojas) {
+  const hoyIso = _hoyIso().replace(/-/g, "");
+  const prefijo = "HS-" + hoyIso + "-";
+  let maxSeq = 0;
+  if (sheetHojas && sheetHojas.getLastRow() > 1) {
+    const colIds = sheetHojas.getRange(2, 1, sheetHojas.getLastRow() - 1, 1).getValues();
+    for (let k = 0; k < colIds.length; k++) {
+      const val = String(colIds[k][0] || "").trim();
+      if (val.indexOf(prefijo) === 0) {
+        const n = parseInt(val.substring(prefijo.length), 10) || 0;
+        if (n > maxSeq) maxSeq = n;
+      }
+    }
+  }
+  const seqStr = String(maxSeq + 1);
+  return prefijo + (seqStr.length === 1 ? "00" + seqStr : (seqStr.length === 2 ? "0" + seqStr : seqStr));
+}
+
+function _actualizarEstadoHojasDeViaje(ssOp, idViaje, nuevoEstado, limpiarViaje) {
+  const sheetH = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.HOJAS_SALIDA.NOMBRE);
+  if (!sheetH || sheetH.getLastRow() <= 1) return;
+  const targetV = String(idViaje || "").trim();
+  if (!targetV) return;
+  const ahora = _ahoraStr();
+  const datos = sheetH.getDataRange().getValues();
+  for (let i = 1; i < datos.length; i++) {
+    if (String(datos[i][5] || "").trim() === targetV && datos[i][15] !== 0 && String(datos[i][15]) !== "0") {
+      sheetH.getRange(i + 1, 5).setValue(nuevoEstado);
+      if (limpiarViaje) {
+        sheetH.getRange(i + 1, 6, 1, 6).setValues([["", "", "", "", "", ""]]);
+      }
+      sheetH.getRange(i + 1, 15).setValue(ahora);
+    }
+  }
+}
+
+function apiGuardarHojaSalida(payload) {
+  const lock = LockService.getScriptLock();
+  const locked = lock.tryLock(15000);
+  if (!locked) {
+    return { exito: false, error: "El servidor está procesando otra operación. Intenta en unos segundos." };
+  }
+  try {
+    const p = payload || {};
+    const idHojaEdit = _limpiarTextoKardex(p.id_hoja);
+    const zonaOrigen = _limpiarTextoKardex(p.zona_origen).toUpperCase();
+    const etiqueta = _sanitizarCeldaSeguraStock(p.etiqueta || "", 100);
+    const creadoPor = _sanitizarCeldaSeguraStock(p.creado_por || "", 100);
+    const emailCreador = String(p.email_creador || "").trim().toLowerCase();
+    const itemsRaw = Array.isArray(p.items) ? p.items : [];
+
+    if (!zonaOrigen || zonaOrigen === "LOCACIONES") {
+      return { exito: false, error: "Selecciona una Zona de Alistamiento válida para la Hoja de Salida." };
+    }
+    if (itemsRaw.length === 0) {
+      return { exito: false, error: "Agrega al menos 1 artículo (o EXTRA) a la Hoja de Salida." };
+    }
+
+    const ssOp = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_OPERACION);
+    _garantizarHojasOperacion(ssOp);
+
+    const perm = _validarPermisoZonaServidor(ssOp, emailCreador, zonaOrigen);
+    if (!perm.permitido) {
+      return { exito: false, error: perm.error };
+    }
+
+    const sheetH = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.HOJAS_SALIDA.NOMBRE);
+    const sheetDet = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.HOJAS_SALIDA_DETALLE.NOMBRE);
+    const sheetZonas = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.ZONAS.NOMBRE);
+
+    let filaHoja = -1;
+    if (idHojaEdit) {
+      const dH = sheetH.getDataRange().getValues();
+      for (let i = 1; i < dH.length; i++) {
+        if (_limpiarTextoKardex(dH[i][0]) === idHojaEdit && dH[i][15] !== 0 && String(dH[i][15]) !== "0") {
+          const estActual = _limpiarTextoKardex(dH[i][4]).toUpperCase();
+          if (estActual !== "PREPARADA") {
+            return { exito: false, error: "Solo se pueden editar hojas en estado PREPARADA (esta hoja está " + estActual + ")." };
+          }
+          filaHoja = i + 1;
+          break;
+        }
+      }
+      if (filaHoja === -1) {
+        return { exito: false, error: "No se encontró la hoja " + idHojaEdit + "." };
+      }
+    }
+
+    // Validar cantidades solicitadas contra stock real en zona menos otras hojas PREPARADAS
+    const stockZonaMapa = _obtenerMapaStockZonasServidor(sheetZonas);
+    const compMapa = _obtenerMapaComprometidoHojasPreparadas(ssOp, idHojaEdit);
+    const reqPorClave = {};
+    const itemsLimpios = [];
+
+    for (let k = 0; k < itemsRaw.length; k++) {
+      const it = itemsRaw[k] || {};
+      const esExtra = !!it.es_extra;
+      const cant = parseInt(it.cantidad, 10) || 0;
+      const cod = esExtra ? "EXTRA" : _limpiarTextoKardex(it.codigo_art).toUpperCase();
+      const nom = _sanitizarCeldaSeguraStock(it.nombre_art || "", 160);
+      if (cant <= 0 || !nom) {
+        return { exito: false, error: "Cada renglón debe tener descripción y cantidad mayor a 0." };
+      }
+      const idOds = _sanitizarCeldaSeguraStock(it.id_ods || (esExtra ? "EXTRA" : ""), 40);
+      if (!esExtra) {
+        if (!cod) return { exito: false, error: "Falta código de artículo en un renglón de inventario." };
+        const clv = _claveItemZonaHoja(zonaOrigen, cod, idOds);
+        reqPorClave[clv] = (reqPorClave[clv] || 0) + cant;
+        const stockReal = stockZonaMapa[clv] || 0;
+        const yaComp = compMapa[clv] || 0;
+        const disp = Math.max(0, stockReal - yaComp);
+        if (reqPorClave[clv] > disp) {
+          return {
+            exito: false,
+            error: "Stock insuficiente en " + zonaOrigen + " para " + cod + " (ODS #" + idOds + "): solicitas " + reqPorClave[clv] + " pero hay " + disp + " disponibles (" + yaComp + " apartadas en otras hojas)."
+          };
+        }
+      }
+      itemsLimpios.push({
+        es_extra: esExtra,
+        requiere_retorno: esExtra ? !!it.requiere_retorno : false,
+        codigo_art: cod,
+        nombre_art: nom,
+        tipo_art: _sanitizarCeldaSeguraStock(it.tipo_art || (esExtra ? "EXTRA" : "MOBILIARIO"), 60),
+        id_ods: idOds,
+        fecha_montaje: _formatearFechaHora(it.fecha_montaje || ""),
+        locacion_nombre: _sanitizarCeldaSeguraStock(it.locacion_nombre || "", 120),
+        nombre_evento: _sanitizarCeldaSeguraStock(it.nombre_evento || "", 120),
+        cantidad: cant,
+        observaciones: _sanitizarCeldaSeguraStock(it.observaciones || "", 240)
+      });
+    }
+
+    const ahora = _ahoraStr();
+    const bodegaOrigen = _obtenerBodegaBaseDeZona(zonaOrigen);
+    let idHojaFinal = idHojaEdit;
+
+    if (filaHoja > 0) {
+      // Actualizar cabecera y soft-delete renglones previos
+      sheetH.getRange(filaHoja, 4).setValue(etiqueta);
+      sheetH.getRange(filaHoja, 15).setValue(ahora);
+      if (sheetDet.getLastRow() > 1) {
+        const dDet = sheetDet.getDataRange().getValues();
+        for (let r = 1; r < dDet.length; r++) {
+          if (_limpiarTextoKardex(dDet[r][1]) === idHojaFinal && dDet[r][13] !== 0 && String(dDet[r][13]) !== "0") {
+            sheetDet.getRange(r + 1, 14).setValue(0);
+          }
+        }
+      }
+    } else {
+      idHojaFinal = _generarFolioHojaSalida(sheetH);
+      sheetH.appendRow([
+        idHojaFinal,
+        zonaOrigen,
+        bodegaOrigen,
+        etiqueta,
+        "PREPARADA",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        creadoPor || emailCreador || "Usuario",
+        emailCreador,
+        ahora,
+        ahora,
+        1
+      ]);
+    }
+
+    const ts = new Date().getTime();
+    for (let m = 0; m < itemsLimpios.length; m++) {
+      const it = itemsLimpios[m];
+      sheetDet.appendRow([
+        idHojaFinal + "-I" + ts + "-" + m,
+        idHojaFinal,
+        it.es_extra ? 1 : 0,
+        it.requiere_retorno ? 1 : 0,
+        it.codigo_art,
+        it.nombre_art,
+        it.tipo_art,
+        it.id_ods,
+        it.fecha_montaje,
+        it.locacion_nombre,
+        it.nombre_evento,
+        it.cantidad,
+        it.observaciones,
+        1
+      ]);
+    }
+
+    SpreadsheetApp.flush();
+    const estadoOp = _leerEstadoOperativoCompleto(ssOp);
+    return {
+      exito: true,
+      id_hoja: idHojaFinal,
+      zonas: estadoOp.zonas,
+      hojas_salida: estadoOp.hojas_salida
+    };
+  } catch (err) {
+    return { exito: false, error: String(err && err.message ? err.message : err) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function apiCancelarHojaSalida(payload) {
+  const lock = LockService.getScriptLock();
+  const locked = lock.tryLock(15000);
+  if (!locked) return { exito: false, error: "Servidor ocupado. Intenta nuevamente." };
+  try {
+    const p = payload || {};
+    const idHoja = _limpiarTextoKardex(p.id_hoja);
+    const emailUsr = String(p.email_usuario || "").trim().toLowerCase();
+    if (!idHoja) return { exito: false, error: "Folio de hoja inválido." };
+
+    const ssOp = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_OPERACION);
+    _garantizarHojasOperacion(ssOp);
+    const sheetH = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.HOJAS_SALIDA.NOMBRE);
+    if (!sheetH || sheetH.getLastRow() <= 1) return { exito: false, error: "No existen hojas de salida." };
+
+    const dH = sheetH.getDataRange().getValues();
+    let fila = -1;
+    let zonaOrig = "";
+    let estadoAct = "";
+    for (let i = 1; i < dH.length; i++) {
+      if (_limpiarTextoKardex(dH[i][0]) === idHoja && dH[i][15] !== 0 && String(dH[i][15]) !== "0") {
+        fila = i + 1;
+        zonaOrig = _limpiarTextoKardex(dH[i][1]).toUpperCase();
+        estadoAct = _limpiarTextoKardex(dH[i][4]).toUpperCase();
+        break;
+      }
+    }
+    if (fila === -1) return { exito: false, error: "Hoja no encontrada." };
+    if (estadoAct !== "PREPARADA") {
+      return { exito: false, error: "Solo se pueden cancelar hojas en estado PREPARADA (esta hoja está " + estadoAct + ")." };
+    }
+    const perm = _validarPermisoZonaServidor(ssOp, emailUsr, zonaOrig);
+    if (!perm.permitido) return { exito: false, error: perm.error };
+
+    sheetH.getRange(fila, 5).setValue("CANCELADA");
+    sheetH.getRange(fila, 15).setValue(_ahoraStr());
+    SpreadsheetApp.flush();
+
+    return {
+      exito: true,
+      id_hoja: idHoja,
+      hojas_salida: _leerHojasSalidaSegura(ssOp)
+    };
+  } catch (err) {
+    return { exito: false, error: String(err && err.message ? err.message : err) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function apiSubirHojaAViaje(payload) {
+  const lock = LockService.getScriptLock();
+  const locked = lock.tryLock(15000);
+  if (!locked) return { exito: false, error: "Servidor ocupado. Intenta nuevamente en unos segundos." };
+  try {
+    const p = payload || {};
+    const idViaje = _limpiarTextoKardex(p.id_viaje);
+    const idHojaExistente = _limpiarTextoKardex(p.id_hoja);
+    const zonaOrigenParam = _limpiarTextoKardex(p.zona_origen).toUpperCase();
+    const zonaDestinoElegida = _limpiarTextoKardex(p.zona_destino).toUpperCase();
+    const etiquetaParam = _sanitizarCeldaSeguraStock(p.etiqueta || "", 100);
+    const emailUsr = String(p.email_usuario || p.email_creador || "").trim().toLowerCase();
+    const nomUsr = _sanitizarCeldaSeguraStock(p.usuario_nombre || p.creado_por || "", 100);
+    const itemsEditados = Array.isArray(p.items) ? p.items : null;
+
+    if (!idViaje) return { exito: false, error: "Falta indicar el vehículo/viaje destino." };
+
+    const ssOp = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_OPERACION);
+    _garantizarHojasOperacion(ssOp);
+    const sheetViajes = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.VIAJES.NOMBRE);
+    const sheetDetV = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.VIAJES_DETALLE.NOMBRE);
+    const sheetZonas = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.ZONAS.NOMBRE);
+    const sheetHist = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.HISTORIAL.NOMBRE);
+    const sheetH = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.HOJAS_SALIDA.NOMBRE);
+    const sheetDetH = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.HOJAS_SALIDA_DETALLE.NOMBRE);
+
+    // 1. Buscar el viaje activo
+    const dV = sheetViajes.getDataRange().getValues();
+    let infoViaje = null;
+    for (let v = 1; v < dV.length; v++) {
+      if (_limpiarTextoKardex(dV[v][0]) === idViaje && dV[v][13] !== 0 && String(dV[v][13]) !== "0") {
+        infoViaje = {
+          tipo_viaje: _limpiarTextoKardex(dV[v][1] || "TRASLADO_BODEGA").toUpperCase(),
+          bodega_origen: _limpiarTextoKardex(dV[v][2]).toUpperCase(),
+          destino: _limpiarTextoKardex(dV[v][3]),
+          id_ods_general: _limpiarTextoKardex(dV[v][4]),
+          nombre_evento_general: _limpiarTextoKardex(dV[v][5]),
+          fecha_montaje_general: _formatearFechaHora(dV[v][6]),
+          vehiculo: _limpiarTextoKardex(dV[v][7]),
+          chofer: _limpiarTextoKardex(dV[v][8]),
+          estado: _limpiarTextoKardex(dV[v][9] || "EN_CARGA").toUpperCase(),
+          fecha_salida: _formatearFechaHora(dV[v][10])
+        };
+        break;
+      }
+    }
+    if (!infoViaje) return { exito: false, error: "No se encontró el viaje " + idViaje + "." };
+    if (infoViaje.estado !== "EN_CARGA" && infoViaje.estado !== "EN_RUTA") {
+      return { exito: false, error: "Solo se pueden subir hojas cuando el vehículo está en Andén o en Ruta." };
+    }
+
+    // 2. Resolver si es hoja preparada existente o creación al momento
+    let filaHoja = -1;
+    let idHojaFinal = idHojaExistente;
+    let zonaOrigenFinal = zonaOrigenParam;
+    let etiquetaFinal = etiquetaParam;
+    let itemsBase = [];
+
+    if (idHojaExistente) {
+      const hojasAll = _leerHojasSalidaSegura(ssOp);
+      const hojaObj = hojasAll.find(function (x) { return x.id_hoja === idHojaExistente; });
+      if (!hojaObj) return { exito: false, error: "No se encontró la Hoja de Salida " + idHojaExistente + "." };
+      if (hojaObj.estado !== "PREPARADA") {
+        return { exito: false, error: "La hoja " + idHojaExistente + " ya no está PREPARADA (estado actual: " + hojaObj.estado + ")." };
+      }
+      zonaOrigenFinal = hojaObj.zona_origen;
+      if (!etiquetaFinal) etiquetaFinal = hojaObj.etiqueta;
+      itemsBase = itemsEditados ? itemsEditados : hojaObj.items;
+
+      const dH = sheetH.getDataRange().getValues();
+      for (let i = 1; i < dH.length; i++) {
+        if (_limpiarTextoKardex(dH[i][0]) === idHojaExistente && dH[i][15] !== 0 && String(dH[i][15]) !== "0") {
+          filaHoja = i + 1;
+          break;
+        }
+      }
+    } else {
+      if (!zonaOrigenFinal || zonaOrigenFinal === "LOCACIONES") {
+        return { exito: false, error: "Selecciona una Zona de Alistamiento válida para crear la hoja." };
+      }
+      itemsBase = itemsEditados || [];
+    }
+
+    if (!itemsBase || itemsBase.length === 0) {
+      return { exito: false, error: "La hoja debe contener al menos 1 artículo para subir al vehículo." };
+    }
+
+    const perm = _validarPermisoZonaServidor(ssOp, emailUsr, zonaOrigenFinal);
+    if (!perm.permitido) return { exito: false, error: perm.error };
+
+    // 3. Validar stock real disponible en ZONAS_ALISTAMIENTO (restando otras hojas PREPARADAS)
+    const stockZonaMapa = _obtenerMapaStockZonasServidor(sheetZonas);
+    const compOtros = _obtenerMapaComprometidoHojasPreparadas(ssOp, idHojaExistente);
+    const reqPorClave = {};
+    const itemsFinales = [];
+
+    for (let k = 0; k < itemsBase.length; k++) {
+      const it = itemsBase[k] || {};
+      const esExtra = !!it.es_extra || String(it.codigo_art || "").toUpperCase() === "EXTRA";
+      const cant = parseInt(it.cantidad, 10) || 0;
+      const cod = esExtra ? "EXTRA" : _limpiarTextoKardex(it.codigo_art).toUpperCase();
+      const nom = _sanitizarCeldaSeguraStock(it.nombre_art || "", 160);
+      if (cant <= 0 || !nom) {
+        return { exito: false, error: "Cada renglón debe tener descripción y cantidad mayor a 0." };
+      }
+      const idOds = _sanitizarCeldaSeguraStock(it.id_ods || infoViaje.id_ods_general || (esExtra ? "EXTRA" : ""), 40);
+      if (!esExtra) {
+        const clv = _claveItemZonaHoja(zonaOrigenFinal, cod, idOds);
+        reqPorClave[clv] = (reqPorClave[clv] || 0) + cant;
+        const stockReal = stockZonaMapa[clv] || 0;
+        const yaComp = compOtros[clv] || 0;
+        const disp = Math.max(0, stockReal - yaComp);
+        if (reqPorClave[clv] > disp) {
+          return {
+            exito: false,
+            error: "No hay suficientes piezas en " + zonaOrigenFinal + " de " + cod + " (ODS #" + idOds + "): solicitas " + reqPorClave[clv] + ", disponibles " + disp + "."
+          };
+        }
+      }
+      itemsFinales.push({
+        es_extra: esExtra,
+        requiere_retorno: esExtra ? !!it.requiere_retorno : false,
+        codigo_art: cod,
+        nombre_art: nom,
+        tipo_art: _sanitizarCeldaSeguraStock(it.tipo_art || (esExtra ? "EXTRA" : "MOBILIARIO"), 60),
+        id_ods: idOds,
+        fecha_montaje: _formatearFechaHora(it.fecha_montaje || infoViaje.fecha_montaje_general || ""),
+        locacion_nombre: infoViaje.tipo_viaje === "ENVIO_EVENTO" ? infoViaje.destino : _sanitizarCeldaSeguraStock(it.locacion_nombre || "", 120),
+        nombre_evento: _sanitizarCeldaSeguraStock(it.nombre_evento || infoViaje.nombre_evento_general || "", 120),
+        cantidad: cant,
+        observaciones: _sanitizarCeldaSeguraStock(it.observaciones || "", 240)
+      });
+    }
+
+    // 4. Guardar o actualizar la Hoja de Salida en HOJAS_SALIDA + HOJAS_SALIDA_DETALLE
+    const ahora = _ahoraStr();
+    const bodegaOrig = _obtenerBodegaBaseDeZona(zonaOrigenFinal);
+    const zonaDestCab = infoViaje.tipo_viaje === "ENVIO_EVENTO"
+      ? "LOCACIONES"
+      : (zonaDestinoElegida || infoViaje.destino);
+
+    if (filaHoja > 0) {
+      sheetH.getRange(filaHoja, 4, 1, 8).setValues([[
+        etiquetaFinal,
+        "CARGADA",
+        idViaje,
+        infoViaje.destino,
+        zonaDestCab,
+        infoViaje.vehiculo,
+        infoViaje.chofer,
+        infoViaje.fecha_salida || ahora
+      ]]);
+      sheetH.getRange(filaHoja, 15).setValue(ahora);
+
+      // Si hubo ajustes justo antes de subir, reemplazar detalle (soft-delete previo)
+      if (itemsEditados) {
+        if (sheetDetH.getLastRow() > 1) {
+          const dDetH = sheetDetH.getDataRange().getValues();
+          for (let r = 1; r < dDetH.length; r++) {
+            if (_limpiarTextoKardex(dDetH[r][1]) === idHojaFinal && dDetH[r][13] !== 0 && String(dDetH[r][13]) !== "0") {
+              sheetDetH.getRange(r + 1, 14).setValue(0);
+            }
+          }
+        }
+        const tsH = new Date().getTime();
+        for (let m = 0; m < itemsFinales.length; m++) {
+          const it = itemsFinales[m];
+          sheetDetH.appendRow([
+            idHojaFinal + "-I" + tsH + "-" + m,
+            idHojaFinal,
+            it.es_extra ? 1 : 0,
+            it.requiere_retorno ? 1 : 0,
+            it.codigo_art,
+            it.nombre_art,
+            it.tipo_art,
+            it.id_ods,
+            it.fecha_montaje,
+            it.locacion_nombre,
+            it.nombre_evento,
+            it.cantidad,
+            it.observaciones,
+            1
+          ]);
+        }
+      }
+    } else {
+      idHojaFinal = _generarFolioHojaSalida(sheetH);
+      sheetH.appendRow([
+        idHojaFinal,
+        zonaOrigenFinal,
+        bodegaOrig,
+        etiquetaFinal || ("Al momento · " + idViaje),
+        "CARGADA",
+        idViaje,
+        infoViaje.destino,
+        zonaDestCab,
+        infoViaje.vehiculo,
+        infoViaje.chofer,
+        infoViaje.fecha_salida || ahora,
+        nomUsr || emailUsr || "Usuario",
+        emailUsr,
+        ahora,
+        ahora,
+        1
+      ]);
+      const tsH2 = new Date().getTime();
+      for (let m = 0; m < itemsFinales.length; m++) {
+        const it = itemsFinales[m];
+        sheetDetH.appendRow([
+          idHojaFinal + "-I" + tsH2 + "-" + m,
+          idHojaFinal,
+          it.es_extra ? 1 : 0,
+          it.requiere_retorno ? 1 : 0,
+          it.codigo_art,
+          it.nombre_art,
+          it.tipo_art,
+          it.id_ods,
+          it.fecha_montaje,
+          it.locacion_nombre,
+          it.nombre_evento,
+          it.cantidad,
+          it.observaciones,
+          1
+        ]);
+      }
+    }
+
+    // 5. Mover automáticamente de ZONAS_ALISTAMIENTO -> VIAJES_DETALLE + HISTORIAL
+    const estadoItemNuevo = infoViaje.estado === "EN_RUTA" ? "EN_RUTA" : "EN_CARGA";
+    const tsV = new Date().getTime();
+
+    for (let j = 0; j < itemsFinales.length; j++) {
+      const it = itemsFinales[j];
+      let zonaDestItem = "LOCACIONES";
+      if (infoViaje.tipo_viaje !== "ENVIO_EVENTO") {
+        if (zonaDestinoElegida) {
+          zonaDestItem = zonaDestinoElegida;
+        } else if (infoViaje.destino.toUpperCase() === "BONFIL") {
+          zonaDestItem = _resolverZonaBonfilPorTipo(it.tipo_art, "");
+        } else {
+          zonaDestItem = infoViaje.destino.toUpperCase();
+        }
+      }
+
+      if (!it.es_extra) {
+        _modificarStockZona(sheetZonas, {
+          zona: zonaOrigenFinal,
+          codigo_art: it.codigo_art,
+          nombre_art: it.nombre_art,
+          tipo_art: it.tipo_art,
+          id_ods: it.id_ods,
+          fecha_montaje: it.fecha_montaje,
+          locacion_nombre: it.locacion_nombre,
+          nombre_evento: it.nombre_evento,
+          delta: -it.cantidad
+        });
+      }
+
+      const idDet = idViaje + "-D" + tsV + "-" + j + "-" + Math.floor(Math.random() * 90 + 10);
+      sheetDetV.appendRow([
+        idDet,
+        idViaje,
+        it.codigo_art,
+        it.nombre_art,
+        it.tipo_art,
+        zonaOrigenFinal,
+        zonaDestItem,
+        it.id_ods,
+        it.nombre_evento,
+        it.locacion_nombre,
+        it.fecha_montaje,
+        it.cantidad,
+        0,
+        0,
+        it.observaciones,
+        estadoItemNuevo,
+        1,
+        idHojaFinal
+      ]);
+
+      _registrarHistorial(sheetHist, {
+        fecha_hora: ahora,
+        id_viaje: idViaje,
+        tipo_movimiento: "CARGA_ANDEN",
+        bodega_origen: infoViaje.bodega_origen,
+        zona_origen: zonaOrigenFinal,
+        bodega_destino: infoViaje.tipo_viaje === "ENVIO_EVENTO" ? "LOCACIONES" : infoViaje.destino,
+        zona_destino: zonaDestItem,
+        id_ods: it.id_ods,
+        nombre_evento: it.nombre_evento,
+        locacion_nombre: it.locacion_nombre,
+        vendedor_nombre: "",
+        fecha_ods: it.fecha_montaje,
+        codigo_art: it.codigo_art,
+        nombre_art: it.nombre_art,
+        cantidad: it.cantidad,
+        vehiculo: infoViaje.vehiculo,
+        chofer: infoViaje.chofer,
+        novedad: it.observaciones,
+        resumen_texto: "[" + idHojaFinal + "] ODS " + it.id_ods + " x " + it.cantidad + " (" + it.nombre_art + ") subido al vehículo " + idViaje + " desde " + zonaOrigenFinal + " → " + zonaDestItem
+      });
+    }
+
+    SpreadsheetApp.flush();
+    const estadoOp = _leerEstadoOperativoCompleto(ssOp);
+    return {
+      exito: true,
+      id_hoja: idHojaFinal,
+      id_viaje: idViaje,
+      zonas: estadoOp.zonas,
+      viajes: estadoOp.viajes,
+      historial: estadoOp.historial,
+      hojas_salida: estadoOp.hojas_salida
+    };
+  } catch (err) {
+    return { exito: false, error: String(err && err.message ? err.message : err) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function apiBajarHojaDeViaje(payload) {
+  const lock = LockService.getScriptLock();
+  const locked = lock.tryLock(15000);
+  if (!locked) return { exito: false, error: "Servidor ocupado. Intenta nuevamente." };
+  try {
+    const p = payload || {};
+    const idViaje = _limpiarTextoKardex(p.id_viaje);
+    const idHoja = _limpiarTextoKardex(p.id_hoja);
+    const emailUsr = String(p.email_usuario || "").trim().toLowerCase();
+    if (!idViaje || !idHoja) return { exito: false, error: "Faltan datos de viaje u hoja." };
+
+    const ssOp = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_OPERACION);
+    _garantizarHojasOperacion(ssOp);
+    const sheetViajes = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.VIAJES.NOMBRE);
+    const sheetDetV = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.VIAJES_DETALLE.NOMBRE);
+    const sheetZonas = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.ZONAS.NOMBRE);
+    const sheetH = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.HOJAS_SALIDA.NOMBRE);
+
+    const dV = sheetViajes.getDataRange().getValues();
+    let estViaje = "";
+    for (let v = 1; v < dV.length; v++) {
+      if (_limpiarTextoKardex(dV[v][0]) === idViaje && dV[v][13] !== 0 && String(dV[v][13]) !== "0") {
+        estViaje = _limpiarTextoKardex(dV[v][9]).toUpperCase();
+        break;
+      }
+    }
+    if (estViaje !== "EN_CARGA") {
+      return { exito: false, error: "Solo puedes bajar una hoja completa mientras el vehículo está en Andén (EN_CARGA)." };
+    }
+
+    const dDet = sheetDetV.getDataRange().getValues();
+    let zonaHoja = "";
+    let countBajados = 0;
+    for (let d = 1; d < dDet.length; d++) {
+      const rd = dDet[d];
+      if (_limpiarTextoKardex(rd[1]) === idViaje && _limpiarTextoKardex(rd[17]) === idHoja && rd[16] !== 0 && String(rd[16]) !== "0") {
+        zonaHoja = _limpiarTextoKardex(rd[5]).toUpperCase();
+        break;
+      }
+    }
+    if (zonaHoja) {
+      const perm = _validarPermisoZonaServidor(ssOp, emailUsr, zonaHoja);
+      if (!perm.permitido) return { exito: false, error: perm.error };
+    }
+
+    for (let d = 1; d < dDet.length; d++) {
+      const rd = dDet[d];
+      if (_limpiarTextoKardex(rd[1]) !== idViaje || _limpiarTextoKardex(rd[17]) !== idHoja) continue;
+      if (rd[16] === 0 || String(rd[16]) === "0") continue;
+
+      const codArt = _limpiarTextoKardex(rd[2]);
+      const cantEnv = Number(rd[11]) || 0;
+      if (codArt.toUpperCase() !== "EXTRA" && codArt.toUpperCase() !== "S/C" && cantEnv > 0) {
+        _modificarStockZona(sheetZonas, {
+          zona: _limpiarTextoKardex(rd[5]),
+          codigo_art: codArt,
+          nombre_art: _limpiarTextoKardex(rd[3]),
+          tipo_art: _limpiarTextoKardex(rd[4]),
+          id_ods: _limpiarTextoKardex(rd[7]),
+          fecha_montaje: _formatearFechaHora(rd[10]),
+          locacion_nombre: _limpiarTextoKardex(rd[9]),
+          nombre_evento: _limpiarTextoKardex(rd[8]),
+          delta: cantEnv
+        });
+      }
+      sheetDetV.getRange(d + 1, 16).setValue("BAJADO_ANDEN");
+      sheetDetV.getRange(d + 1, 17).setValue(0);
+      countBajados++;
+    }
+
+    // Devolver la Hoja a estado PREPARADA
+    const dH = sheetH.getDataRange().getValues();
+    for (let h = 1; h < dH.length; h++) {
+      if (_limpiarTextoKardex(dH[h][0]) === idHoja && dH[h][15] !== 0 && String(dH[h][15]) !== "0") {
+        sheetH.getRange(h + 1, 5).setValue("PREPARADA");
+        sheetH.getRange(h + 1, 6, 1, 6).setValues([["", "", "", "", "", ""]]);
+        sheetH.getRange(h + 1, 15).setValue(_ahoraStr());
+        break;
+      }
+    }
+
+    SpreadsheetApp.flush();
+    const estadoOp = _leerEstadoOperativoCompleto(ssOp);
+    return {
+      exito: true,
+      bajados: countBajados,
+      zonas: estadoOp.zonas,
+      viajes: estadoOp.viajes,
+      historial: estadoOp.historial,
+      hojas_salida: estadoOp.hojas_salida
+    };
+  } catch (err) {
+    return { exito: false, error: String(err && err.message ? err.message : err) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function apiAjustarItemEnViaje(payload) {
+  const lock = LockService.getScriptLock();
+  const locked = lock.tryLock(15000);
+  if (!locked) return { exito: false, error: "Servidor ocupado. Intenta nuevamente." };
+  try {
+    const p = payload || {};
+    const idViaje = _limpiarTextoKardex(p.id_viaje);
+    const idDet = _limpiarTextoKardex(p.id_det);
+    const nuevaCant = parseInt(p.nueva_cantidad, 10) || 0;
+    const nuevaObs = _sanitizarCeldaSeguraStock(p.nueva_observacion !== undefined ? p.nueva_observacion : "", 240);
+    const nuevaZonaDest = _limpiarTextoKardex(p.nueva_zona_destino).toUpperCase();
+    const emailUsr = String(p.email_usuario || "").trim().toLowerCase();
+
+    if (!idViaje || !idDet || nuevaCant <= 0) {
+      return { exito: false, error: "Ingresa una cantidad válida mayor a 0." };
+    }
+
+    const ssOp = SpreadsheetApp.openById(EYS_CONFIG.IDS.SS_OPERACION);
+    _garantizarHojasOperacion(ssOp);
+    const sheetViajes = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.VIAJES.NOMBRE);
+    const sheetDetV = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.VIAJES_DETALLE.NOMBRE);
+    const sheetZonas = ssOp.getSheetByName(EYS_CONFIG.HOJAS_OP.ZONAS.NOMBRE);
+
+    const dV = sheetViajes.getDataRange().getValues();
+    let estViaje = "";
+    for (let v = 1; v < dV.length; v++) {
+      if (_limpiarTextoKardex(dV[v][0]) === idViaje && dV[v][13] !== 0 && String(dV[v][13]) !== "0") {
+        estViaje = _limpiarTextoKardex(dV[v][9]).toUpperCase();
+        break;
+      }
+    }
+    if (estViaje !== "EN_CARGA") {
+      return { exito: false, error: "Solo se pueden ajustar cantidades mientras el vehículo está en Andén (EN_CARGA)." };
+    }
+
+    const dDet = sheetDetV.getDataRange().getValues();
+    let filaDet = -1;
+    let rdTarget = null;
+    for (let d = 1; d < dDet.length; d++) {
+      if (_limpiarTextoKardex(dDet[d][0]) === idDet && _limpiarTextoKardex(dDet[d][1]) === idViaje && dDet[d][16] !== 0 && String(dDet[d][16]) !== "0") {
+        filaDet = d + 1;
+        rdTarget = dDet[d];
+        break;
+      }
+    }
+    if (filaDet === -1 || !rdTarget) {
+      return { exito: false, error: "Renglón no encontrado en el vehículo." };
+    }
+
+    const codArt = _limpiarTextoKardex(rdTarget[2]);
+    const nomArt = _limpiarTextoKardex(rdTarget[3]);
+    const tipoArt = _limpiarTextoKardex(rdTarget[4]);
+    const zonaOrig = _limpiarTextoKardex(rdTarget[5]).toUpperCase();
+    const idOds = _limpiarTextoKardex(rdTarget[7]);
+    const nomEv = _limpiarTextoKardex(rdTarget[8]);
+    const locNom = _limpiarTextoKardex(rdTarget[9]);
+    const fMont = _formatearFechaHora(rdTarget[10]);
+    const cantActual = Number(rdTarget[11]) || 0;
+    const esExtra = (codArt.toUpperCase() === "EXTRA" || codArt.toUpperCase() === "S/C");
+
+    const perm = _validarPermisoZonaServidor(ssOp, emailUsr, zonaOrig);
+    if (!perm.permitido) return { exito: false, error: perm.error };
+
+    const diff = nuevaCant - cantActual; // >0 necesita más de zona; <0 devuelve a zona
+    if (!esExtra && diff !== 0) {
+      if (diff > 0) {
+        const stockZonaMapa = _obtenerMapaStockZonasServidor(sheetZonas);
+        const compMapa = _obtenerMapaComprometidoHojasPreparadas(ssOp, "");
+        const clv = _claveItemZonaHoja(zonaOrig, codArt, idOds);
+        const disp = Math.max(0, (stockZonaMapa[clv] || 0) - (compMapa[clv] || 0));
+        if (diff > disp) {
+          return { exito: false, error: "Solo hay " + disp + " pieza(s) adicionales disponibles en " + zonaOrig + " para aumentar este renglón." };
+        }
+      }
+      _modificarStockZona(sheetZonas, {
+        zona: zonaOrig,
+        codigo_art: codArt,
+        nombre_art: nomArt,
+        tipo_art: tipoArt,
+        id_ods: idOds,
+        fecha_montaje: fMont,
+        locacion_nombre: locNom,
+        nombre_evento: nomEv,
+        delta: -diff
+      });
+    }
+
+    sheetDetV.getRange(filaDet, 12).setValue(nuevaCant);
+    sheetDetV.getRange(filaDet, 15).setValue(nuevaObs);
+    if (nuevaZonaDest) {
+      sheetDetV.getRange(filaDet, 7).setValue(nuevaZonaDest);
+    }
+
+    SpreadsheetApp.flush();
+    const estadoOp = _leerEstadoOperativoCompleto(ssOp);
+    return {
+      exito: true,
+      zonas: estadoOp.zonas,
+      viajes: estadoOp.viajes,
+      historial: estadoOp.historial,
+      hojas_salida: estadoOp.hojas_salida
+    };
+  } catch (err) {
+    return { exito: false, error: String(err && err.message ? err.message : err) };
+  } finally {
+    lock.releaseLock();
   }
 }

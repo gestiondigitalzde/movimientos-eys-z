@@ -1063,7 +1063,45 @@
           </div>
         </div>
 
+        <!-- SUB-BARRA DE ZONA: ARTÍCULOS vs HOJAS DE SALIDA + LOTE DE ETIQUETAS BLUETOOTH -->
+        <div id="barra-subvista-zona" class="bg-card rounded-4 border border-theme p-2 px-3 mb-3 shadow-sm d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold" id="tab-zona-articulos" onclick="cambiarSubvistaZona('ARTICULOS')">
+              <i class="bi bi-box-seam-fill me-1"></i>Artículos en Zona
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" id="tab-zona-hojas" onclick="cambiarSubvistaZona('HOJAS')">
+              <i class="bi bi-clipboard2-check-fill me-1"></i>Hojas de Salida
+              <span class="badge bg-warning text-dark rounded-pill ms-1" id="badge-count-hojas-zona">0</span>
+            </button>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3 fw-bold" id="btn-lote-etiquetas-zona" onclick="abrirModalLoteEtiquetasBT()">
+              <i class="bi bi-tags-fill me-1"></i>Etiquetas en Lote <span id="badge-lote-etq-sel" class="badge bg-dark rounded-pill ms-1 d-none">0</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-xs" id="btn-nueva-hoja-zona" onclick="abrirModalNuevaHojaSalidaZona()">
+              <i class="bi bi-file-earmark-plus-fill me-1"></i>Nueva Hoja de Salida
+            </button>
+          </div>
+        </div>
+
         <div id="contenedor-items-zona" class="d-flex flex-column gap-2 pb-5"></div>
+
+        <!-- SUB-VISTA: BANDEJA E HISTORIAL DE HOJAS DE SALIDA -->
+        <div id="contenedor-hojas-salida-zona" class="d-none pb-5">
+          <div class="bg-card rounded-4 border border-theme p-3 mb-3 shadow-sm">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+              <div class="d-flex align-items-center gap-1 flex-wrap" id="filtros-estado-hojas">
+                <button type="button" class="btn btn-sm btn-warning text-dark rounded-pill px-3 fw-bold" data-est="PREPARADA" onclick="cambiarFiltroEstadoHojas('PREPARADA')">Preparadas</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-est="CARGADA" onclick="cambiarFiltroEstadoHojas('CARGADA')">En Vehículo</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-est="ENTREGADA" onclick="cambiarFiltroEstadoHojas('ENTREGADA')">Entregadas</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-est="CANCELADA" onclick="cambiarFiltroEstadoHojas('CANCELADA')">Canceladas</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-est="TODAS" onclick="cambiarFiltroEstadoHojas('TODAS')">Historial Completo</button>
+              </div>
+              <input type="text" id="filtro-hojas-texto" class="form-control form-control-sm rounded-pill input-theme" style="max-width: 260px;" placeholder="Buscar folio HS, viaje, ODS..." oninput="renderizarHojasSalidaZona()">
+            </div>
+          </div>
+          <div id="lista-hojas-salida-zona" class="d-flex flex-column gap-2"></div>
+        </div>
 
         <button id="btn-fab-zona" class="fab-btn" onclick="abrirModalAgregarAZona()" title="Ingresar artículos a esta Zona de Alistamiento">
           <i class="bi bi-plus-lg"></i>
@@ -1226,6 +1264,16 @@
               </div>
 
               <div id="qrContainer" style="display:none;"></div>
+
+              <!-- SELECTOR DE CANTIDAD DE COPIAS -->
+              <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-2 px-3 mb-3 rounded-3 border border-theme" style="background-color: var(--input-bg);">
+                <label class="small fw-bold mb-0"><i class="bi bi-files text-primary me-1"></i>Copias a imprimir:</label>
+                <div class="input-group input-group-sm" style="width: 145px;">
+                  <button type="button" class="btn btn-outline-secondary fw-bold" onclick="ajustarCopiasEtiquetaIndividual(-1)">-</button>
+                  <input type="number" id="etq-input-copias" class="form-control text-center fw-bold input-theme" min="1" max="50" value="1">
+                  <button type="button" class="btn btn-outline-secondary fw-bold" onclick="ajustarCopiasEtiquetaIndividual(1)">+</button>
+                </div>
+              </div>
 
               <div class="row g-2">
                 <div class="col-12 col-sm-6">
@@ -1849,6 +1897,260 @@
     </div>
   </div>
 
+  <!-- MODAL: EDITOR / REVISIÓN DE HOJA DE SALIDA (PREPARADA, REVISAR Y SUBIR, O AL MOMENTO) -->
+  <div class="modal fade" id="modalEditorHojaSalida" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content bg-card rounded-4 border-0 shadow-lg">
+        <div class="modal-header border-bottom border-theme py-2 px-3">
+          <div>
+            <h6 class="modal-title fw-bold mb-0" id="titulo-modal-hoja-salida">
+              <i class="bi bi-clipboard2-plus-fill text-success me-2"></i>Nueva Hoja de Salida
+            </h6>
+            <small class="text-muted fw-semibold" id="subtitulo-modal-hoja-salida">Prepara los artículos de tu zona sin capturar datos de transporte</small>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body p-3">
+          <!-- Banner de contexto de Vehículo (solo cuando se revisa para subir o se crea al momento) -->
+          <div id="hoja-ed-banner-viaje" class="alert alert-primary border-0 rounded-4 p-3 mb-3 d-none">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+              <div class="small" id="hoja-ed-info-viaje-txt"></div>
+              <div id="hoja-ed-wrap-zona-destino" class="d-none" style="min-width: 240px;">
+                <label class="form-label fw-bold mb-1" style="font-size:0.74rem;">Zona de Alistamiento Destino en Bonfil:</label>
+                <select id="hoja-ed-select-zona-destino" class="form-select form-select-sm rounded-pill fw-bold input-theme">
+                  <option value="">Automática (según tipo de artículo)</option>
+                  <option value="BONFIL MOBILIARIO">BONFIL MOBILIARIO</option>
+                  <option value="BONFIL MANUALIDADES">BONFIL MANUALIDADES</option>
+                  <option value="BONFIL TELAS">BONFIL TELAS</option>
+                  <option value="BONFIL ILUMINACIÓN">BONFIL ILUMINACIÓN</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cabecera simple: Zona Origen (solo lectura / selector si al momento) + Etiqueta opcional -->
+          <div class="row g-2 mb-3">
+            <div class="col-12 col-md-5">
+              <label class="form-label small fw-bold mb-1">Zona de Alistamiento Origen</label>
+              <select id="hoja-ed-zona-origen" class="form-select form-select-sm rounded-pill fw-bold input-theme" onchange="alCambiarZonaEditorHojaSalida()"></select>
+            </div>
+            <div class="col-12 col-md-7">
+              <label class="form-label small fw-bold mb-1">Referencia / Etiqueta <span class="text-muted fw-normal">(opcional · para identificarla fácil)</span></label>
+              <input type="text" id="hoja-ed-etiqueta" maxlength="100" class="form-control form-control-sm rounded-pill input-theme fw-semibold" placeholder="Ej: Carga ODS 4850, Mobiliario viernes, Apoyo Puerto...">
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <!-- COLUMNA IZQUIERDA: SELECCIONAR ARTÍCULOS DE LA ZONA + EXTRA -->
+            <div class="col-12 col-lg-5">
+              <div class="p-3 rounded-4 border border-theme h-100" style="background-color: var(--input-bg);">
+                <div class="fw-bold small mb-2 text-dark-fix">
+                  <i class="bi bi-box-seam text-primary me-1"></i>1. Agregar artículos de tu Zona
+                </div>
+
+                <!-- Botón rápido: Agregar toda una ODS -->
+                <div class="input-group input-group-sm mb-2">
+                  <select id="hoja-ed-select-ods-rapida" class="form-select input-theme fw-semibold">
+                    <option value="">-- Elegir ODS completa --</option>
+                  </select>
+                  <button type="button" class="btn btn-primary fw-bold" onclick="agregarOdsCompletaAHojaEditor()">
+                    <i class="bi bi-plus-circle me-1"></i>Agregar ODS
+                  </button>
+                </div>
+
+                <!-- Buscador de artículos disponibles en la zona -->
+                <input type="text" id="hoja-ed-buscar-disp" class="form-control form-control-sm rounded-pill input-theme mb-2" placeholder="Filtrar artículos disponibles por código, nombre u ODS..." oninput="renderizarDisponiblesEditorHoja()">
+
+                <div id="hoja-ed-lista-disponibles" class="d-flex flex-column gap-1" style="max-height: 250px; overflow-y: auto;"></div>
+
+                <!-- Sección rápida para agregar artículo EXTRA (fuera de inventario) -->
+                <div class="mt-3 pt-2 border-top border-theme">
+                  <div class="fw-bold small mb-2 text-dark-fix">
+                    <i class="bi bi-tools text-warning me-1"></i>Agregar artículo EXTRA <span class="text-muted fw-normal">(no inventariado)</span>
+                  </div>
+                  <div class="row g-1">
+                    <div class="col-8">
+                      <input type="text" id="hoja-ed-extra-desc" maxlength="140" class="form-control form-control-sm input-theme" placeholder="Ej: Bote pintura retoque, bastidor...">
+                    </div>
+                    <div class="col-4">
+                      <input type="number" id="hoja-ed-extra-cant" class="form-control form-control-sm input-theme text-center fw-bold" min="1" value="1" placeholder="Cant.">
+                    </div>
+                    <div class="col-6">
+                      <input type="text" id="hoja-ed-extra-ods" maxlength="40" class="form-control form-control-sm input-theme" placeholder="# ODS (opcional)">
+                    </div>
+                    <div class="col-6">
+                      <input type="text" id="hoja-ed-extra-obs" maxlength="160" class="form-control form-control-sm input-theme" placeholder="Observación (opcional)">
+                    </div>
+                    <div class="col-12 d-flex align-items-center justify-content-between mt-1">
+                      <div class="form-check mb-0">
+                        <input class="form-check-input" type="checkbox" id="hoja-ed-extra-retorno">
+                        <label class="form-check-label small fw-semibold" for="hoja-ed-extra-retorno">Requiere retorno</label>
+                      </div>
+                      <button type="button" class="btn btn-sm btn-warning text-dark rounded-pill px-3 fw-bold" onclick="agregarExtraAHojaEditor()">
+                        <i class="bi bi-plus-lg me-1"></i>Agregar EXTRA
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- COLUMNA DERECHA: RENGLONES EN LA HOJA (TOTALMENTE EDITABLES) -->
+            <div class="col-12 col-lg-7">
+              <div class="p-3 rounded-4 border border-theme h-100 d-flex flex-column">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                  <div class="fw-bold small text-dark-fix">
+                    <i class="bi bi-list-check text-success me-1"></i>2. Contenido de la Hoja (ajusta cantidades u observaciones)
+                  </div>
+                  <span class="badge bg-primary rounded-pill px-3 py-1" id="hoja-ed-resumen-count">0 renglones · 0 pzas</span>
+                </div>
+                <div id="hoja-ed-lista-renglones" class="d-flex flex-column gap-2 flex-grow-1" style="max-height: 410px; overflow-y: auto;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer border-top border-theme py-2 d-flex justify-content-between flex-wrap gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-sm" id="btn-guardar-hoja-editor" onclick="confirmarAccionEditorHojaSalida()">
+            <i class="bi bi-check2-circle me-1"></i>Guardar Hoja de Salida
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPRESIÓN DE ETIQUETAS EN LOTE POR BLUETOOTH (NIIMBOT B1) -->
+  <div class="modal fade" id="modalLoteEtiquetasBT" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content bg-card rounded-4 border-0 shadow-lg">
+        <div class="modal-header border-bottom border-theme py-2 px-3">
+          <div>
+            <h6 class="modal-title fw-bold mb-0">
+              <i class="bi bi-tags-fill text-warning me-2"></i>Imprimir Varias Etiquetas en Lote (Niimbot B1)
+            </h6>
+            <small class="text-muted fw-semibold" id="lote-etq-subtitulo">Selecciona los artículos y cuántas copias necesitas de cada uno</small>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body p-3">
+          <!-- SWITCH DE MODO DE IMPRESIÓN: BLUETOOTH vs CABLE / USB -->
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-2 px-3 mb-2 rounded-4 border border-theme" style="background-color: var(--input-bg);">
+            <span class="small fw-bold text-dark-fix"><i class="bi bi-printer-fill text-primary me-1"></i>Método de impresión:</span>
+            <div class="d-flex gap-1 p-1 rounded-pill border border-theme bg-card">
+              <button type="button" id="pill-lote-modo-bt" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold" onclick="cambiarModoImpresionLote('BT')">
+                <i class="bi bi-bluetooth me-1"></i>Bluetooth
+              </button>
+              <button type="button" id="pill-lote-modo-usb" class="btn btn-sm btn-outline-secondary border-0 rounded-pill px-3 fw-bold" onclick="cambiarModoImpresionLote('USB')">
+                <i class="bi bi-usb-plug-fill me-1"></i>Cable / USB
+              </button>
+            </div>
+          </div>
+
+          <div class="row g-2 align-items-center mb-2">
+            <div class="col-12 col-md-6">
+              <input type="text" id="lote-etq-filtro" class="form-control form-control-sm rounded-pill input-theme" placeholder="Filtrar por código, artículo, ODS u hotel..." oninput="renderizarTablaLoteEtiquetasBT()">
+            </div>
+            <div class="col-12 col-md-6 d-flex align-items-center justify-content-md-end flex-wrap gap-1">
+              <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1 small fw-bold" onclick="accionMasivaLoteEtiquetas('MARCAR_TODOS')">Marcar visibles</button>
+              <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 small fw-bold" onclick="accionMasivaLoteEtiquetas('DESMARCAR_TODOS')">Desmarcar</button>
+              <button type="button" class="btn btn-xs btn-outline-warning text-dark rounded-pill px-2 py-1 small fw-bold" onclick="accionMasivaLoteEtiquetas('COPIAS_CANTIDAD')">Copias = Cantidad</button>
+              <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 small fw-bold" onclick="accionMasivaLoteEtiquetas('TODAS_UNA')">Todas a 1</button>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-2 px-3 mb-2 rounded-3 border border-theme" style="background-color: var(--input-bg);">
+            <div class="form-check mb-0">
+              <input class="form-check-input" type="checkbox" id="lote-etq-chk-logo" checked>
+              <label class="form-check-label small fw-bold" for="lote-etq-chk-logo">Incluir logo Zúñiga en las etiquetas</label>
+            </div>
+            <span class="badge bg-primary rounded-pill px-3 py-1" id="lote-etq-resumen">0 artículos · 0 etiquetas en total</span>
+          </div>
+
+          <div id="lote-etq-lista" class="d-flex flex-column gap-2" style="max-height: 360px; overflow-y: auto;"></div>
+
+          <div id="lote-etq-progreso-wrap" class="mt-3 d-none">
+            <div class="progress rounded-pill" style="height: 12px;">
+              <div id="lote-etq-progreso-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width: 0%;"></div>
+            </div>
+            <div id="lote-etq-msg" class="small fw-bold text-center mt-2"></div>
+          </div>
+        </div>
+
+        <div class="modal-footer border-top border-theme py-2 d-flex justify-content-between flex-wrap gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-bs-dismiss="modal">Cerrar</button>
+          <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-sm" id="btn-imprimir-lote-bt" onclick="ejecutarImpresionLoteEtiquetas()">
+            <i class="bi bi-bluetooth me-1"></i>Imprimir Lote por Bluetooth
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AJUSTAR RENGLÓN YA CARGADO EN EL VEHÍCULO (EN_CARGA) -->
+  <div class="modal fade" id="modalAjustarItemViaje" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-card rounded-4 border-0 shadow-lg">
+        <div class="modal-header border-bottom border-theme py-2 px-3">
+          <h6 class="modal-title fw-bold mb-0">
+            <i class="bi bi-pencil-square text-primary me-2"></i>Ajustar Renglón en Vehículo
+          </h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-3">
+          <div id="ajuste-item-viaje-resumen" class="p-2 px-3 rounded-3 border border-theme mb-3 small" style="background-color: var(--input-bg);"></div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold mb-1">Cantidad en el vehículo *</label>
+            <input type="number" id="ajuste-item-viaje-cant" class="form-control input-theme fw-bold" min="1" value="1">
+            <div class="form-text small" id="ajuste-item-viaje-help"></div>
+          </div>
+          <div class="mb-3 d-none" id="ajuste-item-viaje-wrap-zdest">
+            <label class="form-label small fw-bold mb-1">Zona de Alistamiento Destino</label>
+            <select id="ajuste-item-viaje-zdest" class="form-select input-theme fw-bold">
+              <option value="BONFIL MOBILIARIO">BONFIL MOBILIARIO</option>
+              <option value="BONFIL MANUALIDADES">BONFIL MANUALIDADES</option>
+              <option value="BONFIL TELAS">BONFIL TELAS</option>
+              <option value="BONFIL ILUMINACIÓN">BONFIL ILUMINACIÓN</option>
+            </select>
+          </div>
+          <div class="mb-1">
+            <label class="form-label small fw-bold mb-1">Observaciones</label>
+            <input type="text" id="ajuste-item-viaje-obs" maxlength="240" class="form-control input-theme" placeholder="Notas o comentarios del renglón...">
+          </div>
+        </div>
+        <div class="modal-footer border-top border-theme py-2 d-flex justify-content-between">
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold" onclick="confirmarAjusteItemEnViaje()">
+            <i class="bi bi-check2-circle me-1"></i>Guardar Ajuste
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FICHA RÁPIDA DE ARTÍCULO (FOTO GRANDE + DATOS + ACCESO AL KARDEX) -->
+  <div class="modal fade" id="modalFichaRapidaArticulo" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-card rounded-4 border-0 shadow-lg">
+        <div class="modal-header border-bottom border-theme py-2 px-3">
+          <h6 class="modal-title fw-bold mb-0">
+            <i class="bi bi-box-seam-fill text-primary me-2"></i>Ficha Rápida del Artículo
+          </h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-3" id="cuerpo-ficha-rapida-articulo"></div>
+        <div class="modal-footer border-top border-theme py-2 d-flex justify-content-between">
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" data-bs-dismiss="modal">Cerrar</button>
+          <a id="link-ficha-rapida-kardex" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">
+            <i class="bi bi-box-arrow-up-right me-1"></i>Abrir Kardex Completo
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL COMPROBANTE INDIVIDUAL DE REPORTE DE STOCK (IMPRIMIBLE) -->
   <div class="modal fade" id="modalComprobanteStock" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
@@ -2204,28 +2506,70 @@
             <div class="col-12 col-md-6">
               <label class="form-label small fw-bold mb-1" id="lbl-viaje-destino">Bodega Destino *</label>
               <select id="viaje-select-destino" class="form-select form-select-sm input-theme fw-bold"></select>
+              <!-- Buscador visual de Hotel / Locación con foto (Col D) cuando es Envío a Evento -->
+              <div id="viaje-wrap-destino-hotel" class="d-none position-relative">
+                <div class="d-flex align-items-center gap-2">
+                  <div id="viaje-hotel-foto-wrap" class="flex-shrink-0"></div>
+                  <div class="input-group input-group-sm flex-grow-1">
+                    <input type="text" id="viaje-input-destino-hotel" class="form-control form-control-sm input-theme fw-bold" placeholder="Escribe o selecciona hotel..." autocomplete="off" oninput="filtrarSugerenciasHotelNuevoViaje(this.value)" onfocus="filtrarSugerenciasHotelNuevoViaje(this.value)">
+                    <button class="btn btn-outline-secondary" type="button" onclick="limpiarHotelNuevoViaje()" title="Limpiar hotel">
+                      <i class="bi bi-x-lg"></i>
+                    </button>
+                  </div>
+                </div>
+                <div id="viaje-suggest-destino-hotel" class="suggest-box d-none"></div>
+              </div>
             </div>
 
-            <!-- Solo en Envío a Evento: ODS General que autocompleta Hotel y Fecha -->
-            <div class="col-12 d-none position-relative mt-2" id="bloque-ods-general-viaje">
-              <label class="form-label small fw-bold mb-1 text-primary">ODS del Evento (Opcional si lleva varias ODS)</label>
-              <input type="text" id="viaje-ods-general" class="form-control form-control-sm input-theme fw-bold" placeholder="Escribe # de ODS para autocompletar Hotel..." autocomplete="off" oninput="seleccionarODSGeneralViaje(this.value)" onfocus="seleccionarODSGeneralViaje(this.value)">
-              <div id="viaje-suggest-ods-general" class="suggest-box d-none"></div>
-              <input type="hidden" id="viaje-fecha-ods-general">
-              <input type="hidden" id="viaje-evento-general">
+            <!-- Solo en Envío a Evento: ODS General (autocompleta Hotel) + Encargado de Operación opcional -->
+            <div class="col-12 d-none mt-2" id="bloque-ods-general-viaje">
+              <div class="row g-2">
+                <div class="col-12 col-md-6 position-relative">
+                  <label class="form-label small fw-bold mb-1 text-primary">ODS del Evento (Opcional si lleva varias ODS)</label>
+                  <input type="text" id="viaje-ods-general" class="form-control form-control-sm input-theme fw-bold" placeholder="Escribe # de ODS para autocompletar Hotel..." autocomplete="off" oninput="seleccionarODSGeneralViaje(this.value)" onfocus="seleccionarODSGeneralViaje(this.value)">
+                  <div id="viaje-suggest-ods-general" class="suggest-box d-none"></div>
+                  <input type="hidden" id="viaje-fecha-ods-general">
+                  <input type="hidden" id="viaje-evento-general">
+                </div>
+                <div class="col-12 col-md-6 position-relative">
+                  <label class="form-label small fw-bold mb-1">Encargado de Operación <span class="text-muted fw-normal">(opcional, si es distinto al chofer)</span></label>
+                  <div class="d-flex align-items-center gap-2">
+                    <div id="viaje-encargado-foto-wrap" class="flex-shrink-0"></div>
+                    <div class="input-group input-group-sm flex-grow-1">
+                      <input type="text" id="viaje-input-encargado-op" class="form-control form-control-sm input-theme fw-semibold" placeholder="Buscar encargado en Planta..." autocomplete="off" oninput="filtrarSugerenciasChoferGeneral('viaje-input-encargado-op', 'viaje-suggest-encargado-op', this.value)" onfocus="filtrarSugerenciasChoferGeneral('viaje-input-encargado-op', 'viaje-suggest-encargado-op', this.value)">
+                      <button class="btn btn-outline-secondary" type="button" onclick="document.getElementById('viaje-input-encargado-op').value=''; actualizarPreviewFotoPersonaNuevoViaje('viaje-input-encargado-op', 'viaje-encargado-foto-wrap');" title="Limpiar">
+                        <i class="bi bi-x-lg"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div id="viaje-suggest-encargado-op" class="suggest-box d-none"></div>
+                </div>
+              </div>
             </div>
 
-            <div class="col-12 col-md-6 mt-2">
+            <div class="col-12 col-md-6 mt-2 position-relative">
               <label class="form-label small fw-bold mb-1">Unidad / Vehículo *</label>
-              <select id="viaje-select-vehiculo" class="form-select form-select-sm input-theme"></select>
+              <div class="d-flex align-items-center gap-2">
+                <div id="viaje-vehiculo-foto-wrap" class="flex-shrink-0"></div>
+                <div class="input-group input-group-sm flex-grow-1">
+                  <input type="text" id="viaje-select-vehiculo" class="form-control form-control-sm input-theme fw-bold" placeholder="Selecciona o busca vehículo..." autocomplete="off" oninput="filtrarSugerenciasVehiculoNuevoViaje(this.value)" onfocus="filtrarSugerenciasVehiculoNuevoViaje(this.value)">
+                  <button class="btn btn-outline-secondary" type="button" onclick="limpiarVehiculoNuevoViaje()" title="Limpiar vehículo">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </div>
+              </div>
+              <div id="viaje-suggest-vehiculo" class="suggest-box d-none"></div>
             </div>
             <div class="col-12 col-md-6 mt-2 position-relative">
               <label class="form-label small fw-bold mb-1">Chofer Asignado *</label>
-              <div class="input-group input-group-sm">
-                <input type="text" id="viaje-select-chofer" class="form-control form-control-sm input-theme fw-bold" placeholder="Escribe para buscar chofer..." autocomplete="off" oninput="filtrarSugerenciasChoferGeneral('viaje-select-chofer', 'viaje-suggest-chofer', this.value)" onfocus="filtrarSugerenciasChoferGeneral('viaje-select-chofer', 'viaje-suggest-chofer', this.value)">
-                <button class="btn btn-outline-secondary" type="button" onclick="document.getElementById('viaje-select-chofer').value=''; filtrarSugerenciasChoferGeneral('viaje-select-chofer', 'viaje-suggest-chofer', '');" title="Limpiar">
-                  <i class="bi bi-x-lg"></i>
-                </button>
+              <div class="d-flex align-items-center gap-2">
+                <div id="viaje-chofer-foto-wrap" class="flex-shrink-0"></div>
+                <div class="input-group input-group-sm flex-grow-1">
+                  <input type="text" id="viaje-select-chofer" class="form-control form-control-sm input-theme fw-bold" placeholder="Escribe para buscar chofer..." autocomplete="off" oninput="filtrarSugerenciasChoferGeneral('viaje-select-chofer', 'viaje-suggest-chofer', this.value)" onfocus="filtrarSugerenciasChoferGeneral('viaje-select-chofer', 'viaje-suggest-chofer', this.value)">
+                  <button class="btn btn-outline-secondary" type="button" onclick="document.getElementById('viaje-select-chofer').value=''; actualizarPreviewFotoPersonaNuevoViaje('viaje-select-chofer', 'viaje-chofer-foto-wrap'); filtrarSugerenciasChoferGeneral('viaje-select-chofer', 'viaje-suggest-chofer', '');" title="Limpiar">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </div>
               </div>
               <div id="viaje-suggest-chofer" class="suggest-box d-none"></div>
             </div>
@@ -2253,6 +2597,7 @@
       <div class="modal-content bg-card rounded-4 border-0 shadow-lg">
         <div class="modal-header border-bottom border-theme py-2 px-3">
           <div class="d-flex align-items-center gap-2">
+            <span id="carga-viaje-veh-foto"></span>
             <h5 class="modal-title fw-bold mb-0" id="carga-viaje-titulo">VJ-0001</h5>
             <span class="badge bg-warning text-dark rounded-pill" id="carga-viaje-badge">En Andén</span>
             <small class="text-muted fw-bold ms-1" id="carga-viaje-subtitulo"></small>
@@ -2311,6 +2656,23 @@
                   </div>
                 </div>
               </div>
+            </div>
+
+            <!-- BANDEJA DE HOJAS DE SALIDA PREPARADAS + CREAR HOJA AL MOMENTO -->
+            <div id="panel-hojas-salida-en-viaje" class="p-3 rounded-4 border border-theme mb-3" style="background-color: var(--input-bg);">
+              <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <span class="fw-bold small text-dark-fix">
+                    <i class="bi bi-clipboard2-check-fill text-success me-1"></i>Hojas de Salida para subir a este vehículo
+                  </span>
+                  <span class="badge bg-warning text-dark rounded-pill" id="badge-hojas-prep-viaje">0 preparadas</span>
+                </div>
+                <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-xs" id="btn-crear-hoja-al-momento" onclick="abrirCrearHojaAlMomentoEnViaje()">
+                  <i class="bi bi-plus-circle-fill me-1"></i>Crear Hoja al Momento
+                </button>
+              </div>
+              <div id="lista-hojas-prep-para-viaje" class="d-flex flex-column gap-2"></div>
+              <div id="lista-hojas-ya-cargadas-viaje" class="mt-2 d-none"></div>
             </div>
 
             <!-- INSTRUCCIÓN RÁPIDA -->
@@ -2718,6 +3080,7 @@
       historial: [],
       altas_bajas: [],
       reportes_dano: [],
+      hojas_salida: [],
       permisos: []
     };
 
@@ -3700,6 +4063,7 @@
           historial: STATE.historial,
           altas_bajas: STATE.altas_bajas,
           reportes_dano: STATE.reportes_dano,
+          hojas_salida: STATE.hojas_salida,
           permisos: STATE.permisos
         }));
       } catch (e) {}
@@ -3717,6 +4081,7 @@
         if (parsed.historial) STATE.historial = parsed.historial;
         if (parsed.altas_bajas) STATE.altas_bajas = parsed.altas_bajas;
         if (parsed.reportes_dano) STATE.reportes_dano = parsed.reportes_dano;
+        if (parsed.hojas_salida) STATE.hojas_salida = parsed.hojas_salida;
         if (parsed.permisos) STATE.permisos = parsed.permisos;
         sanitizarDatosEstado();
         poblarSelectoresCatalogos();
@@ -3758,6 +4123,7 @@
           STATE.historial = data.historial || [];
           STATE.altas_bajas = data.altas_bajas || [];
           STATE.reportes_dano = data.reportes_dano || [];
+          STATE.hojas_salida = data.hojas_salida || [];
           STATE.permisos = data.permisos || [];
           sanitizarDatosEstado();
           guardarCacheLocal();
@@ -3846,42 +4212,47 @@
             ];
         selReg.innerHTML = regiones.map(r => `<option value="${r.id}">${r.nombre}</option>`).join("");
       }
-
-      const selVeh = document.getElementById("viaje-select-vehiculo");
-      if (selVeh) {
-        selVeh.innerHTML = '<option value="">Selecciona unidad...</option>' +
-          (STATE.catalogos.vehiculos || []).map(v => `<option value="${v.nombre}">${v.nombre}</option>`).join("");
-      }
     }
 
     // =========================================================================
-    // BUSCADOR FILTRABLE DE CHOFER (ESCRIBIENDO EN VIVO) EN TODO EL SISTEMA
+    // BUSCADOR FILTRABLE DE CHOFER / PLANTA CON FOTO (COL E) EN TODO EL SISTEMA
     // =========================================================================
     function filtrarSugerenciasChoferGeneral(idInput, idBox, valor) {
       const box = document.getElementById(idBox);
+      if (idInput === "viaje-select-chofer") {
+        actualizarPreviewFotoPersonaNuevoViaje("viaje-select-chofer", "viaje-chofer-foto-wrap");
+      } else if (idInput === "viaje-input-encargado-op") {
+        actualizarPreviewFotoPersonaNuevoViaje("viaje-input-encargado-op", "viaje-encargado-foto-wrap");
+      }
       if (!box) return;
       const q = String(valor || "").trim().toLowerCase();
       const lista = (STATE.catalogos.choferes || []).filter(c =>
         !q ||
         String(c.nombre || "").toLowerCase().includes(q) ||
         String(c.puesto || "").toLowerCase().includes(q)
-      ).slice(0, 15);
+      ).slice(0, 18);
 
       if (lista.length === 0) {
         box.innerHTML = `
           <div class="p-2 text-center small text-muted">
-            No se encontró "${valor}" en el catálogo (se usará el nombre escrito).
+            No se encontró "${escaparHtmlStock(valor)}" en Planta (se usará el nombre escrito).
           </div>`;
         box.classList.remove("d-none");
         return;
       }
 
-      box.innerHTML = lista.map(c => `
-        <div class="suggest-item d-flex justify-content-between align-items-center" onclick="seleccionarChoferGeneral('${idInput}', '${idBox}', '${String(c.nombre || "").replace(/'/g, "\\'")}')">
-          <span class="fw-bold"><i class="bi bi-person-badge text-primary me-2"></i>${c.nombre}</span>
-          ${c.puesto ? `<span class="badge bg-secondary bg-opacity-10 text-muted border">${c.puesto}</span>` : ''}
-        </div>
-      `).join("");
+      box.innerHTML = lista.map(c => {
+        const nomJs = String(c.nombre || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        const thumb = renderMiniaturaFotoPersonaIndex(c.nombre, 36, false);
+        return `
+          <div class="suggest-item d-flex justify-content-between align-items-center gap-2" onclick="seleccionarChoferGeneral('${idInput}', '${idBox}', '${nomJs}')">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+              ${thumb}
+              <span class="fw-bold text-truncate">${escaparHtmlStock(c.nombre)}</span>
+            </div>
+            ${c.puesto ? `<span class="badge bg-secondary bg-opacity-10 text-muted border flex-shrink-0">${escaparHtmlStock(c.puesto)}</span>` : ''}
+          </div>`;
+      }).join("");
       box.classList.remove("d-none");
     }
 
@@ -3890,6 +4261,11 @@
       const box = document.getElementById(idBox);
       if (inp) inp.value = nombre;
       if (box) box.classList.add("d-none");
+      if (idInput === "viaje-select-chofer") {
+        actualizarPreviewFotoPersonaNuevoViaje("viaje-select-chofer", "viaje-chofer-foto-wrap");
+      } else if (idInput === "viaje-input-encargado-op") {
+        actualizarPreviewFotoPersonaNuevoViaje("viaje-input-encargado-op", "viaje-encargado-foto-wrap");
+      }
     }
 
     // =========================================================================
@@ -4523,6 +4899,8 @@
     // =========================================================================
     function cambiarZonaActiva() {
       const zona = document.getElementById("select-zona-activa").value;
+      LOTE_ETQ_SELECCION_ZONA = {};
+      actualizarBadgeLoteEtqZona();
       const btnFab = document.getElementById("btn-fab-zona");
       if (btnFab) btnFab.classList.toggle("d-none", zona === "LOCACIONES" || !usuarioPuedeModificarZona(zona));
       renderizarZonaActiva();
@@ -4587,6 +4965,33 @@
       const qHotel = (document.getElementById("filtro-zona-hotel")?.value || "").trim().toLowerCase();
       const cont = document.getElementById("contenedor-items-zona");
       if (!cont) return;
+
+      const barraSub = document.getElementById("barra-subvista-zona");
+      const contHojas = document.getElementById("contenedor-hojas-salida-zona");
+      const puedeModificarEstaZonaPre = usuarioPuedeModificarZona(zona);
+      if (barraSub) {
+        barraSub.classList.toggle("d-none", zona === "LOCACIONES");
+      }
+      const btnNuevaHoja = document.getElementById("btn-nueva-hoja-zona");
+      if (btnNuevaHoja) {
+        btnNuevaHoja.classList.toggle("d-none", zona === "LOCACIONES" || !puedeModificarEstaZonaPre);
+      }
+      actualizarContadorHojasZonaUI(zona);
+
+      if (zona === "LOCACIONES") {
+        cont.classList.remove("d-none");
+        if (contHojas) contHojas.classList.add("d-none");
+      } else if (SUBVISTA_ZONA_ACTIVA === "HOJAS") {
+        cont.classList.add("d-none");
+        if (contHojas) contHojas.classList.remove("d-none");
+        renderizarHojasSalidaZona();
+        const btnFabH = document.getElementById("btn-fab-zona");
+        if (btnFabH) btnFabH.classList.add("d-none");
+        return;
+      } else {
+        cont.classList.remove("d-none");
+        if (contHojas) contHojas.classList.add("d-none");
+      }
 
       const items = (STATE.zonas || []).filter(z => {
         if (String(z.zona || "").toUpperCase() !== zona.toUpperCase()) return false;
@@ -4683,15 +5088,20 @@
         const odsInfo = (STATE.ods || []).find(o => String(o.id_ods) === String(it.id_ods)) || {};
         const locacionFinal = it.locacion_nombre || odsInfo.locacion_nombre || "POR DEFINIR";
         const fechaFinal = it.fecha_montaje || odsInfo.fecha_montaje || "";
+        const compInfo = obtenerResumenComprometidoZonaUI(zona, it.codigo_art, it.id_ods);
+        const marcadoLote = !!LOTE_ETQ_SELECCION_ZONA[it.id_reg];
+        const idRegJs = String(it.id_reg || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
         return `
-          <div class="bg-card rounded-4 border border-theme p-3 shadow-sm d-flex align-items-center justify-content-between flex-wrap gap-3">
+          <div class="bg-card rounded-4 border ${marcadoLote ? "border-warning border-2" : "border-theme"} p-3 shadow-sm d-flex align-items-center justify-content-between flex-wrap gap-3">
             <div class="d-flex align-items-center gap-3 min-w-0">
+              <input type="checkbox" class="form-check-input m-0 flex-shrink-0" style="width:20px;height:20px;cursor:pointer;" title="Seleccionar para imprimir etiquetas en lote" ${marcadoLote ? "checked" : ""} onchange="toggleSeleccionEtiquetaLoteZona('${idRegJs}', this.checked)">
               ${renderMiniaturaFotoArticuloIndex(it.codigo_art, it.nombre_art, 64, false)}
               <div class="d-flex flex-column align-items-start">
                 <!-- 1. Primero el Código -->
-                <div class="mb-1">
+                <div class="mb-1 d-flex align-items-center flex-wrap gap-1">
                   <span class="badge bg-dark rounded-pill px-3 py-1">C.OP: ${it.codigo_art || 'S/C'}</span>
+                  ${compInfo.cantidad > 0 ? `<span class="badge bg-warning text-dark rounded-pill px-2 py-1" title="Apartado en Hoja de Salida preparada"><i class="bi bi-clipboard2-check me-1"></i>${compInfo.cantidad} en ${escaparHtmlStock(compInfo.hojas.join(", "))}</span>` : ""}
                 </div>
                 <!-- 2. Abajo el Nombre -->
                 <div class="mb-1">
@@ -5097,21 +5507,27 @@
               : (est === "CANCELADO" ? '<span class="badge bg-danger rounded-pill">Cancelado</span>' : '<span class="badge bg-primary rounded-pill"><i class="bi bi-truck me-1"></i>En Ruta (Bodega Móvil)</span>'));
 
         const listaArtHtml = (v.items || []).length === 0
-          ? '<div class="small text-muted fst-italic py-1">Vehículo vacío en Andén. Haz clic en <b>Subir desde mi Zona</b> para cargar artículos.</div>'
-          : (v.items || []).map(it => `
-              <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-theme small">
-                <div>
-                  <span class="badge bg-secondary bg-opacity-10 text-dark-fix border me-1">${it.codigo_art}</span>
-                  <strong>${it.nombre_art}</strong>
-                  <span class="badge bg-primary bg-opacity-10 text-primary ms-1">ODS #${it.id_ods}</span>
-                  <small class="text-muted ms-1">(${it.zona_origen} &rarr; ${it.zona_destino})</small>
+          ? '<div class="small text-muted fst-italic py-1">Vehículo vacío en Andén. Haz clic en <b>Llenar Hoja de Traslado</b> para subir hojas o artículos.</div>'
+          : (v.items || []).map(it => {
+              const codJs = String(it.codigo_art || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+              const nomJs = String(it.nombre_art || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+              const esEx = String(it.codigo_art || "").toUpperCase() === "EXTRA";
+              return `
+              <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-theme small gap-2">
+                <div class="d-flex align-items-center gap-2 min-w-0 flex-wrap">
+                  ${esEx ? '<span class="badge bg-warning text-dark">EXTRA</span>' : renderMiniaturaFotoArticuloIndex(it.codigo_art, it.nombre_art, 32, true)}
+                  ${esEx
+                    ? `<strong>${escaparHtmlStock(it.nombre_art)}</strong>`
+                    : `<button type="button" class="btn btn-link p-0 text-start text-decoration-none fw-bold text-dark-fix" onclick="abrirModalFichaRapidaArticulo('${codJs}', '${nomJs}')" title="Ver ficha y foto del artículo"><span class="badge bg-secondary bg-opacity-10 text-dark-fix border me-1">${escaparHtmlStock(it.codigo_art)}</span><span class="text-decoration-underline">${escaparHtmlStock(it.nombre_art)}</span></button>`}
+                  <span class="badge bg-primary bg-opacity-10 text-primary">ODS #${escaparHtmlStock(it.id_ods)}</span>
+                  <small class="text-muted">(${escaparHtmlStock(it.zona_origen)} &rarr; ${escaparHtmlStock(it.zona_destino)})</small>
                 </div>
-                <div>
+                <div class="flex-shrink-0">
                   <span class="fw-bold">${it.cant_enviada} pzas</span>
-                  ${it.novedad ? `<span class="badge bg-danger ms-1">${it.novedad}</span>` : ''}
+                  ${it.novedad ? `<span class="badge bg-danger ms-1">${escaparHtmlStock(it.novedad)}</span>` : ''}
                 </div>
-              </div>
-            `).join("");
+              </div>`;
+            }).join("");
 
         const perf = obtenerPerfilPermisosUsuarioActual();
         const puedeOperarOrigen = usuarioPuedeOperarBodega(v.bodega_origen);
@@ -5167,16 +5583,22 @@
         return `
           <div class="bg-card rounded-4 border border-theme p-3 shadow-sm">
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-              <div>
-                <div class="d-flex align-items-center flex-wrap gap-2">
-                  <strong class="fs-6 text-dark-fix">${v.id_viaje}</strong>
-                  ${badgeTipo}
-                  ${badgeEstado}
-                </div>
-                <div class="small text-muted mt-1">
-                  <b>Ruta:</b> <span class="text-primary fw-bold">${v.bodega_origen}</span> &rarr; <strong class="text-dark-fix">${v.destino}</strong>
-                  · <b>Unidad:</b> ${v.vehiculo || 'N/A'} · <b>Chofer:</b> ${v.chofer || 'N/A'}
-                  · <b>Fecha:</b> ${v.fecha_salida}
+              <div class="d-flex align-items-center gap-2 min-w-0 flex-wrap">
+                ${renderMiniaturaFotoVehiculoIndex(v.vehiculo, 54, true)}
+                ${esEvento ? renderMiniaturaFotoLocacionIndex(v.destino, 54, true) : ""}
+                ${renderMiniaturaFotoPersonaIndex(v.chofer, 44, true)}
+                <div>
+                  <div class="d-flex align-items-center flex-wrap gap-2">
+                    <strong class="fs-6 text-dark-fix">${v.id_viaje}</strong>
+                    ${badgeTipo}
+                    ${badgeEstado}
+                  </div>
+                  <div class="small text-muted mt-1">
+                    <b>Ruta:</b> <span class="text-primary fw-bold">${escaparHtmlStock(v.bodega_origen)}</span> &rarr; <strong class="text-dark-fix">${escaparHtmlStock(v.destino)}</strong>
+                    · <b>Unidad:</b> ${escaparHtmlStock(v.vehiculo || 'N/A')} · <b>Chofer:</b> ${escaparHtmlStock(v.chofer || 'N/A')}
+                    ${v.encargado_operacion ? ` · <b>Enc. Op.:</b> <span class="text-dark-fix fw-semibold">${escaparHtmlStock(v.encargado_operacion)}</span>` : ""}
+                    · <b>Fecha:</b> ${escaparHtmlStock(v.fecha_salida)}
+                  </div>
                 </div>
               </div>
               <div class="d-flex align-items-center flex-wrap gap-2">
@@ -5207,11 +5629,23 @@
       document.getElementById("viaje-ods-general").value = "";
       document.getElementById("viaje-fecha-ods-general").value = "";
       document.getElementById("viaje-evento-general").value = "";
+      const inpHotel = document.getElementById("viaje-input-destino-hotel");
+      if (inpHotel) inpHotel.value = "";
+      const inpVeh = document.getElementById("viaje-select-vehiculo");
+      if (inpVeh) inpVeh.value = "";
+      const inpEnc = document.getElementById("viaje-input-encargado-op");
+      if (inpEnc) inpEnc.value = "";
       const inpChof = document.getElementById("viaje-select-chofer");
       if (inpChof) inpChof.value = "";
-      const boxChof = document.getElementById("viaje-suggest-chofer");
-      if (boxChof) boxChof.classList.add("d-none");
+      ["viaje-suggest-chofer", "viaje-suggest-vehiculo", "viaje-suggest-destino-hotel", "viaje-suggest-encargado-op", "viaje-suggest-ods-general"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("d-none");
+      });
       cambiarTipoViajeModal("TRASLADO_BODEGA");
+      actualizarPreviewFotoVehiculoNuevoViaje();
+      actualizarPreviewFotoHotelNuevoViaje();
+      actualizarPreviewFotoPersonaNuevoViaje("viaje-select-chofer", "viaje-chofer-foto-wrap");
+      actualizarPreviewFotoPersonaNuevoViaje("viaje-input-encargado-op", "viaje-encargado-foto-wrap");
       new bootstrap.Modal(document.getElementById("modalNuevoViaje")).show();
     }
 
@@ -5225,7 +5659,12 @@
 
       document.getElementById("bloque-ods-general-viaje").classList.toggle("d-none", !esEvento);
       document.getElementById("lbl-viaje-destino").textContent = esEvento ? "Locación / Hotel Destino *" : "Bodega Destino *";
+      const selDest = document.getElementById("viaje-select-destino");
+      const wrapHotel = document.getElementById("viaje-wrap-destino-hotel");
+      if (selDest) selDest.classList.toggle("d-none", esEvento);
+      if (wrapHotel) wrapHotel.classList.toggle("d-none", !esEvento);
       validarOrigenDestinoViaje();
+      actualizarPreviewFotoHotelNuevoViaje();
     }
 
     function validarOrigenDestinoViaje() {
@@ -5234,25 +5673,10 @@
       if (!selDestino) return;
 
       if (STATE.tipoViajeModal === "TRASLADO_BODEGA") {
-        // Regla: De BONFIL no se envía a BONFIL, ni de la misma bodega a sí misma
-        const origenEsBonfil = origen.startsWith("BONFIL");
-        const destinosBodega = [
-          "BONFIL MOBILIARIO",
-          "BONFIL MANUALIDADES",
-          "BONFIL TELAS",
-          "BONFIL ILUMINACIÓN",
-          "CEDIS",
-          "PUERTO"
-        ].filter(d => {
-          if (origenEsBonfil && d.startsWith("BONFIL")) return false;
-          if (d === origen) return false;
-          return true;
-        });
+        // Solo bodegas físicas (BONFIL, CEDIS, PUERTO); la zona de Bonfil se elige dentro del viaje por cada hoja
+        const origenBase = origen.startsWith("BONFIL") ? "BONFIL" : origen;
+        const destinosBodega = ["BONFIL", "CEDIS", "PUERTO"].filter(d => d !== origenBase);
         selDestino.innerHTML = destinosBodega.map(b => `<option value="${b}">${b}</option>`).join("");
-      } else {
-        const locs = STATE.catalogos.locaciones || [];
-        selDestino.innerHTML = '<option value="">Selecciona locación...</option>' +
-          locs.map(l => `<option value="${l.nombre}">${l.nombre}</option>`).join("");
       }
     }
 
@@ -5297,15 +5721,24 @@
       document.getElementById("viaje-ods-general").value = o.id_ods;
       document.getElementById("viaje-fecha-ods-general").value = o.fecha_montaje || "";
       document.getElementById("viaje-evento-general").value = o.nombre_evento || "";
-      document.getElementById("viaje-select-destino").value = o.locacion_nombre || "";
+      const nomHotel = String(o.locacion_nombre || "").trim();
+      const inpHotel = document.getElementById("viaje-input-destino-hotel");
+      if (inpHotel && nomHotel) {
+        inpHotel.value = nomHotel;
+        actualizarPreviewFotoHotelNuevoViaje();
+      }
       document.getElementById("viaje-suggest-ods-general").classList.add("d-none");
     }
 
     async function confirmarCrearViaje() {
       const origen = document.getElementById("viaje-select-origen").value;
-      const destino = document.getElementById("viaje-select-destino").value;
-      const vehiculo = document.getElementById("viaje-select-vehiculo").value;
-      const chofer = document.getElementById("viaje-select-chofer").value;
+      const esEvento = STATE.tipoViajeModal === "ENVIO_EVENTO";
+      const destino = esEvento
+        ? String(document.getElementById("viaje-input-destino-hotel")?.value || "").trim()
+        : String(document.getElementById("viaje-select-destino")?.value || "").trim();
+      const vehiculo = String(document.getElementById("viaje-select-vehiculo")?.value || "").trim();
+      const chofer = String(document.getElementById("viaje-select-chofer")?.value || "").trim();
+      const encargadoOp = esEvento ? String(document.getElementById("viaje-input-encargado-op")?.value || "").trim() : "";
       const idOdsGen = document.getElementById("viaje-ods-general").value.trim();
       const fMontGen = document.getElementById("viaje-fecha-ods-general").value.trim();
       const evGen = document.getElementById("viaje-evento-general").value.trim();
@@ -5329,6 +5762,7 @@
             destino: destino,
             vehiculo: vehiculo,
             chofer: chofer,
+            encargado_operacion: encargadoOp,
             id_ods_general: idOdsGen,
             nombre_evento_general: evGen,
             fecha_montaje_general: fMontGen
@@ -5815,7 +6249,16 @@
       const esEvento = v.tipo_viaje === "ENVIO_EVENTO";
 
       document.getElementById("carga-viaje-titulo").textContent = v.id_viaje;
-      document.getElementById("carga-viaje-subtitulo").textContent = `${v.bodega_origen} → ${v.destino} · Unidad: ${v.vehiculo} · Chofer: ${v.chofer}`;
+      document.getElementById("carga-viaje-subtitulo").textContent = `${v.bodega_origen} → ${v.destino} · Unidad: ${v.vehiculo} · Chofer: ${v.chofer}${v.encargado_operacion ? (' · Enc. Op.: ' + v.encargado_operacion) : ''}`;
+      const vehFotoEl = document.getElementById("carga-viaje-veh-foto");
+      if (vehFotoEl) {
+        vehFotoEl.innerHTML =
+          '<span class="d-inline-flex align-items-center gap-1">' +
+          renderMiniaturaFotoVehiculoIndex(v.vehiculo, 38, true) +
+          (esEvento ? renderMiniaturaFotoLocacionIndex(v.destino, 38, true) : "") +
+          renderMiniaturaFotoPersonaIndex(v.chofer, 34, true) +
+          '</span>';
+      }
 
       // Llenar cabecera según el formato (1. Hoja de Traslado entre Bodegas vs 2. Entrega de Artículos a OP / Evento)
       document.getElementById("hoja-traslado-fecha").textContent = esEvento
@@ -5877,6 +6320,8 @@
         badgeDisp.textContent = `${dispArea.length} artículo(s) disponibles en ${areaActual}`;
       }
 
+      renderizarPanelHojasSalidaEnViaje(v);
+
       const btnSalida = document.getElementById("btn-dar-salida-viaje");
       if (btnSalida) {
         btnSalida.classList.toggle("d-none", v.estado !== "EN_CARGA");
@@ -5914,8 +6359,12 @@
               <div class="d-flex align-items-center gap-2">
                 <span class="no-print">${renderMiniaturaFotoArticuloIndex(it.codigo_art, it.nombre_art, 38, true)}</span>
                 <div>
-                  <strong class="text-dark-fix small">${it.nombre_art}</strong>
-                  <small class="text-muted d-block" style="font-size: 0.7rem;">Área: ${it.zona_origen}${esEvento && it.id_ods ? (' · ODS #' + it.id_ods) : ''}</small>
+                  ${String(it.codigo_art || "").toUpperCase() === "EXTRA"
+                    ? `<strong class="text-dark-fix small">${escaparHtmlStock(it.nombre_art)}</strong>`
+                    : `<button type="button" class="btn btn-link p-0 text-start text-decoration-none fw-bold text-dark-fix small" onclick="abrirModalFichaRapidaArticulo('${String(it.codigo_art || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'")}', '${String(it.nombre_art || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'")}')" title="Clic para ver foto y datos completos del artículo"><span class="text-decoration-underline">${escaparHtmlStock(it.nombre_art)}</span></button>`}
+                  <small class="text-muted d-block" style="font-size: 0.7rem;">
+                    Área: ${it.zona_origen}${!esEvento && it.zona_destino ? (' → <b>' + escaparHtmlStock(it.zona_destino) + '</b>') : ''}${esEvento && it.id_ods ? (' · ODS #' + it.id_ods) : ''}${it.id_hoja ? (' · <span class="text-success fw-bold">' + escaparHtmlStock(it.id_hoja) + '</span>') : ''}
+                  </small>
                 </div>
               </div>
             </td>
@@ -5928,8 +6377,11 @@
               <td class="text-center text-muted small">&nbsp;</td>
             ` : ''}
             <td class="small text-muted">${it.novedad || ''}</td>
-            <td class="text-center">
+            <td class="text-center text-nowrap">
               ${(v.estado === "EN_CARGA" && usuarioPuedeModificarZona(it.zona_origen)) ? `
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0 me-1" onclick="abrirModalAjustarItemViaje('${v.id_viaje}', '${it.id_det}')" title="Ajustar cantidad u observaciones">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
                 <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0" onclick="bajarItemDeCamion('${v.id_viaje}', '${it.id_det}')" title="Quitar renglón y devolver a Zona de Alistamiento">
                   <i class="bi bi-trash3"></i>
                 </button>
@@ -7372,6 +7824,7 @@
           STATE.zonas = res.zonas || STATE.zonas;
           STATE.viajes = res.viajes || STATE.viajes;
           STATE.historial = res.historial || STATE.historial;
+          if (Array.isArray(res.hojas_salida)) STATE.hojas_salida = res.hojas_salida;
           guardarCacheLocal();
           actualizarContadoresMenu();
           renderizarListaViajes();
@@ -7465,6 +7918,7 @@
           STATE.zonas = res.zonas || STATE.zonas;
           STATE.viajes = res.viajes || STATE.viajes;
           STATE.historial = res.historial || STATE.historial;
+          if (Array.isArray(res.hojas_salida)) STATE.hojas_salida = res.hojas_salida;
           guardarCacheLocal();
           actualizarContadoresMenu();
           renderizarListaViajes();
@@ -7525,6 +7979,7 @@
           STATE.zonas = res.zonas || STATE.zonas;
           STATE.viajes = res.viajes || STATE.viajes;
           STATE.historial = res.historial || STATE.historial;
+          if (Array.isArray(res.hojas_salida)) STATE.hojas_salida = res.hojas_salida;
           guardarCacheLocal();
           actualizarContadoresMenu();
           if (cerrarModalCarga) {
@@ -7567,8 +8022,9 @@
       if (!v) return;
       STATE.viajeACompletar = v;
 
+      const fotoVehComp = renderMiniaturaFotoVehiculoIndex(v.vehiculo, 40, true);
       document.getElementById("titulo-modal-completar-viaje").innerHTML =
-        `<i class="bi bi-box-arrow-in-down text-success me-2"></i>Tomar Carga del Vehículo ${v.id_viaje} (${v.vehiculo || 'Camión'})`;
+        `<span class="d-inline-flex align-items-center gap-2">${fotoVehComp}<span><i class="bi bi-box-arrow-in-down text-success me-1"></i>Tomar Carga del Vehículo ${v.id_viaje} (${v.vehiculo || 'Vehículo'})</span></span>`;
       document.getElementById("subtitulo-modal-completar-viaje").textContent =
         `Ruta actual: ${v.bodega_origen} → ${v.destino} · Chofer: ${v.chofer || 'N/A'}`;
       document.getElementById("input-obs-cierre-viaje").value = "";
@@ -7658,6 +8114,7 @@
           STATE.zonas = res.zonas || STATE.zonas;
           STATE.viajes = res.viajes || STATE.viajes;
           STATE.historial = res.historial || STATE.historial;
+          if (Array.isArray(res.hojas_salida)) STATE.hojas_salida = res.hojas_salida;
           guardarCacheLocal();
           actualizarContadoresMenu();
           renderizarListaViajes();
@@ -7912,6 +8369,7 @@
           STATE.zonas = res.zonas || STATE.zonas;
           STATE.viajes = res.viajes || STATE.viajes;
           STATE.historial = res.historial || STATE.historial;
+          if (Array.isArray(res.hojas_salida)) STATE.hojas_salida = res.hojas_salida;
           guardarCacheLocal();
           actualizarContadoresMenu();
           renderizarListaViajes();
@@ -7960,6 +8418,7 @@
           STATE.zonas = res.zonas || STATE.zonas;
           STATE.viajes = res.viajes || STATE.viajes;
           STATE.historial = res.historial || STATE.historial;
+          if (Array.isArray(res.hojas_salida)) STATE.hojas_salida = res.hojas_salida;
           guardarCacheLocal();
           actualizarContadoresMenu();
           renderizarListaViajes();
@@ -8516,9 +8975,17 @@
       }
     }
 
+    function ajustarCopiasEtiquetaIndividual(delta) {
+      const inp = document.getElementById("etq-input-copias");
+      if (!inp) return;
+      const actual = parseInt(inp.value, 10) || 1;
+      inp.value = Math.max(1, Math.min(50, actual + delta));
+    }
+
     function imprimirEtiquetaUSB() {
       const canvas = document.getElementById("labelCanvas");
       if (!canvas) return;
+      const copias = Math.max(1, Math.min(50, parseInt(document.getElementById("etq-input-copias")?.value, 10) || 1));
       const dataUrl = canvas.toDataURL("image/png");
 
       let printArea = document.getElementById("print-only-area");
@@ -8528,7 +8995,11 @@
         document.body.appendChild(printArea);
       }
 
-      printArea.innerHTML = `<img id="img-etiqueta-print-direct" src="${dataUrl}" alt="Etiqueta 50x30" />`;
+      const imgs = [];
+      for (let c = 0; c < copias; c++) {
+        imgs.push(`<img ${c === 0 ? 'id="img-etiqueta-print-direct"' : ''} src="${dataUrl}" alt="Etiqueta 50x30" style="page-break-after: always;" />`);
+      }
+      printArea.innerHTML = imgs.join("");
       const imgEl = document.getElementById("img-etiqueta-print-direct");
 
       const lanzarPrint = function() {
@@ -8595,7 +9066,8 @@
           btnBt.innerHTML = '<i class="bi bi-bluetooth me-1"></i>Imprimir por Bluetooth (Conectada)';
         }
 
-        msg.textContent = "Preparando etiqueta (384×240 px) y enviando a Niimbot B1...";
+        const copias = Math.max(1, Math.min(50, parseInt(document.getElementById("etq-input-copias")?.value, 10) || 1));
+        msg.textContent = "Preparando " + copias + (copias === 1 ? " etiqueta" : " copias") + " (384×240 px) y enviando a Niimbot B1...";
         const canvas = document.getElementById("labelCanvas");
 
         // Detectar dirección y modelo (para Niimbot B1 el cabezal es de 384px y dirección "top")
@@ -8607,20 +9079,20 @@
         const encodedImage = ImageEncoder.encodeCanvas(canvas, colorMode, printDirection);
 
         const printTask = NIIMBOT_BLE_CLIENT.protocol.newPrintTask(taskType, {
-          totalPages: 1,
+          totalPages: copias,
           density: 3,
           labelType: 1,
           statusPollIntervalMs: 100,
-          statusTimeoutMs: 8000,
+          statusTimeoutMs: Math.max(8000, copias * 4500),
           pageColor: colorMode
         });
 
         await printTask.printInit();
-        await printTask.printPage(encodedImage, 1);
+        await printTask.printPage(encodedImage, copias);
         await printTask.waitForFinished();
 
         msg.className = "small fw-bold text-center mt-2 text-success";
-        msg.textContent = "✅ ¡Etiqueta impresa por Bluetooth en Niimbot B1!";
+        msg.textContent = "✅ ¡" + (copias === 1 ? "Etiqueta impresa" : (copias + " copias impresas")) + " por Bluetooth en Niimbot B1!";
       } catch (err) {
         console.error("Error Bluetooth Niimbot:", err);
         // Si se perdió la conexión a mitad del envío, limpiar cliente para reconectar limpio al siguiente toque
@@ -9910,6 +10382,1654 @@
       } catch (err) {
         cerrarCargandoSwal();
         Swal.fire("Error de conexión", err.message, "error");
+      }
+    }
+
+    // =========================================================================
+    // HOJAS DE SALIDA PREPARADAS + HISTORIAL + CARGA REVISABLE AL VEHÍCULO
+    // =========================================================================
+    let SUBVISTA_ZONA_ACTIVA = "ARTICULOS";
+    let FILTRO_ESTADO_HOJAS = "PREPARADA";
+    let HOJA_EDITOR_CTX = {
+      modo: "CREAR_PREPARADA", // 'CREAR_PREPARADA' | 'EDITAR_PREPARADA' | 'REVISAR_Y_SUBIR' | 'CREAR_AL_MOMENTO'
+      id_hoja: "",
+      id_viaje: "",
+      zona_origen: "BONFIL MOBILIARIO",
+      items: []
+    };
+    let AJUSTE_ITEM_VIAJE_CTX = null;
+
+    function cambiarSubvistaZona(sub) {
+      SUBVISTA_ZONA_ACTIVA = (sub === "HOJAS") ? "HOJAS" : "ARTICULOS";
+      const btnArt = document.getElementById("tab-zona-articulos");
+      const btnHoj = document.getElementById("tab-zona-hojas");
+      if (btnArt && btnHoj) {
+        btnArt.className = SUBVISTA_ZONA_ACTIVA === "ARTICULOS"
+          ? "btn btn-sm btn-primary rounded-pill px-3 fw-bold"
+          : "btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold";
+        btnHoj.className = SUBVISTA_ZONA_ACTIVA === "HOJAS"
+          ? "btn btn-sm btn-primary rounded-pill px-3 fw-bold"
+          : "btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold";
+      }
+      renderizarZonaActiva();
+    }
+
+    function actualizarContadorHojasZonaUI(zona) {
+      const badge = document.getElementById("badge-count-hojas-zona");
+      if (!badge) return;
+      const zUp = String(zona || "").toUpperCase();
+      const cantPrep = (STATE.hojas_salida || []).filter(h =>
+        String(h.estado || "").toUpperCase() === "PREPARADA" &&
+        String(h.zona_origen || "").toUpperCase() === zUp
+      ).length;
+      badge.textContent = cantPrep;
+    }
+
+    function obtenerResumenComprometidoZonaUI(zona, codArt, idOds, idHojaExcluir) {
+      const zUp = String(zona || "").trim().toUpperCase();
+      const cUp = String(codArt || "").trim().toUpperCase();
+      const oUp = String(idOds || "").trim().toUpperCase();
+      const excl = String(idHojaExcluir || "").trim();
+      let total = 0;
+      const hojasSet = [];
+      (STATE.hojas_salida || []).forEach(h => {
+        if (String(h.estado || "").toUpperCase() !== "PREPARADA") return;
+        if (excl && h.id_hoja === excl) return;
+        if (String(h.zona_origen || "").toUpperCase() !== zUp) return;
+        (h.items || []).forEach(it => {
+          if (it.es_extra) return;
+          if (String(it.codigo_art || "").trim().toUpperCase() === cUp && String(it.id_ods || "").trim().toUpperCase() === oUp) {
+            total += Number(it.cantidad || 0);
+            if (!hojasSet.includes(h.id_hoja)) hojasSet.push(h.id_hoja);
+          }
+        });
+      });
+      return { cantidad: total, hojas: hojasSet };
+    }
+
+    function cambiarFiltroEstadoHojas(est) {
+      FILTRO_ESTADO_HOJAS = est || "PREPARADA";
+      document.querySelectorAll("#filtros-estado-hojas button").forEach(btn => {
+        const activo = btn.getAttribute("data-est") === FILTRO_ESTADO_HOJAS;
+        if (activo) {
+          btn.className = FILTRO_ESTADO_HOJAS === "PREPARADA"
+            ? "btn btn-sm btn-warning text-dark rounded-pill px-3 fw-bold"
+            : "btn btn-sm btn-primary rounded-pill px-3 fw-bold";
+        } else {
+          btn.className = "btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold";
+        }
+      });
+      renderizarHojasSalidaZona();
+    }
+
+    function renderizarHojasSalidaZona() {
+      const cont = document.getElementById("lista-hojas-salida-zona");
+      if (!cont) return;
+      const zonaActiva = String(document.getElementById("select-zona-activa")?.value || "BONFIL MOBILIARIO").toUpperCase();
+      const q = String(document.getElementById("filtro-hojas-texto")?.value || "").trim().toLowerCase();
+      const puedeMod = usuarioPuedeModificarZona(zonaActiva);
+
+      const lista = (STATE.hojas_salida || []).filter(h => {
+        if (String(h.zona_origen || "").toUpperCase() !== zonaActiva) return false;
+        if (FILTRO_ESTADO_HOJAS !== "TODAS" && String(h.estado || "").toUpperCase() !== FILTRO_ESTADO_HOJAS) return false;
+        if (q) {
+          const itemsTxt = (h.items || []).map(i => [i.codigo_art, i.nombre_art, i.id_ods, i.observaciones].join(" ")).join(" ");
+          const blob = [h.id_hoja, h.etiqueta, h.id_viaje, h.destino_heredado, h.zona_destino, h.vehiculo_heredado, h.chofer_heredado, h.creado_por, itemsTxt].join(" ").toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (lista.length === 0) {
+        cont.innerHTML = `
+          <div class="bg-card rounded-4 border border-theme p-5 text-center text-muted">
+            <i class="bi bi-clipboard2-x fs-1 d-block mb-2 opacity-50"></i>
+            <div class="fw-bold">No hay Hojas de Salida en esta vista para ${escaparHtmlStock(zonaActiva)}</div>
+            <div class="small mt-1">Usa <b>Nueva Hoja de Salida</b> para preparar envíos antes de que llegue el vehículo.</div>
+          </div>`;
+        return;
+      }
+
+      const badgesEstado = {
+        PREPARADA: '<span class="badge bg-warning text-dark rounded-pill px-3 py-1"><i class="bi bi-hourglass-split me-1"></i>PREPARADA</span>',
+        CARGADA: '<span class="badge bg-primary rounded-pill px-3 py-1"><i class="bi bi-truck me-1"></i>EN VEHÍCULO</span>',
+        ENTREGADA: '<span class="badge bg-success rounded-pill px-3 py-1"><i class="bi bi-check-circle me-1"></i>ENTREGADA</span>',
+        CON_FALTANTE: '<span class="badge bg-danger rounded-pill px-3 py-1"><i class="bi bi-exclamation-triangle me-1"></i>CON FALTANTE</span>',
+        CANCELADA: '<span class="badge bg-secondary rounded-pill px-3 py-1"><i class="bi bi-x-circle me-1"></i>CANCELADA</span>'
+      };
+
+      cont.innerHTML = lista.map(h => {
+        const items = h.items || [];
+        const totalPzas = items.reduce((acc, it) => acc + (Number(it.cantidad) || 0), 0);
+        const odsUnicas = Array.from(new Set(items.filter(i => !i.es_extra && i.id_ods).map(i => i.id_ods)));
+        const cantExtras = items.filter(i => i.es_extra).length;
+        const esPrep = h.estado === "PREPARADA";
+        const idJs = String(h.id_hoja || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+
+        return `
+          <div class="bg-card rounded-4 border ${esPrep ? "border-warning" : "border-theme"} p-3 shadow-sm">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+              <div class="d-flex align-items-center flex-wrap gap-2">
+                ${badgesEstado[h.estado] || ('<span class="badge bg-secondary rounded-pill">' + escaparHtmlStock(h.estado) + '</span>')}
+                <span class="badge bg-dark rounded-pill font-monospace px-3 py-1">${escaparHtmlStock(h.id_hoja)}</span>
+                ${h.etiqueta ? `<strong class="text-dark-fix">${escaparHtmlStock(h.etiqueta)}</strong>` : '<span class="text-muted small">Sin etiqueta</span>'}
+                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill">${items.length} renglones · ${totalPzas} pzas</span>
+                ${cantExtras > 0 ? `<span class="badge bg-warning bg-opacity-25 text-dark border border-warning rounded-pill">+${cantExtras} EXTRA</span>` : ""}
+              </div>
+              <div class="d-flex align-items-center gap-1 flex-wrap">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" onclick="imprimirHojaSalida('${idJs}')">
+                  <i class="bi bi-printer me-1"></i>Imprimir
+                </button>
+                ${esPrep && puedeMod ? `
+                  <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" onclick="abrirModalEditarHojaSalida('${idJs}')">
+                    <i class="bi bi-pencil-square me-1"></i>Editar
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" onclick="cancelarHojaSalidaConfirm('${idJs}')">
+                    <i class="bi bi-x-lg me-1"></i>Cancelar
+                  </button>` : ""}
+              </div>
+            </div>
+
+            <div class="small text-muted mt-2 d-flex flex-wrap gap-3">
+              <span><b>Preparó:</b> ${escaparHtmlStock(h.creado_por || "—")}</span>
+              <span><i class="bi bi-clock me-1"></i>${escaparHtmlStock(h.ultima_mod || h.fecha_creacion || "")}</span>
+              ${odsUnicas.length > 0 ? `<span><b>ODS:</b> ${odsUnicas.map(o => "#" + escaparHtmlStock(o)).join(", ")}</span>` : ""}
+              ${h.id_viaje ? `<span class="text-primary fw-bold"><i class="bi bi-truck me-1"></i>${escaparHtmlStock(h.id_viaje)} · ${escaparHtmlStock(h.vehiculo_heredado || "")} → ${escaparHtmlStock(h.zona_destino || h.destino_heredado || "")}</span>` : '<span class="text-warning fw-semibold">Esperando vehículo en Traslados</span>'}
+            </div>
+
+            <div class="mt-2 pt-2 border-top border-theme d-flex flex-column gap-1">
+              ${items.map(it => `
+                <div class="d-flex align-items-center justify-content-between gap-2 small py-1">
+                  <div class="d-flex align-items-center gap-2 min-w-0 flex-wrap">
+                    ${it.es_extra
+                      ? '<span class="badge bg-warning text-dark rounded-pill">EXTRA</span>'
+                      : `<span class="badge bg-dark rounded-pill">${escaparHtmlStock(it.codigo_art)}</span>`}
+                    <strong class="text-dark-fix">${escaparHtmlStock(it.nombre_art)}</strong>
+                    ${it.id_ods && it.id_ods !== "EXTRA" ? `<span class="badge bg-primary bg-opacity-10 text-primary rounded-pill">ODS #${escaparHtmlStock(it.id_ods)}</span>` : ""}
+                    ${it.requiere_retorno ? '<span class="badge bg-info text-dark rounded-pill">Requiere retorno</span>' : ""}
+                    ${it.observaciones ? `<span class="text-muted">· ${escaparHtmlStock(it.observaciones)}</span>` : ""}
+                  </div>
+                  <span class="badge bg-secondary bg-opacity-10 text-dark-fix border rounded-pill fw-bold flex-shrink-0">${Number(it.cantidad || 0)} pzas</span>
+                </div>`).join("")}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function _configurarModalEditorHojaUI() {
+      const ctx = HOJA_EDITOR_CTX;
+      const tituloEl = document.getElementById("titulo-modal-hoja-salida");
+      const subEl = document.getElementById("subtitulo-modal-hoja-salida");
+      const btnGuardar = document.getElementById("btn-guardar-hoja-editor");
+      const bannerViaje = document.getElementById("hoja-ed-banner-viaje");
+      const infoViajeEl = document.getElementById("hoja-ed-info-viaje-txt");
+      const wrapZDest = document.getElementById("hoja-ed-wrap-zona-destino");
+      const selZDest = document.getElementById("hoja-ed-select-zona-destino");
+      const selZOrig = document.getElementById("hoja-ed-zona-origen");
+      const perf = obtenerPerfilPermisosUsuarioActual();
+
+      let zonasOpciones = perf.zonas.filter(z => z !== "LOCACIONES");
+      if (ctx.id_viaje) {
+        const v = (STATE.viajes || []).find(x => String(x.id_viaje) === String(ctx.id_viaje));
+        if (v && v.estado === "EN_CARGA") {
+          if (v.bodega_origen === "BONFIL") {
+            zonasOpciones = zonasOpciones.filter(z => z.startsWith("BONFIL"));
+          } else {
+            zonasOpciones = zonasOpciones.filter(z => z === v.bodega_origen);
+          }
+        }
+        if (bannerViaje && v) {
+          bannerViaje.classList.remove("d-none");
+          if (infoViajeEl) {
+            infoViajeEl.innerHTML = `
+              <div class="fw-bold text-primary mb-1"><i class="bi bi-truck me-1"></i>Vehículo: ${escaparHtmlStock(v.id_viaje)} · ${escaparHtmlStock(v.vehiculo)} (${escaparHtmlStock(v.chofer)})</div>
+              <div>Ruta: <b>${escaparHtmlStock(v.bodega_origen)} &rarr; ${escaparHtmlStock(v.destino)}</b> · Todos los datos de transporte se heredarán automáticamente.</div>`;
+          }
+          const esHaciaBonfil = (v.tipo_viaje !== "ENVIO_EVENTO" && String(v.destino || "").toUpperCase() === "BONFIL");
+          if (wrapZDest) wrapZDest.classList.toggle("d-none", !esHaciaBonfil);
+          if (selZDest) selZDest.value = "";
+        }
+      } else {
+        if (bannerViaje) bannerViaje.classList.add("d-none");
+        if (wrapZDest) wrapZDest.classList.add("d-none");
+      }
+
+      if (selZOrig) {
+        const zList = zonasOpciones.length > 0 ? zonasOpciones : [ctx.zona_origen];
+        selZOrig.innerHTML = zList.map(z => `<option value="${escaparHtmlStock(z)}">${escaparHtmlStock(z)}</option>`).join("");
+        if (zList.includes(ctx.zona_origen)) selZOrig.value = ctx.zona_origen;
+        else ctx.zona_origen = zList[0] || "BONFIL MOBILIARIO";
+        selZOrig.disabled = (ctx.modo === "EDITAR_PREPARADA" || ctx.modo === "REVISAR_Y_SUBIR");
+      }
+
+      if (ctx.modo === "CREAR_PREPARADA") {
+        tituloEl.innerHTML = '<i class="bi bi-clipboard2-plus-fill text-success me-2"></i>Nueva Hoja de Salida (Preparada)';
+        subEl.textContent = "Sin destino, chofer ni vehículo: todo se hereda al subirla a un camión en Traslados.";
+        btnGuardar.className = "btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-sm";
+        btnGuardar.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Guardar Hoja Preparada';
+      } else if (ctx.modo === "EDITAR_PREPARADA") {
+        tituloEl.innerHTML = '<i class="bi bi-pencil-square text-primary me-2"></i>Editar Hoja ' + escaparHtmlStock(ctx.id_hoja);
+        subEl.textContent = "Modifica cantidades, observaciones, artículos o extras antes de subirla a un vehículo.";
+        btnGuardar.className = "btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-sm";
+        btnGuardar.innerHTML = '<i class="bi bi-save me-1"></i>Guardar Cambios';
+      } else if (ctx.modo === "REVISAR_Y_SUBIR") {
+        tituloEl.innerHTML = '<i class="bi bi-clipboard2-check-fill text-success me-2"></i>Revisar y Subir ' + escaparHtmlStock(ctx.id_hoja) + ' al Vehículo';
+        subEl.textContent = "Verifica y ajusta cantidades si algo no entró antes de confirmar la subida al camión.";
+        btnGuardar.className = "btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-sm";
+        btnGuardar.innerHTML = '<i class="bi bi-truck me-1"></i>Confirmar y Subir al Vehículo';
+      } else {
+        tituloEl.innerHTML = '<i class="bi bi-lightning-charge-fill text-success me-2"></i>Crear Hoja al Momento y Subir al Vehículo';
+        subEl.textContent = "Se generará un folio HS para el historial y se cargará directo al vehículo.";
+        btnGuardar.className = "btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-sm";
+        btnGuardar.innerHTML = '<i class="bi bi-truck me-1"></i>Crear Hoja y Subir al Vehículo';
+      }
+
+      document.getElementById("hoja-ed-buscar-disp").value = "";
+      document.getElementById("hoja-ed-extra-desc").value = "";
+      document.getElementById("hoja-ed-extra-cant").value = "1";
+      document.getElementById("hoja-ed-extra-ods").value = "";
+      document.getElementById("hoja-ed-extra-obs").value = "";
+      document.getElementById("hoja-ed-extra-retorno").checked = false;
+
+      poblarOdsRapidaEditorHoja();
+      renderizarDisponiblesEditorHoja();
+      renderizarRenglonesEditorHoja();
+
+      const modalEl = document.getElementById("modalEditorHojaSalida");
+      const inst = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+      inst.show();
+    }
+
+    function abrirModalNuevaHojaSalidaZona() {
+      const zona = String(document.getElementById("select-zona-activa")?.value || "BONFIL MOBILIARIO").toUpperCase();
+      if (!usuarioPuedeModificarZona(zona)) {
+        return Swal.fire("Sin permiso", "No tienes permiso para crear hojas en " + zona + ".", "warning");
+      }
+      HOJA_EDITOR_CTX = {
+        modo: "CREAR_PREPARADA",
+        id_hoja: "",
+        id_viaje: "",
+        zona_origen: zona,
+        items: []
+      };
+      document.getElementById("hoja-ed-etiqueta").value = "";
+      _configurarModalEditorHojaUI();
+    }
+
+    function abrirModalEditarHojaSalida(idHoja) {
+      const h = (STATE.hojas_salida || []).find(x => x.id_hoja === idHoja);
+      if (!h) return;
+      HOJA_EDITOR_CTX = {
+        modo: "EDITAR_PREPARADA",
+        id_hoja: h.id_hoja,
+        id_viaje: "",
+        zona_origen: h.zona_origen,
+        items: (h.items || []).map(it => Object.assign({}, it))
+      };
+      document.getElementById("hoja-ed-etiqueta").value = h.etiqueta || "";
+      _configurarModalEditorHojaUI();
+    }
+
+    function abrirRevisarYSubirHojaEnViaje(idHoja) {
+      if (!STATE.idViajeEnGestion) return;
+      const h = (STATE.hojas_salida || []).find(x => x.id_hoja === idHoja);
+      if (!h) return;
+      HOJA_EDITOR_CTX = {
+        modo: "REVISAR_Y_SUBIR",
+        id_hoja: h.id_hoja,
+        id_viaje: STATE.idViajeEnGestion,
+        zona_origen: h.zona_origen,
+        items: (h.items || []).map(it => Object.assign({}, it))
+      };
+      document.getElementById("hoja-ed-etiqueta").value = h.etiqueta || "";
+      _configurarModalEditorHojaUI();
+    }
+
+    function abrirCrearHojaAlMomentoEnViaje() {
+      if (!STATE.idViajeEnGestion) return;
+      const areaActual = String(document.getElementById("viaje-add-zona-origen")?.value || "BONFIL MOBILIARIO").toUpperCase();
+      HOJA_EDITOR_CTX = {
+        modo: "CREAR_AL_MOMENTO",
+        id_hoja: "",
+        id_viaje: STATE.idViajeEnGestion,
+        zona_origen: areaActual,
+        items: []
+      };
+      document.getElementById("hoja-ed-etiqueta").value = "";
+      _configurarModalEditorHojaUI();
+    }
+
+    function alCambiarZonaEditorHojaSalida() {
+      const nuevaZ = String(document.getElementById("hoja-ed-zona-origen")?.value || "").toUpperCase();
+      if (!nuevaZ || nuevaZ === HOJA_EDITOR_CTX.zona_origen) return;
+      HOJA_EDITOR_CTX.zona_origen = nuevaZ;
+      // Mantener solo EXTRAs si cambia de zona origen
+      HOJA_EDITOR_CTX.items = (HOJA_EDITOR_CTX.items || []).filter(i => i.es_extra);
+      poblarOdsRapidaEditorHoja();
+      renderizarDisponiblesEditorHoja();
+      renderizarRenglonesEditorHoja();
+    }
+
+    function obtenerDisponiblesRealesEditorHoja() {
+      const zUp = String(HOJA_EDITOR_CTX.zona_origen || "").toUpperCase();
+      const exclHoja = HOJA_EDITOR_CTX.id_hoja || "";
+      const itemsZona = (STATE.zonas || []).filter(z => String(z.zona || "").toUpperCase() === zUp && Number(z.cantidad) > 0);
+      return itemsZona.map(z => {
+        const compOtras = obtenerResumenComprometidoZonaUI(zUp, z.codigo_art, z.id_ods, exclHoja).cantidad;
+        const yaEnEditor = (HOJA_EDITOR_CTX.items || [])
+          .filter(it => !it.es_extra && String(it.codigo_art || "").toUpperCase() === String(z.codigo_art || "").toUpperCase() && String(it.id_ods || "").toUpperCase() === String(z.id_ods || "").toUpperCase())
+          .reduce((acc, it) => acc + (Number(it.cantidad) || 0), 0);
+        const maxParaEstaHoja = Math.max(0, Number(z.cantidad) - compOtras);
+        const restanteLibre = Math.max(0, maxParaEstaHoja - yaEnEditor);
+        return Object.assign({}, z, {
+          max_para_hoja: maxParaEstaHoja,
+          restante_libre: restanteLibre,
+          comp_otras: compOtras
+        });
+      });
+    }
+
+    function poblarOdsRapidaEditorHoja() {
+      const sel = document.getElementById("hoja-ed-select-ods-rapida");
+      if (!sel) return;
+      const disp = obtenerDisponiblesRealesEditorHoja();
+      const mapaOds = {};
+      disp.forEach(z => {
+        if (!z.id_ods) return;
+        if (!mapaOds[z.id_ods]) {
+          const info = (STATE.ods || []).find(o => String(o.id_ods) === String(z.id_ods)) || {};
+          mapaOds[z.id_ods] = { id_ods: z.id_ods, hotel: z.locacion_nombre || info.locacion_nombre || "", count: 0 };
+        }
+        if (z.restante_libre > 0) mapaOds[z.id_ods].count++;
+      });
+      const opciones = Object.values(mapaOds).filter(o => o.count > 0);
+      sel.innerHTML = '<option value="">-- Elegir ODS completa (' + opciones.length + ') --</option>' +
+        opciones.map(o => `<option value="${escaparHtmlStock(o.id_ods)}">ODS #${escaparHtmlStock(o.id_ods)}${o.hotel ? (" · " + escaparHtmlStock(o.hotel)) : ""} (${o.count} art.)</option>`).join("");
+    }
+
+    function renderizarDisponiblesEditorHoja() {
+      const cont = document.getElementById("hoja-ed-lista-disponibles");
+      if (!cont) return;
+      const q = String(document.getElementById("hoja-ed-buscar-disp")?.value || "").trim().toLowerCase();
+      const disp = obtenerDisponiblesRealesEditorHoja().filter(z => {
+        if (!q) return true;
+        return [z.codigo_art, z.nombre_art, z.id_ods, z.locacion_nombre].join(" ").toLowerCase().includes(q);
+      });
+
+      if (disp.length === 0) {
+        cont.innerHTML = '<div class="text-center text-muted small py-3">No hay artículos disponibles en ' + escaparHtmlStock(HOJA_EDITOR_CTX.zona_origen) + '.</div>';
+        return;
+      }
+
+      cont.innerHTML = disp.map(z => {
+        const idRegJs = String(z.id_reg || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        const agotado = z.restante_libre <= 0;
+        return `
+          <div class="p-2 rounded-3 border border-theme bg-card d-flex align-items-center justify-content-between gap-2 ${agotado ? "opacity-50" : ""}">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+              ${renderMiniaturaFotoArticuloIndex(z.codigo_art, z.nombre_art, 36, true)}
+              <div class="min-w-0">
+                <div class="d-flex align-items-center gap-1 flex-wrap">
+                  <span class="badge bg-dark rounded-pill" style="font-size:0.68rem;">${escaparHtmlStock(z.codigo_art)}</span>
+                  <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill" style="font-size:0.68rem;">ODS #${escaparHtmlStock(z.id_ods || "S/N")}</span>
+                </div>
+                <div class="small fw-bold text-truncate">${escaparHtmlStock(z.nombre_art)}</div>
+                <div class="text-muted" style="font-size:0.68rem;">Disp: <b>${z.restante_libre}</b> de ${z.cantidad}${z.comp_otras > 0 ? (" (" + z.comp_otras + " en otra hoja)") : ""}</div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm ${agotado ? "btn-outline-secondary" : "btn-outline-success"} rounded-pill px-2 py-0 fw-bold flex-shrink-0" ${agotado ? "disabled" : ""} onclick="agregarItemDispAHojaEditor('${idRegJs}')">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+          </div>`;
+      }).join("");
+    }
+
+    function agregarOdsCompletaAHojaEditor() {
+      const idOdsSel = String(document.getElementById("hoja-ed-select-ods-rapida")?.value || "").trim();
+      if (!idOdsSel) return;
+      const disp = obtenerDisponiblesRealesEditorHoja().filter(z => String(z.id_ods) === idOdsSel && z.restante_libre > 0);
+      if (disp.length === 0) return;
+      disp.forEach(z => _insertarItemZonaEnHojaEditor(z));
+      poblarOdsRapidaEditorHoja();
+      renderizarDisponiblesEditorHoja();
+      renderizarRenglonesEditorHoja();
+    }
+
+    function agregarItemDispAHojaEditor(idReg) {
+      const disp = obtenerDisponiblesRealesEditorHoja();
+      const z = disp.find(x => String(x.id_reg) === String(idReg));
+      if (!z || z.restante_libre <= 0) return;
+      _insertarItemZonaEnHojaEditor(z);
+      poblarOdsRapidaEditorHoja();
+      renderizarDisponiblesEditorHoja();
+      renderizarRenglonesEditorHoja();
+    }
+
+    function _insertarItemZonaEnHojaEditor(z) {
+      const existente = HOJA_EDITOR_CTX.items.find(it =>
+        !it.es_extra &&
+        String(it.codigo_art || "").toUpperCase() === String(z.codigo_art || "").toUpperCase() &&
+        String(it.id_ods || "").toUpperCase() === String(z.id_ods || "").toUpperCase()
+      );
+      if (existente) {
+        existente.cantidad = Math.min(z.max_para_hoja, (Number(existente.cantidad) || 0) + z.restante_libre);
+      } else {
+        const odsInfo = (STATE.ods || []).find(o => String(o.id_ods) === String(z.id_ods)) || {};
+        HOJA_EDITOR_CTX.items.push({
+          es_extra: false,
+          requiere_retorno: false,
+          codigo_art: z.codigo_art,
+          nombre_art: z.nombre_art,
+          tipo_art: z.tipo_art || "MOBILIARIO",
+          id_ods: z.id_ods || "",
+          fecha_montaje: z.fecha_montaje || odsInfo.fecha_montaje || "",
+          locacion_nombre: z.locacion_nombre || odsInfo.locacion_nombre || "",
+          nombre_evento: z.nombre_evento || odsInfo.nombre_evento || "",
+          cantidad: z.restante_libre,
+          observaciones: ""
+        });
+      }
+    }
+
+    function agregarExtraAHojaEditor() {
+      const desc = String(document.getElementById("hoja-ed-extra-desc")?.value || "").trim();
+      const cant = parseInt(document.getElementById("hoja-ed-extra-cant")?.value, 10) || 0;
+      const ods = String(document.getElementById("hoja-ed-extra-ods")?.value || "").trim();
+      const obs = String(document.getElementById("hoja-ed-extra-obs")?.value || "").trim();
+      const reqRet = !!document.getElementById("hoja-ed-extra-retorno")?.checked;
+      if (!desc || cant <= 0) {
+        return Swal.fire("Faltan datos del EXTRA", "Escribe la descripción (ej. bote de pintura) y una cantidad mayor a 0.", "warning");
+      }
+      HOJA_EDITOR_CTX.items.push({
+        es_extra: true,
+        requiere_retorno: reqRet,
+        codigo_art: "EXTRA",
+        nombre_art: desc,
+        tipo_art: "EXTRA",
+        id_ods: ods || "EXTRA",
+        fecha_montaje: "",
+        locacion_nombre: "",
+        nombre_evento: "",
+        cantidad: cant,
+        observaciones: obs
+      });
+      document.getElementById("hoja-ed-extra-desc").value = "";
+      document.getElementById("hoja-ed-extra-cant").value = "1";
+      document.getElementById("hoja-ed-extra-ods").value = "";
+      document.getElementById("hoja-ed-extra-obs").value = "";
+      document.getElementById("hoja-ed-extra-retorno").checked = false;
+      renderizarRenglonesEditorHoja();
+    }
+
+    function actualizarCantRenglonEditorHoja(idx, valRaw) {
+      const it = HOJA_EDITOR_CTX.items[idx];
+      if (!it) return;
+      let val = parseInt(valRaw, 10) || 1;
+      if (val < 1) val = 1;
+      if (!it.es_extra) {
+        const zUp = String(HOJA_EDITOR_CTX.zona_origen || "").toUpperCase();
+        const zMatch = (STATE.zonas || []).find(z =>
+          String(z.zona || "").toUpperCase() === zUp &&
+          String(z.codigo_art || "").toUpperCase() === String(it.codigo_art || "").toUpperCase() &&
+          String(z.id_ods || "").toUpperCase() === String(it.id_ods || "").toUpperCase()
+        );
+        const compOtras = obtenerResumenComprometidoZonaUI(zUp, it.codigo_art, it.id_ods, HOJA_EDITOR_CTX.id_hoja).cantidad;
+        const maxDisp = Math.max(1, (zMatch ? Number(zMatch.cantidad) : Number(it.cantidad)) - compOtras);
+        if (val > maxDisp) val = maxDisp;
+      }
+      it.cantidad = val;
+      poblarOdsRapidaEditorHoja();
+      renderizarDisponiblesEditorHoja();
+      renderizarRenglonesEditorHoja();
+    }
+
+    function actualizarObsRenglonEditorHoja(idx, valRaw) {
+      if (HOJA_EDITOR_CTX.items[idx]) {
+        HOJA_EDITOR_CTX.items[idx].observaciones = String(valRaw || "");
+      }
+    }
+
+    function quitarRenglonEditorHoja(idx) {
+      HOJA_EDITOR_CTX.items.splice(idx, 1);
+      poblarOdsRapidaEditorHoja();
+      renderizarDisponiblesEditorHoja();
+      renderizarRenglonesEditorHoja();
+    }
+
+    function renderizarRenglonesEditorHoja() {
+      const cont = document.getElementById("hoja-ed-lista-renglones");
+      const badge = document.getElementById("hoja-ed-resumen-count");
+      if (!cont) return;
+      const items = HOJA_EDITOR_CTX.items || [];
+      const totalPzas = items.reduce((acc, it) => acc + (Number(it.cantidad) || 0), 0);
+      if (badge) badge.textContent = items.length + (items.length === 1 ? " renglón" : " renglones") + " · " + totalPzas + " pzas";
+
+      if (items.length === 0) {
+        cont.innerHTML = `
+          <div class="text-center text-muted small py-5">
+            <i class="bi bi-clipboard2-plus fs-2 d-block mb-1 opacity-50"></i>
+            Agrega artículos desde la izquierda (por ODS completa o uno a uno) o anota un EXTRA.
+          </div>`;
+        return;
+      }
+
+      const zUp = String(HOJA_EDITOR_CTX.zona_origen || "").toUpperCase();
+      cont.innerHTML = items.map((it, idx) => {
+        let maxAttr = "";
+        let txtMax = "";
+        if (!it.es_extra) {
+          const zMatch = (STATE.zonas || []).find(z =>
+            String(z.zona || "").toUpperCase() === zUp &&
+            String(z.codigo_art || "").toUpperCase() === String(it.codigo_art || "").toUpperCase() &&
+            String(z.id_ods || "").toUpperCase() === String(it.id_ods || "").toUpperCase()
+          );
+          const compOtras = obtenerResumenComprometidoZonaUI(zUp, it.codigo_art, it.id_ods, HOJA_EDITOR_CTX.id_hoja).cantidad;
+          const maxDisp = Math.max(0, (zMatch ? Number(zMatch.cantidad) : 0) - compOtras);
+          maxAttr = `max="${Math.max(1, maxDisp)}"`;
+          txtMax = `Máx: ${maxDisp}`;
+        }
+        return `
+          <div class="p-2 rounded-3 border border-theme" style="background-color: var(--input-bg);">
+            <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+              <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+                ${it.es_extra ? '<span class="badge bg-warning text-dark rounded-pill">EXTRA</span>' : renderMiniaturaFotoArticuloIndex(it.codigo_art, it.nombre_art, 38, true)}
+                <div class="min-w-0">
+                  <div class="d-flex align-items-center gap-1 flex-wrap">
+                    ${!it.es_extra ? `<span class="badge bg-dark rounded-pill" style="font-size:0.7rem;">${escaparHtmlStock(it.codigo_art)}</span>` : ""}
+                    ${it.id_ods && it.id_ods !== "EXTRA" ? `<span class="badge bg-primary bg-opacity-10 text-primary rounded-pill" style="font-size:0.7rem;">ODS #${escaparHtmlStock(it.id_ods)}</span>` : ""}
+                    ${it.requiere_retorno ? '<span class="badge bg-info text-dark rounded-pill" style="font-size:0.66rem;">Requiere retorno</span>' : ""}
+                  </div>
+                  <strong class="small text-dark-fix d-block text-truncate">${escaparHtmlStock(it.nombre_art)}</strong>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <div style="width: 78px;">
+                  <input type="number" class="form-control form-control-sm text-center fw-bold input-theme" min="1" ${maxAttr} value="${Number(it.cantidad || 1)}" onchange="actualizarCantRenglonEditorHoja(${idx}, this.value)">
+                  ${txtMax ? `<div class="text-center text-muted" style="font-size:0.65rem;">${txtMax}</div>` : ""}
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-danger rounded-circle" style="width:30px;height:30px;padding:0;" title="Quitar de la hoja" onclick="quitarRenglonEditorHoja(${idx})">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
+            </div>
+            <input type="text" class="form-control form-control-sm input-theme mt-1" value="${escaparHtmlStock(it.observaciones || "")}" placeholder="Observaciones del renglón (opcional)..." oninput="actualizarObsRenglonEditorHoja(${idx}, this.value)">
+          </div>`;
+      }).join("");
+    }
+
+    async function confirmarAccionEditorHojaSalida() {
+      const ctx = HOJA_EDITOR_CTX;
+      if (!ctx.items || ctx.items.length === 0) {
+        return Swal.fire("Hoja vacía", "Agrega al menos 1 artículo o EXTRA antes de continuar.", "warning");
+      }
+      const etiqueta = String(document.getElementById("hoja-ed-etiqueta")?.value || "").trim();
+      const emailUsr = (STATE.usuario && STATE.usuario.email) || "";
+      const nomUsr = (STATE.usuario && (STATE.usuario.nombre || STATE.usuario.email)) || "";
+
+      if (ctx.modo === "CREAR_PREPARADA" || ctx.modo === "EDITAR_PREPARADA") {
+        mostrarCargandoSwal("Guardando Hoja de Salida...", "Validando existencias y guardando en Google Sheets");
+        try {
+          const res = await llamarApiPost({
+            action: "guardarHojaSalida",
+            payload: {
+              id_hoja: ctx.id_hoja || "",
+              zona_origen: ctx.zona_origen,
+              etiqueta: etiqueta,
+              creado_por: nomUsr,
+              email_creador: emailUsr,
+              items: ctx.items
+            }
+          });
+          cerrarCargandoSwal();
+          if (!res || !res.exito) {
+            return Swal.fire("No se pudo guardar", (res && res.error) || "Error al guardar la hoja.", "error");
+          }
+          if (Array.isArray(res.zonas)) STATE.zonas = res.zonas;
+          if (Array.isArray(res.hojas_salida)) STATE.hojas_salida = res.hojas_salida;
+          guardarCacheLocal();
+          actualizarContadoresMenu();
+          const modalEl = document.getElementById("modalEditorHojaSalida");
+          const inst = bootstrap.Modal.getInstance(modalEl);
+          if (inst) inst.hide();
+          cambiarSubvistaZona("HOJAS");
+          cambiarFiltroEstadoHojas("PREPARADA");
+          Swal.fire({ icon: "success", title: "Hoja " + res.id_hoja + " guardada", text: "Lista en tu zona para subirla cuando llegue el vehículo.", timer: 1800, showConfirmButton: false });
+        } catch (err) {
+          cerrarCargandoSwal();
+          Swal.fire("Error de conexión", err.message, "error");
+        }
+        return;
+      }
+
+      // REVISAR_Y_SUBIR o CREAR_AL_MOMENTO -> subirHojaAViaje
+      const zonaDestSel = String(document.getElementById("hoja-ed-select-zona-destino")?.value || "").trim();
+      mostrarCargandoSwal("Subiendo Hoja al Vehículo...", "Moviendo artículos de tu Zona de Alistamiento al camión");
+      try {
+        const res = await llamarApiPost({
+          action: "subirHojaAViaje",
+          payload: {
+            id_viaje: ctx.id_viaje,
+            id_hoja: ctx.id_hoja || "",
+            zona_origen: ctx.zona_origen,
+            zona_destino: zonaDestSel,
+            etiqueta: etiqueta,
+            usuario_nombre: nomUsr,
+            email_usuario: emailUsr,
+            items: ctx.items
+          }
+        });
+        cerrarCargandoSwal();
+        if (!res || !res.exito) {
+          return Swal.fire("No se pudo subir", (res && res.error) || "Error al subir hoja al vehículo.", "error");
+        }
+        if (Array.isArray(res.zonas)) STATE.zonas = res.zonas;
+        if (Array.isArray(res.viajes)) STATE.viajes = res.viajes;
+        if (Array.isArray(res.historial)) STATE.historial = res.historial;
+        if (Array.isArray(res.hojas_salida)) STATE.hojas_salida = res.hojas_salida;
+        guardarCacheLocal();
+        actualizarContadoresMenu();
+
+        const modalEl = document.getElementById("modalEditorHojaSalida");
+        const inst = bootstrap.Modal.getInstance(modalEl);
+        if (inst) inst.hide();
+
+        renderizarListaViajes();
+        refrescarModalGestionCargaActual();
+        Swal.fire({ toast: true, position: "top-end", icon: "success", title: "Hoja " + res.id_hoja + " subida al vehículo", showConfirmButton: false, timer: 1800 });
+      } catch (err) {
+        cerrarCargandoSwal();
+        Swal.fire("Error de conexión", err.message, "error");
+      }
+    }
+
+    async function cancelarHojaSalidaConfirm(idHoja) {
+      const conf = await Swal.fire({
+        icon: "warning",
+        title: "¿Cancelar " + idHoja + "?",
+        text: "Los artículos se liberarán en tu Zona de Alistamiento y la hoja quedará en el historial como CANCELADA.",
+        showCancelButton: true,
+        confirmButtonText: "Sí, cancelar hoja",
+        cancelButtonText: "Volver",
+        confirmButtonColor: "#ef4444"
+      });
+      if (!conf.isConfirmed) return;
+      mostrarCargandoSwal("Cancelando hoja...", "Actualizando estado en Google Sheets");
+      try {
+        const res = await llamarApiPost({
+          action: "cancelarHojaSalida",
+          payload: {
+            id_hoja: idHoja,
+            email_usuario: (STATE.usuario && STATE.usuario.email) || ""
+          }
+        });
+        cerrarCargandoSwal();
+        if (!res || !res.exito) {
+          return Swal.fire("No se pudo cancelar", (res && res.error) || "Error", "error");
+        }
+        if (Array.isArray(res.hojas_salida)) STATE.hojas_salida = res.hojas_salida;
+        guardarCacheLocal();
+        renderizarZonaActiva();
+        Swal.fire({ toast: true, position: "top-end", icon: "info", title: "Hoja " + idHoja + " cancelada", showConfirmButton: false, timer: 1500 });
+      } catch (err) {
+        cerrarCargandoSwal();
+        Swal.fire("Error de conexión", err.message, "error");
+      }
+    }
+
+    function renderizarPanelHojasSalidaEnViaje(v) {
+      const contPrep = document.getElementById("lista-hojas-prep-para-viaje");
+      const contCarg = document.getElementById("lista-hojas-ya-cargadas-viaje");
+      const badgePrep = document.getElementById("badge-hojas-prep-viaje");
+      const btnMomento = document.getElementById("btn-crear-hoja-al-momento");
+      if (!contPrep || !v) return;
+
+      const perf = obtenerPerfilPermisosUsuarioActual();
+      const puedeCargar = (v.estado === "EN_CARGA" || v.estado === "EN_RUTA") && perf.enPermisos;
+      if (btnMomento) btnMomento.classList.toggle("d-none", !puedeCargar);
+
+      // Filtrar Hojas PREPARADAS que correspondan a la bodega origen (si EN_CARGA) y permisos del usuario
+      const preparadas = (STATE.hojas_salida || []).filter(h => {
+        if (String(h.estado || "").toUpperCase() !== "PREPARADA") return false;
+        if (!perf.zonas.includes(h.zona_origen)) return false;
+        if (v.estado === "EN_CARGA") {
+          return String(h.bodega_origen || "").toUpperCase() === String(v.bodega_origen || "").toUpperCase();
+        }
+        return true;
+      });
+
+      if (badgePrep) {
+        badgePrep.textContent = preparadas.length + (preparadas.length === 1 ? " preparada" : " preparadas");
+      }
+
+      if (preparadas.length === 0) {
+        contPrep.innerHTML = '<div class="small text-muted">No hay Hojas de Salida preparadas en tu zona para este vehículo. Puedes usar <b>Crear Hoja al Momento</b> o capturar renglones abajo.</div>';
+      } else {
+        contPrep.innerHTML = preparadas.map(h => {
+          const items = h.items || [];
+          const pzas = items.reduce((acc, i) => acc + (Number(i.cantidad) || 0), 0);
+          const idJs = String(h.id_hoja || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+          return `
+            <div class="p-2 px-3 rounded-3 border border-warning bg-card d-flex align-items-center justify-content-between flex-wrap gap-2">
+              <div class="small">
+                <span class="badge bg-dark rounded-pill font-monospace me-1">${escaparHtmlStock(h.id_hoja)}</span>
+                <span class="badge bg-warning text-dark rounded-pill me-1">${escaparHtmlStock(h.zona_origen)}</span>
+                <strong>${escaparHtmlStock(h.etiqueta || "Sin etiqueta")}</strong>
+                <span class="text-muted ms-1">(${items.length} renglones · <b>${pzas} pzas</b>)</span>
+              </div>
+              <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-bold" onclick="abrirRevisarYSubirHojaEnViaje('${idJs}')">
+                <i class="bi bi-eye-fill me-1"></i>Revisar y Subir
+              </button>
+            </div>`;
+        }).join("");
+      }
+
+      // Mostrar hojas ya CARGADAS en este viaje
+      const cargadas = (STATE.hojas_salida || []).filter(h => String(h.id_viaje || "") === String(v.id_viaje) && h.estado !== "CANCELADA");
+      if (contCarg) {
+        if (cargadas.length === 0) {
+          contCarg.classList.add("d-none");
+          contCarg.innerHTML = "";
+        } else {
+          contCarg.classList.remove("d-none");
+          contCarg.innerHTML = '<div class="small fw-bold text-muted mb-1 pt-2 border-top border-theme">Hojas ya cargadas en este vehículo:</div>' +
+            '<div class="d-flex flex-wrap gap-2">' +
+            cargadas.map(h => {
+              const idJs = String(h.id_hoja || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+              const vJs = String(v.id_viaje || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+              const puedeBajar = (v.estado === "EN_CARGA" && usuarioPuedeModificarZona(h.zona_origen));
+              return `
+                <div class="d-inline-flex align-items-center gap-1 px-2 py-1 rounded-pill border border-success bg-success bg-opacity-10 small">
+                  <strong class="text-success font-monospace">${escaparHtmlStock(h.id_hoja)}</strong>
+                  <span class="text-muted">(${escaparHtmlStock(h.zona_origen)}${h.zona_destino ? (" → " + escaparHtmlStock(h.zona_destino)) : ""})</span>
+                  <button type="button" class="btn btn-xs btn-link p-0 px-1 text-secondary" title="Imprimir hoja" onclick="imprimirHojaSalida('${idJs}')"><i class="bi bi-printer"></i></button>
+                  ${puedeBajar ? `<button type="button" class="btn btn-xs btn-link p-0 px-1 text-danger fw-bold" title="Bajar hoja completa del vehículo (regresa a Preparada)" onclick="bajarHojaCompletaDeViaje('${vJs}', '${idJs}')"><i class="bi bi-box-arrow-down"></i></button>` : ""}
+                </div>`;
+            }).join("") +
+            '</div>';
+        }
+      }
+    }
+
+    async function bajarHojaCompletaDeViaje(idViaje, idHoja) {
+      const conf = await Swal.fire({
+        icon: "question",
+        title: "¿Bajar " + idHoja + " del vehículo?",
+        text: "Todos los artículos de esta hoja regresarán a su Zona de Alistamiento y la hoja volverá a quedar PREPARADA.",
+        showCancelButton: true,
+        confirmButtonText: "Sí, bajar hoja completa",
+        cancelButtonText: "Cancelar"
+      });
+      if (!conf.isConfirmed) return;
+      mostrarCargandoSwal("Bajando hoja del vehículo...", "Devolviendo artículos a tu Zona de Alistamiento");
+      try {
+        const res = await llamarApiPost({
+          action: "bajarHojaDeViaje",
+          payload: {
+            id_viaje: idViaje,
+            id_hoja: idHoja,
+            email_usuario: (STATE.usuario && STATE.usuario.email) || ""
+          }
+        });
+        cerrarCargandoSwal();
+        if (!res || !res.exito) {
+          return Swal.fire("No se pudo bajar", (res && res.error) || "Error", "error");
+        }
+        STATE.zonas = res.zonas || STATE.zonas;
+        STATE.viajes = res.viajes || STATE.viajes;
+        STATE.historial = res.historial || STATE.historial;
+        if (Array.isArray(res.hojas_salida)) STATE.hojas_salida = res.hojas_salida;
+        guardarCacheLocal();
+        actualizarContadoresMenu();
+        renderizarListaViajes();
+        refrescarModalGestionCargaActual();
+        Swal.fire({ toast: true, position: "top-end", icon: "info", title: "Hoja " + idHoja + " devuelta a Preparada", showConfirmButton: false, timer: 1600 });
+      } catch (err) {
+        cerrarCargandoSwal();
+        Swal.fire("Error de conexión", err.message, "error");
+      }
+    }
+
+    function abrirModalAjustarItemViaje(idViaje, idDet) {
+      const v = (STATE.viajes || []).find(x => String(x.id_viaje) === String(idViaje));
+      if (!v) return;
+      const it = (v.items || []).find(x => String(x.id_det) === String(idDet));
+      if (!it) return;
+      AJUSTE_ITEM_VIAJE_CTX = { viaje: v, item: it };
+
+      const resEl = document.getElementById("ajuste-item-viaje-resumen");
+      if (resEl) {
+        resEl.innerHTML = `
+          <div><span class="badge bg-dark rounded-pill me-1">${escaparHtmlStock(it.codigo_art)}</span><strong>${escaparHtmlStock(it.nombre_art)}</strong></div>
+          <div class="text-muted mt-1">Origen: <b>${escaparHtmlStock(it.zona_origen)}</b>${it.id_ods ? (" · ODS #" + escaparHtmlStock(it.id_ods)) : ""}${it.id_hoja ? (" · " + escaparHtmlStock(it.id_hoja)) : ""}</div>`;
+      }
+
+      const esExtra = (String(it.codigo_art || "").toUpperCase() === "EXTRA" || String(it.codigo_art || "").toUpperCase() === "S/C");
+      const inpCant = document.getElementById("ajuste-item-viaje-cant");
+      const helpEl = document.getElementById("ajuste-item-viaje-help");
+      if (inpCant) {
+        inpCant.value = Number(it.cant_enviada || 1);
+        inpCant.min = 1;
+        if (!esExtra) {
+          const zMatch = (STATE.zonas || []).find(z =>
+            String(z.zona || "").toUpperCase() === String(it.zona_origen || "").toUpperCase() &&
+            String(z.codigo_art || "").toUpperCase() === String(it.codigo_art || "").toUpperCase() &&
+            String(z.id_ods || "").toUpperCase() === String(it.id_ods || "").toUpperCase()
+          );
+          const comp = obtenerResumenComprometidoZonaUI(it.zona_origen, it.codigo_art, it.id_ods, "").cantidad;
+          const extraDisp = Math.max(0, (zMatch ? Number(zMatch.cantidad) : 0) - comp);
+          const maxTotal = Number(it.cant_enviada || 0) + extraDisp;
+          inpCant.max = maxTotal;
+          if (helpEl) helpEl.textContent = "Actual en camión: " + it.cant_enviada + " · Máx. posible (sumando libres en zona): " + maxTotal + ". Si reduces, el sobrante vuelve automático a tu zona.";
+        } else {
+          inpCant.max = "";
+          if (helpEl) helpEl.textContent = "Artículo EXTRA (fuera de inventario).";
+        }
+      }
+
+      const wrapZDest = document.getElementById("ajuste-item-viaje-wrap-zdest");
+      const selZDest = document.getElementById("ajuste-item-viaje-zdest");
+      const esBonfil = (v.tipo_viaje !== "ENVIO_EVENTO" && String(v.destino || "").toUpperCase() === "BONFIL");
+      if (wrapZDest) wrapZDest.classList.toggle("d-none", !esBonfil);
+      if (selZDest && esBonfil) {
+        selZDest.value = it.zona_destino || "BONFIL MOBILIARIO";
+      }
+
+      document.getElementById("ajuste-item-viaje-obs").value = it.novedad || "";
+      const modalEl = document.getElementById("modalAjustarItemViaje");
+      const inst = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+      inst.show();
+    }
+
+    async function confirmarAjusteItemEnViaje() {
+      if (!AJUSTE_ITEM_VIAJE_CTX) return;
+      const { viaje, item } = AJUSTE_ITEM_VIAJE_CTX;
+      const nuevaCant = parseInt(document.getElementById("ajuste-item-viaje-cant")?.value, 10) || 0;
+      const nuevaObs = String(document.getElementById("ajuste-item-viaje-obs")?.value || "").trim();
+      const esBonfil = (viaje.tipo_viaje !== "ENVIO_EVENTO" && String(viaje.destino || "").toUpperCase() === "BONFIL");
+      const nuevaZDest = esBonfil ? String(document.getElementById("ajuste-item-viaje-zdest")?.value || "").trim() : "";
+
+      if (nuevaCant <= 0) {
+        return Swal.fire("Cantidad inválida", "Indica una cantidad mayor a 0 (si deseas quitarlo por completo usa el botón de borrar).", "warning");
+      }
+
+      mostrarCargandoSwal("Guardando ajuste...", "Sincronizando camión y Zona de Alistamiento");
+      try {
+        const res = await llamarApiPost({
+          action: "ajustarItemEnViaje",
+          payload: {
+            id_viaje: viaje.id_viaje,
+            id_det: item.id_det,
+            nueva_cantidad: nuevaCant,
+            nueva_observacion: nuevaObs,
+            nueva_zona_destino: nuevaZDest,
+            email_usuario: (STATE.usuario && STATE.usuario.email) || ""
+          }
+        });
+        cerrarCargandoSwal();
+        if (!res || !res.exito) {
+          return Swal.fire("No se pudo ajustar", (res && res.error) || "Error", "error");
+        }
+        STATE.zonas = res.zonas || STATE.zonas;
+        STATE.viajes = res.viajes || STATE.viajes;
+        STATE.historial = res.historial || STATE.historial;
+        if (Array.isArray(res.hojas_salida)) STATE.hojas_salida = res.hojas_salida;
+        guardarCacheLocal();
+        actualizarContadoresMenu();
+        const modalEl = document.getElementById("modalAjustarItemViaje");
+        const inst = bootstrap.Modal.getInstance(modalEl);
+        if (inst) inst.hide();
+        renderizarListaViajes();
+        refrescarModalGestionCargaActual();
+        Swal.fire({ toast: true, position: "top-end", icon: "success", title: "Renglón ajustado", showConfirmButton: false, timer: 1400 });
+      } catch (err) {
+        cerrarCargandoSwal();
+        Swal.fire("Error de conexión", err.message, "error");
+      }
+    }
+
+    function imprimirHojaSalida(idHoja) {
+      const h = (STATE.hojas_salida || []).find(x => x.id_hoja === idHoja);
+      if (!h) return;
+      const items = h.items || [];
+      const totalPzas = items.reduce((a, i) => a + (Number(i.cantidad) || 0), 0);
+      const w = window.open("", "_blank", "width=880,height=720");
+      if (!w) { window.print(); return; }
+      const tieneViaje = !!h.id_viaje;
+      w.document.write(`
+        <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Hoja de Salida ${escaparHtmlStock(h.id_hoja)}</title>
+        <style>
+          body{font-family:system-ui,sans-serif;padding:24px;color:#0f172a;max-width:840px;margin:0 auto;}
+          .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:14px;}
+          .folio{font-family:monospace;font-size:20px;font-weight:900;color:#0284c7;}
+          .meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;margin-bottom:14px;padding:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;}
+          table{width:100%;border-collapse:collapse;font-size:13px;}
+          th,td{border:1px solid #cbd5e1;padding:7px 8px;text-align:left;}
+          th{background:#f1f5f9;font-size:11px;text-transform:uppercase;}
+          .c{text-align:center;}
+          .firmas{display:flex;justify-content:space-between;margin-top:54px;gap:36px;}
+          .firma{flex:1;border-top:1px solid #0f172a;text-align:center;padding-top:6px;font-size:12px;color:#475569;}
+        </style></head><body>
+        <div class="head">
+          <div>
+            <div style="font-weight:900;font-size:18px;">ZÚÑIGA DECO · HOJA DE SALIDA</div>
+            <div style="font-size:12px;color:#475569;">Zona Origen: <b>${escaparHtmlStock(h.zona_origen)}</b>${h.etiqueta ? (" · " + escaparHtmlStock(h.etiqueta)) : ""}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="folio">${escaparHtmlStock(h.id_hoja)}</div>
+            <div style="font-size:12px;color:#475569;">Estado: <b>${escaparHtmlStock(h.estado)}</b> · ${escaparHtmlStock(h.fecha_creacion)}</div>
+          </div>
+        </div>
+        <div class="meta">
+          <div><b>Preparó:</b> ${escaparHtmlStock(h.creado_por || "—")}</div>
+          <div><b>Total:</b> ${items.length} renglones · ${totalPzas} piezas</div>
+          ${tieneViaje ? `
+            <div><b>Viaje / Vehículo:</b> ${escaparHtmlStock(h.id_viaje)} · ${escaparHtmlStock(h.vehiculo_heredado || "—")}</div>
+            <div><b>Destino:</b> ${escaparHtmlStock(h.zona_destino || h.destino_heredado || "—")}</div>
+            <div><b>Chofer:</b> ${escaparHtmlStock(h.chofer_heredado || "—")}</div>
+            <div><b>Fecha Salida:</b> ${escaparHtmlStock(h.fecha_salida || "—")}</div>
+          ` : `<div style="grid-column:1 / -1;color:#64748b;"><i>Hoja preparada en piso (pendiente de asignar a vehículo en Traslados)</i></div>`}
+        </div>
+        <table>
+          <thead><tr><th class="c">ODS</th><th>Código</th><th>Descripción</th><th class="c">Cant.</th><th>Observaciones</th></tr></thead>
+          <tbody>
+            ${items.map(it => `
+              <tr>
+                <td class="c">${it.id_ods && it.id_ods !== "EXTRA" ? ("#" + escaparHtmlStock(it.id_ods)) : "—"}</td>
+                <td><b>${it.es_extra ? "EXTRA" : escaparHtmlStock(it.codigo_art)}</b></td>
+                <td>${escaparHtmlStock(it.nombre_art)}${it.requiere_retorno ? " <i>(Requiere retorno)</i>" : ""}</td>
+                <td class="c"><b>${Number(it.cantidad || 0)}</b></td>
+                <td>${escaparHtmlStock(it.observaciones || "")}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+        <div class="firmas">
+          <div class="firma">Preparó / Entrega (${escaparHtmlStock(h.creado_por || "")})</div>
+          <div class="firma">Recibe / Revisó</div>
+        </div>
+        </body></html>`);
+      w.document.close();
+      w.focus();
+      setTimeout(() => { w.print(); }, 250);
+    }
+
+    // =========================================================================
+    // IMPRESIÓN DE ETIQUETAS EN LOTE POR BLUETOOTH (NIIMBOT B1) DESDE ZONA
+    // =========================================================================
+    let LOTE_ETQ_SELECCION_ZONA = {};
+    let LOTE_ETQ_ITEMS_MODAL = [];
+
+    function toggleSeleccionEtiquetaLoteZona(idReg, checked) {
+      if (checked) LOTE_ETQ_SELECCION_ZONA[idReg] = true;
+      else delete LOTE_ETQ_SELECCION_ZONA[idReg];
+      actualizarBadgeLoteEtqZona();
+      renderizarZonaActiva();
+    }
+
+    function actualizarBadgeLoteEtqZona() {
+      const badge = document.getElementById("badge-lote-etq-sel");
+      if (!badge) return;
+      const n = Object.keys(LOTE_ETQ_SELECCION_ZONA).length;
+      badge.textContent = n;
+      badge.classList.toggle("d-none", n === 0);
+    }
+
+    function abrirModalLoteEtiquetasBT() {
+      const zona = String(document.getElementById("select-zona-activa")?.value || "BONFIL MOBILIARIO").toUpperCase();
+      const itemsZona = (STATE.zonas || []).filter(z => String(z.zona || "").toUpperCase() === zona && Number(z.cantidad) > 0);
+      if (itemsZona.length === 0) {
+        return Swal.fire("Zona vacía", "No hay artículos en " + zona + " para imprimir etiquetas.", "info");
+      }
+
+      const hayPreSel = Object.keys(LOTE_ETQ_SELECCION_ZONA).length > 0;
+      LOTE_ETQ_ITEMS_MODAL = itemsZona.map(z => {
+        const odsInfo = (STATE.ods || []).find(o => String(o.id_ods) === String(z.id_ods)) || {};
+        return {
+          id_reg: z.id_reg,
+          codigo_art: z.codigo_art || "",
+          nombre_art: z.nombre_art || "",
+          id_ods: z.id_ods || "",
+          locacion_nombre: z.locacion_nombre || odsInfo.locacion_nombre || "POR DEFINIR",
+          fecha_montaje: z.fecha_montaje || odsInfo.fecha_montaje || "",
+          cantidad_zona: Number(z.cantidad || 1),
+          seleccionado: hayPreSel ? !!LOTE_ETQ_SELECCION_ZONA[z.id_reg] : false,
+          copias: 1
+        };
+      });
+
+      const sub = document.getElementById("lote-etq-subtitulo");
+      if (sub) sub.textContent = "Zona: " + zona + " · Marca qué artículos imprimir y cuántas copias de cada etiqueta";
+      document.getElementById("lote-etq-filtro").value = "";
+      document.getElementById("lote-etq-progreso-wrap").classList.add("d-none");
+      renderizarTablaLoteEtiquetasBT();
+
+      const modalEl = document.getElementById("modalLoteEtiquetasBT");
+      const inst = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+      inst.show();
+    }
+
+    function _filtrarItemsModalLoteEtq() {
+      const q = String(document.getElementById("lote-etq-filtro")?.value || "").trim().toLowerCase();
+      return LOTE_ETQ_ITEMS_MODAL.filter(it => {
+        if (!q) return true;
+        return [it.codigo_art, it.nombre_art, it.id_ods, it.locacion_nombre].join(" ").toLowerCase().includes(q);
+      });
+    }
+
+    let MODO_PRINT_LOTE = "BT"; // 'BT' | 'USB'
+
+    function cambiarModoImpresionLote(modo) {
+      MODO_PRINT_LOTE = (modo === "USB") ? "USB" : "BT";
+      const pillBt = document.getElementById("pill-lote-modo-bt");
+      const pillUsb = document.getElementById("pill-lote-modo-usb");
+      if (pillBt && pillUsb) {
+        pillBt.className = MODO_PRINT_LOTE === "BT"
+          ? "btn btn-sm btn-primary rounded-pill px-3 fw-bold"
+          : "btn btn-sm btn-outline-secondary border-0 rounded-pill px-3 fw-bold";
+        pillUsb.className = MODO_PRINT_LOTE === "USB"
+          ? "btn btn-sm btn-success rounded-pill px-3 fw-bold"
+          : "btn btn-sm btn-outline-secondary border-0 rounded-pill px-3 fw-bold";
+      }
+      actualizarResumenLoteEtiquetasBT();
+    }
+
+    function actualizarResumenLoteEtiquetasBT() {
+      const sel = LOTE_ETQ_ITEMS_MODAL.filter(i => i.seleccionado && Number(i.copias) > 0);
+      const totEtq = sel.reduce((a, i) => a + (Number(i.copias) || 0), 0);
+      const resEl = document.getElementById("lote-etq-resumen");
+      const btnEl = document.getElementById("btn-imprimir-lote-bt");
+      if (resEl) {
+        resEl.textContent = sel.length + (sel.length === 1 ? " artículo" : " artículos") + " · " + totEtq + (totEtq === 1 ? " etiqueta" : " etiquetas") + " en total";
+      }
+      if (btnEl) {
+        if (MODO_PRINT_LOTE === "USB") {
+          btnEl.className = "btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-sm";
+          btnEl.innerHTML = '<i class="bi bi-usb-plug-fill me-1"></i>Imprimir Lote por Cable / USB (' + totEtq + ')';
+        } else {
+          btnEl.className = "btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-sm";
+          btnEl.innerHTML = '<i class="bi bi-bluetooth me-1"></i>Imprimir Lote por Bluetooth (' + totEtq + ')';
+        }
+      }
+    }
+
+    async function ejecutarImpresionLoteEtiquetas() {
+      if (MODO_PRINT_LOTE === "USB") {
+        return ejecutarImpresionLoteUSB();
+      }
+      return ejecutarImpresionLoteBluetooth();
+    }
+
+    async function ejecutarImpresionLoteUSB() {
+      const cola = LOTE_ETQ_ITEMS_MODAL.filter(i => i.seleccionado && Number(i.copias) > 0);
+      if (cola.length === 0) {
+        return Swal.fire("Sin selección", "Marca al menos 1 artículo e indica cuántas copias imprimir.", "warning");
+      }
+
+      const btn = document.getElementById("btn-imprimir-lote-bt");
+      const wrapProg = document.getElementById("lote-etq-progreso-wrap");
+      const bar = document.getElementById("lote-etq-progreso-bar");
+      const msg = document.getElementById("lote-etq-msg");
+      const incluirLogo = !!document.getElementById("lote-etq-chk-logo")?.checked;
+      const totalEtiquetas = cola.reduce((a, i) => a + (Number(i.copias) || 1), 0);
+
+      try {
+        if (btn) btn.disabled = true;
+        if (wrapProg) wrapProg.classList.remove("d-none");
+        if (bar) {
+          bar.className = "progress-bar progress-bar-striped progress-bar-animated bg-success";
+          bar.style.width = "10%";
+        }
+        if (msg) {
+          msg.className = "small fw-bold text-center mt-2 text-success";
+          msg.textContent = "Generando " + totalEtiquetas + " etiquetas para impresión por Cable / USB...";
+        }
+
+        const canvas = document.getElementById("labelCanvas");
+        const imgsHtml = [];
+        let generadas = 0;
+
+        for (let i = 0; i < cola.length; i++) {
+          const item = cola[i];
+          const copias = Math.max(1, Math.min(50, Number(item.copias) || 1));
+          await renderizarEtiquetaCanvas({
+            ods: item.id_ods || "S/N",
+            cop: item.codigo_art || "",
+            locacion: item.locacion_nombre || "POR DEFINIR",
+            fechaEvento: item.fecha_montaje || "",
+            nombreArticulo: item.nombre_art || "",
+            incluirLogo: incluirLogo
+          });
+          const dataUrl = canvas.toDataURL("image/png");
+          for (let c = 0; c < copias; c++) {
+            imgsHtml.push(`<img src="${dataUrl}" alt="Etiqueta 50x30" style="page-break-after: always;" />`);
+          }
+          generadas += copias;
+          if (bar) bar.style.width = Math.min(100, Math.round((generadas / totalEtiquetas) * 100)) + "%";
+        }
+
+        let printArea = document.getElementById("print-only-area");
+        if (!printArea) {
+          printArea = document.createElement("div");
+          printArea.id = "print-only-area";
+          document.body.appendChild(printArea);
+        }
+        printArea.innerHTML = imgsHtml.join("");
+
+        if (msg) {
+          msg.textContent = "✅ " + totalEtiquetas + " etiquetas listas. Abriendo ventana de impresión por Cable / USB...";
+        }
+
+        LOTE_ETQ_SELECCION_ZONA = {};
+        actualizarBadgeLoteEtqZona();
+        renderizarZonaActiva();
+
+        setTimeout(() => { window.print(); }, 220);
+      } catch (err) {
+        if (msg) {
+          msg.className = "small fw-bold text-center mt-2 text-danger";
+          msg.textContent = "Error generando lote USB: " + (err && err.message ? err.message : String(err));
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // FOTOS DE VEHÍCULOS (COLUMNA C DE HOJA VEHICULO) + VISOR AMPLIADO LIGHTBOX
+    // =========================================================================
+    let CACHE_FOTOS_VEH_MAP = null;
+    let CACHE_FOTOS_VEH_REF = null;
+
+    function obtenerFotoVehiculoPorNombre(nombreVehRaw) {
+      const clave = String(nombreVehRaw || "").trim().toUpperCase();
+      if (!clave) return "";
+      const lista = (STATE.catalogos && Array.isArray(STATE.catalogos.vehiculos)) ? STATE.catalogos.vehiculos : [];
+      if (CACHE_FOTOS_VEH_REF !== lista) {
+        CACHE_FOTOS_VEH_REF = lista;
+        CACHE_FOTOS_VEH_MAP = {};
+        for (let i = 0; i < lista.length; i++) {
+          const v = lista[i];
+          if (!v || !v.foto) continue;
+          const nom = String(v.nombre || "").trim().toUpperCase();
+          const id = String(v.id || "").trim().toUpperCase();
+          if (nom) CACHE_FOTOS_VEH_MAP[nom] = v.foto;
+          if (id) CACHE_FOTOS_VEH_MAP[id] = v.foto;
+        }
+      }
+      return (CACHE_FOTOS_VEH_MAP && CACHE_FOTOS_VEH_MAP[clave]) || "";
+    }
+
+    function alClicarMiniaturaVehiculoIndex(ev, urlRaw, nombreVeh) {
+      if (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+      abrirLightboxFotoIndex(urlRaw, "Vehículo · " + (nombreVeh || "Unidad"), "Fotografía del vehículo (clic fuera o Esc para cerrar)");
+    }
+
+    function renderMiniaturaFotoVehiculoIndex(nombreVeh, tamPx, ocultarSiVacio) {
+      const url = obtenerFotoVehiculoPorNombre(nombreVeh);
+      const px = Number(tamPx) || 48;
+      if (!url) {
+        if (ocultarSiVacio) return "";
+        return `<div class="art-thumb-idx" style="width:${px}px;height:${px}px;" title="Vehículo sin foto"><i class="bi bi-truck text-muted opacity-50" style="font-size:${Math.round(px * 0.44)}px;"></i></div>`;
+      }
+      const urlJs = String(url).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      const nomJs = String(nombreVeh || "Vehículo").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      return `
+        <div class="art-thumb-idx has-photo" style="width:${px}px;height:${px}px;" title="Clic para ver foto del vehículo en grande" onclick="alClicarMiniaturaVehiculoIndex(event, '${urlJs}', '${nomJs}')">
+          <img src="${escaparHtmlStock(url)}" alt="${escaparHtmlStock(nombreVeh || "Vehículo")}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.classList.remove('has-photo'); this.parentElement.innerHTML='<i class=\\'bi bi-truck text-muted opacity-50\\'></i>';">
+        </div>`;
+    }
+
+    function actualizarPreviewFotoVehiculoNuevoViaje() {
+      const wrap = document.getElementById("viaje-vehiculo-foto-wrap");
+      const sel = document.getElementById("viaje-select-vehiculo");
+      if (!wrap || !sel) return;
+      const val = String(sel.value || "").trim();
+      wrap.innerHTML = val ? renderMiniaturaFotoVehiculoIndex(val, 42, false) : "";
+    }
+
+    function filtrarSugerenciasVehiculoNuevoViaje(valor) {
+      actualizarPreviewFotoVehiculoNuevoViaje();
+      const box = document.getElementById("viaje-suggest-vehiculo");
+      if (!box) return;
+      const q = String(valor || "").trim().toLowerCase();
+      const lista = (STATE.catalogos.vehiculos || []).filter(v =>
+        !q || String(v.nombre || "").toLowerCase().includes(q) || String(v.id || "").toLowerCase().includes(q)
+      ).slice(0, 20);
+
+      if (lista.length === 0) {
+        box.innerHTML = '<div class="p-2 text-center small text-muted">No se encontró el vehículo.</div>';
+        box.classList.remove("d-none");
+        return;
+      }
+
+      box.innerHTML = lista.map(v => {
+        const nomJs = String(v.nombre || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        return `
+          <div class="suggest-item d-flex align-items-center justify-content-between gap-2" onclick="seleccionarVehiculoNuevoViaje('${nomJs}')">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+              ${renderMiniaturaFotoVehiculoIndex(v.nombre, 40, false)}
+              <strong class="small text-truncate">${escaparHtmlStock(v.nombre)}</strong>
+            </div>
+            <span class="badge bg-light text-dark border flex-shrink-0">Elegir</span>
+          </div>`;
+      }).join("");
+      box.classList.remove("d-none");
+    }
+
+    function seleccionarVehiculoNuevoViaje(nombre) {
+      const inp = document.getElementById("viaje-select-vehiculo");
+      const box = document.getElementById("viaje-suggest-vehiculo");
+      if (inp) inp.value = nombre;
+      if (box) box.classList.add("d-none");
+      actualizarPreviewFotoVehiculoNuevoViaje();
+    }
+
+    function limpiarVehiculoNuevoViaje() {
+      const inp = document.getElementById("viaje-select-vehiculo");
+      if (inp) inp.value = "";
+      actualizarPreviewFotoVehiculoNuevoViaje();
+      filtrarSugerenciasVehiculoNuevoViaje("");
+    }
+
+    // FOTOS DE HOTELES (LOCACION COL D) Y PERSONAL DE PLANTA (PLANTA COL E)
+    let CACHE_FOTOS_LOC_MAP = null;
+    let CACHE_FOTOS_LOC_REF = null;
+    let CACHE_FOTOS_PER_MAP = null;
+    let CACHE_FOTOS_PER_REF = null;
+
+    function obtenerFotoLocacionPorNombre(nomRaw) {
+      const clave = String(nomRaw || "").trim().toUpperCase();
+      if (!clave) return "";
+      const lista = (STATE.catalogos && Array.isArray(STATE.catalogos.locaciones)) ? STATE.catalogos.locaciones : [];
+      if (CACHE_FOTOS_LOC_REF !== lista) {
+        CACHE_FOTOS_LOC_REF = lista;
+        CACHE_FOTOS_LOC_MAP = {};
+        for (let i = 0; i < lista.length; i++) {
+          const l = lista[i];
+          if (!l || !l.foto) continue;
+          const n = String(l.nombre || "").trim().toUpperCase();
+          if (n) CACHE_FOTOS_LOC_MAP[n] = l.foto;
+        }
+      }
+      return (CACHE_FOTOS_LOC_MAP && CACHE_FOTOS_LOC_MAP[clave]) || "";
+    }
+
+    function renderMiniaturaFotoLocacionIndex(nomLoc, tamPx, ocultarSiVacio) {
+      const url = obtenerFotoLocacionPorNombre(nomLoc);
+      const px = Number(tamPx) || 44;
+      if (!url) {
+        if (ocultarSiVacio) return "";
+        return `<div class="art-thumb-idx" style="width:${px}px;height:${px}px;" title="Hotel sin fotografía"><i class="bi bi-building text-muted opacity-50" style="font-size:${Math.round(px * 0.44)}px;"></i></div>`;
+      }
+      const urlJs = String(url).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      const nomJs = String(nomLoc || "Locación").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      return `
+        <div class="art-thumb-idx has-photo" style="width:${px}px;height:${px}px;" title="Clic para ampliar foto del hotel" onclick="alClicarMiniaturaLocacionIndex(event, '${urlJs}', '${nomJs}')">
+          <img src="${escaparHtmlStock(url)}" alt="${escaparHtmlStock(nomLoc || "Hotel")}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.classList.remove('has-photo'); this.parentElement.innerHTML='<i class=\\'bi bi-building text-muted opacity-50\\'></i>';">
+        </div>`;
+    }
+
+    function alClicarMiniaturaLocacionIndex(ev, urlRaw, nomLoc) {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      abrirLightboxFotoIndex(urlRaw, "Locación / Hotel · " + (nomLoc || ""), "Fotografía de la locación");
+    }
+
+    function actualizarPreviewFotoHotelNuevoViaje() {
+      const wrap = document.getElementById("viaje-hotel-foto-wrap");
+      const inp = document.getElementById("viaje-input-destino-hotel");
+      if (!wrap || !inp) return;
+      const val = String(inp.value || "").trim();
+      wrap.innerHTML = val ? renderMiniaturaFotoLocacionIndex(val, 42, false) : "";
+    }
+
+    function filtrarSugerenciasHotelNuevoViaje(valor) {
+      actualizarPreviewFotoHotelNuevoViaje();
+      const box = document.getElementById("viaje-suggest-destino-hotel");
+      if (!box) return;
+      const q = String(valor || "").trim().toLowerCase();
+      const lista = (STATE.catalogos.locaciones || []).filter(l =>
+        !q || String(l.nombre || "").toLowerCase().includes(q) || String(l.region_nombre || "").toLowerCase().includes(q)
+      ).slice(0, 20);
+
+      if (lista.length === 0) {
+        box.innerHTML = '<div class="p-2 text-center small text-muted">No se encontró esa locación (se usará el texto escrito).</div>';
+        box.classList.remove("d-none");
+        return;
+      }
+
+      box.innerHTML = lista.map(l => {
+        const nomJs = String(l.nombre || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        return `
+          <div class="suggest-item d-flex align-items-center justify-content-between gap-2" onclick="seleccionarHotelNuevoViaje('${nomJs}')">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+              ${renderMiniaturaFotoLocacionIndex(l.nombre, 38, false)}
+              <div class="min-w-0">
+                <strong class="small d-block text-truncate">${escaparHtmlStock(l.nombre)}</strong>
+                ${l.region_nombre ? `<small class="text-muted" style="font-size:0.68rem;">${escaparHtmlStock(l.region_nombre)}</small>` : ""}
+              </div>
+            </div>
+            <span class="badge bg-light text-dark border flex-shrink-0">Elegir</span>
+          </div>`;
+      }).join("");
+      box.classList.remove("d-none");
+    }
+
+    function seleccionarHotelNuevoViaje(nombre) {
+      const inp = document.getElementById("viaje-input-destino-hotel");
+      const box = document.getElementById("viaje-suggest-destino-hotel");
+      if (inp) inp.value = nombre;
+      if (box) box.classList.add("d-none");
+      actualizarPreviewFotoHotelNuevoViaje();
+    }
+
+    function limpiarHotelNuevoViaje() {
+      const inp = document.getElementById("viaje-input-destino-hotel");
+      if (inp) inp.value = "";
+      actualizarPreviewFotoHotelNuevoViaje();
+      filtrarSugerenciasHotelNuevoViaje("");
+    }
+
+    function obtenerFotoPersonaPlantaPorNombre(nomRaw) {
+      const clave = String(nomRaw || "").trim().toUpperCase();
+      if (!clave) return "";
+      const lista = (STATE.catalogos && Array.isArray(STATE.catalogos.choferes)) ? STATE.catalogos.choferes : [];
+      if (CACHE_FOTOS_PER_REF !== lista) {
+        CACHE_FOTOS_PER_REF = lista;
+        CACHE_FOTOS_PER_MAP = {};
+        for (let i = 0; i < lista.length; i++) {
+          const p = lista[i];
+          if (!p || !p.foto) continue;
+          const n = String(p.nombre || "").trim().toUpperCase();
+          if (n) CACHE_FOTOS_PER_MAP[n] = p.foto;
+        }
+      }
+      return (CACHE_FOTOS_PER_MAP && CACHE_FOTOS_PER_MAP[clave]) || "";
+    }
+
+    function renderMiniaturaFotoPersonaIndex(nomPer, tamPx, ocultarSiVacio) {
+      const url = obtenerFotoPersonaPlantaPorNombre(nomPer);
+      const px = Number(tamPx) || 40;
+      if (!url) {
+        if (ocultarSiVacio) return "";
+        return `<div class="art-thumb-idx rounded-circle" style="width:${px}px;height:${px}px;" title="Sin fotografía"><i class="bi bi-person-fill text-muted opacity-50" style="font-size:${Math.round(px * 0.48)}px;"></i></div>`;
+      }
+      const urlJs = String(url).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      const nomJs = String(nomPer || "Personal").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      return `
+        <div class="art-thumb-idx has-photo rounded-circle" style="width:${px}px;height:${px}px;padding:0;" title="Clic para ampliar foto" onclick="alClicarMiniaturaPersonaIndex(event, '${urlJs}', '${nomJs}')">
+          <img src="${escaparHtmlStock(url)}" alt="${escaparHtmlStock(nomPer || "Personal")}" loading="lazy" referrerpolicy="no-referrer" style="object-fit:cover;" onerror="this.parentElement.classList.remove('has-photo'); this.parentElement.innerHTML='<i class=\\'bi bi-person-fill text-muted opacity-50\\'></i>';">
+        </div>`;
+    }
+
+    function alClicarMiniaturaPersonaIndex(ev, urlRaw, nomPer) {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      abrirLightboxFotoIndex(urlRaw, nomPer || "Personal", "Fotografía de Planta");
+    }
+
+    function actualizarPreviewFotoPersonaNuevoViaje(idInput, idWrap) {
+      const wrap = document.getElementById(idWrap);
+      const inp = document.getElementById(idInput);
+      if (!wrap || !inp) return;
+      const val = String(inp.value || "").trim();
+      wrap.innerHTML = val ? renderMiniaturaFotoPersonaIndex(val, 40, false) : "";
+    }
+
+    // FICHA RÁPIDA DE ARTÍCULO AL CLICAR NOMBRE EN HOJA DE TRASLADO O TARJETA DE VIAJE
+    function abrirModalFichaRapidaArticulo(codigoArt, nombreFallback) {
+      const codUp = String(codigoArt || "").trim().toUpperCase();
+      const art = (STATE.catalogos.articulos || []).find(a => String(a.codigo || "").trim().toUpperCase() === codUp);
+      const nombre = (art && art.nombre) || nombreFallback || "Sin nombre";
+      const tipo = (art && art.tipo) || "—";
+      const bodega = (art && art.bodega_origen) || "—";
+      const stockTotal = art ? Number(art.cantidad_total || 0) : "—";
+      const fotoUrl = (art && art.foto) || obtenerFotoArticuloPorCodigo(codUp);
+      const fotoHd = fotoUrl ? convertirFotoUrlHDIndex(fotoUrl) : "";
+      const fotoJs = String(fotoUrl || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      const titJs = (codUp + " · " + nombre).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+
+      const cuerpo = document.getElementById("cuerpo-ficha-rapida-articulo");
+      if (cuerpo) {
+        cuerpo.innerHTML = `
+          <div class="text-center mb-3">
+            ${fotoHd
+              ? `<div class="d-inline-block p-2 rounded-4 border border-theme bg-white" style="cursor:zoom-in;" title="Clic para ver en pantalla completa" onclick="abrirLightboxFotoIndex('${fotoJs}', '${titJs}', 'Vista ampliada del artículo')">
+                   <img src="${escaparHtmlStock(fotoHd)}" alt="${escaparHtmlStock(nombre)}" referrerpolicy="no-referrer" style="max-width:100%;max-height:240px;object-fit:contain;border-radius:10px;">
+                 </div>`
+              : `<div class="p-4 rounded-4 border border-theme text-muted"><i class="bi bi-image display-5 d-block mb-1 opacity-50"></i><span class="small">Sin fotografía registrada</span></div>`}
+          </div>
+          <div class="text-center mb-3">
+            <span class="badge bg-dark rounded-pill px-3 py-1 mb-1">${escaparHtmlStock(codUp || "S/C")}</span>
+            <h6 class="fw-bold text-dark-fix mb-0">${escaparHtmlStock(nombre)}</h6>
+          </div>
+          <div class="small">
+            <div class="d-flex justify-content-between py-2 border-bottom border-theme"><span class="text-muted fw-semibold">Categoría / Tipo</span><strong>${escaparHtmlStock(tipo)}</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom border-theme"><span class="text-muted fw-semibold">Bodega Base</span><strong>${escaparHtmlStock(bodega)}</strong></div>
+            <div class="d-flex justify-content-between py-2"><span class="text-muted fw-semibold">Stock Total (Col H)</span><strong class="text-primary fs-6">${stockTotal} pzas</strong></div>
+          </div>`;
+      }
+      const linkKardex = document.getElementById("link-ficha-rapida-kardex");
+      if (linkKardex) {
+        linkKardex.href = "kardex.html?codigo=" + encodeURIComponent(codUp);
+      }
+      const modalEl = document.getElementById("modalFichaRapidaArticulo");
+      const inst = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+      inst.show();
+    }
+
+    // CORRECCIÓN GLOBAL DE APILAMIENTO (Z-INDEX) PARA MODALES ANIDADOS EN BOOTSTRAP 5
+    document.addEventListener("show.bs.modal", function (ev) {
+      const abiertos = document.querySelectorAll(".modal.show").length;
+      const zBase = 1055 + (abiertos * 20);
+      ev.target.style.zIndex = String(zBase);
+      setTimeout(() => {
+        const backdrops = document.querySelectorAll(".modal-backdrop");
+        if (backdrops.length > 0) {
+          backdrops[backdrops.length - 1].style.zIndex = String(zBase - 5);
+        }
+      }, 15);
+    });
+
+    // Cerrar desplegables visuales de Nuevo Viaje al hacer clic fuera
+    document.addEventListener("click", function (ev) {
+      const pares = [
+        ["viaje-select-vehiculo", "viaje-suggest-vehiculo"],
+        ["viaje-input-destino-hotel", "viaje-suggest-destino-hotel"],
+        ["viaje-select-chofer", "viaje-suggest-chofer"],
+        ["viaje-input-encargado-op", "viaje-suggest-encargado-op"],
+        ["viaje-ods-general", "viaje-suggest-ods-general"]
+      ];
+      pares.forEach(([idInp, idBox]) => {
+        const inp = document.getElementById(idInp);
+        const box = document.getElementById(idBox);
+        if (inp && box && !box.contains(ev.target) && ev.target !== inp) {
+          box.classList.add("d-none");
+        }
+      });
+    });
+
+    function toggleItemLoteEtqModal(idReg, checked) {
+      const it = LOTE_ETQ_ITEMS_MODAL.find(x => String(x.id_reg) === String(idReg));
+      if (it) it.seleccionado = !!checked;
+      renderizarTablaLoteEtiquetasBT();
+    }
+
+    function cambiarCopiasLoteEtqModal(idReg, nuevoVal) {
+      const it = LOTE_ETQ_ITEMS_MODAL.find(x => String(x.id_reg) === String(idReg));
+      if (!it) return;
+      const n = Math.max(1, Math.min(50, parseInt(nuevoVal, 10) || 1));
+      it.copias = n;
+      it.seleccionado = true;
+      renderizarTablaLoteEtiquetasBT();
+    }
+
+    function ajustarCopiasLoteEtqModal(idReg, delta) {
+      const it = LOTE_ETQ_ITEMS_MODAL.find(x => String(x.id_reg) === String(idReg));
+      if (!it) return;
+      cambiarCopiasLoteEtqModal(idReg, (Number(it.copias) || 1) + delta);
+    }
+
+    function accionMasivaLoteEtiquetas(accion) {
+      const visibles = _filtrarItemsModalLoteEtq();
+      visibles.forEach(it => {
+        if (accion === "MARCAR_TODOS") it.seleccionado = true;
+        else if (accion === "DESMARCAR_TODOS") it.seleccionado = false;
+        else if (accion === "COPIAS_CANTIDAD") {
+          it.copias = Math.max(1, Math.min(50, Number(it.cantidad_zona) || 1));
+          it.seleccionado = true;
+        } else if (accion === "TODAS_UNA") {
+          it.copias = 1;
+        }
+      });
+      renderizarTablaLoteEtiquetasBT();
+    }
+
+    function renderizarTablaLoteEtiquetasBT() {
+      const cont = document.getElementById("lote-etq-lista");
+      if (!cont) return;
+      const lista = _filtrarItemsModalLoteEtq();
+      if (lista.length === 0) {
+        cont.innerHTML = '<div class="text-center text-muted small py-4">Sin artículos que coincidan con el filtro.</div>';
+        actualizarResumenLoteEtiquetasBT();
+        return;
+      }
+
+      cont.innerHTML = lista.map(it => {
+        const idJs = String(it.id_reg || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        return `
+          <div class="p-2 px-3 rounded-3 border ${it.seleccionado ? "border-primary bg-primary bg-opacity-10" : "border-theme bg-card"} d-flex align-items-center justify-content-between gap-2 flex-wrap">
+            <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+              <input type="checkbox" class="form-check-input m-0 flex-shrink-0" style="width:19px;height:19px;cursor:pointer;" ${it.seleccionado ? "checked" : ""} onchange="toggleItemLoteEtqModal('${idJs}', this.checked)">
+              ${renderMiniaturaFotoArticuloIndex(it.codigo_art, it.nombre_art, 42, true)}
+              <div class="min-w-0">
+                <div class="d-flex align-items-center gap-1 flex-wrap">
+                  <span class="badge bg-dark rounded-pill" style="font-size:0.7rem;">${escaparHtmlStock(it.codigo_art)}</span>
+                  <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill" style="font-size:0.7rem;">ODS #${escaparHtmlStock(it.id_ods || "S/N")}</span>
+                  <span class="badge bg-success bg-opacity-10 text-success rounded-pill" style="font-size:0.68rem;">${it.cantidad_zona} pzas en zona</span>
+                </div>
+                <strong class="small text-dark-fix d-block text-truncate">${escaparHtmlStock(it.nombre_art)}</strong>
+                <div class="text-muted text-truncate" style="font-size:0.7rem;">${escaparHtmlStock(it.locacion_nombre)} · ${escaparHtmlStock(it.fecha_montaje || "S/F")}</div>
+              </div>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+              <small class="fw-bold text-muted">Copias:</small>
+              <div class="input-group input-group-sm" style="width: 118px;">
+                <button type="button" class="btn btn-outline-secondary fw-bold px-2" onclick="ajustarCopiasLoteEtqModal('${idJs}', -1)">-</button>
+                <input type="number" class="form-control text-center fw-bold input-theme px-1" min="1" max="50" value="${Number(it.copias || 1)}" onchange="cambiarCopiasLoteEtqModal('${idJs}', this.value)">
+                <button type="button" class="btn btn-outline-secondary fw-bold px-2" onclick="ajustarCopiasLoteEtqModal('${idJs}', 1)">+</button>
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+      actualizarResumenLoteEtiquetasBT();
+    }
+
+    async function ejecutarImpresionLoteBluetooth() {
+      const cola = LOTE_ETQ_ITEMS_MODAL.filter(i => i.seleccionado && Number(i.copias) > 0);
+      if (cola.length === 0) {
+        return Swal.fire("Sin selección", "Marca al menos 1 artículo e indica cuántas copias imprimir.", "warning");
+      }
+      if (!navigator.bluetooth) {
+        return Swal.fire(
+          "Navegador sin Web Bluetooth",
+          "Abre la página en Google Chrome en tu Tablet Android o PC y activa el Bluetooth y la Ubicación.",
+          "warning"
+        );
+      }
+
+      const btn = document.getElementById("btn-imprimir-lote-bt");
+      const wrapProg = document.getElementById("lote-etq-progreso-wrap");
+      const bar = document.getElementById("lote-etq-progreso-bar");
+      const msg = document.getElementById("lote-etq-msg");
+      const incluirLogo = !!document.getElementById("lote-etq-chk-logo")?.checked;
+      const totalEtiquetas = cola.reduce((a, i) => a + (Number(i.copias) || 1), 0);
+
+      try {
+        if (btn) btn.disabled = true;
+        if (wrapProg) wrapProg.classList.remove("d-none");
+        if (bar) bar.style.width = "5%";
+        if (msg) {
+          msg.className = "small fw-bold text-center mt-2 text-primary";
+          msg.textContent = "Conectando con Niimbot B1 por Bluetooth...";
+        }
+
+        const lib = await cargarLibreriaNiimbotOficial();
+        const { NiimbotBluetoothClient, ImageEncoder, PageColorType } = lib;
+
+        if (!NIIMBOT_BLE_CLIENT) {
+          NIIMBOT_BLE_CLIENT = new NiimbotBluetoothClient();
+        }
+        if (!NIIMBOT_BLE_CLIENT.isConnected()) {
+          if (msg) msg.textContent = "Selecciona tu impresora Niimbot B1 en la ventana Bluetooth...";
+          await NIIMBOT_BLE_CLIENT.connect();
+        }
+
+        const meta = NIIMBOT_BLE_CLIENT.getModelMetadata ? NIIMBOT_BLE_CLIENT.getModelMetadata() : null;
+        const printDirection = (meta && meta.printDirection) ? meta.printDirection : "top";
+        const taskType = (NIIMBOT_BLE_CLIENT.getPrintTaskType && NIIMBOT_BLE_CLIENT.getPrintTaskType()) || "B1";
+        const colorMode = (PageColorType && PageColorType.SingleColor !== undefined) ? PageColorType.SingleColor : 0;
+        const canvas = document.getElementById("labelCanvas");
+
+        let impresas = 0;
+        for (let i = 0; i < cola.length; i++) {
+          const item = cola[i];
+          const copias = Math.max(1, Math.min(50, Number(item.copias) || 1));
+          if (msg) {
+            msg.textContent = `Imprimiendo ${item.codigo_art} (${copias} ${copias === 1 ? "copia" : "copias"}) · Artículo ${i + 1} de ${cola.length}...`;
+          }
+
+          await renderizarEtiquetaCanvas({
+            ods: item.id_ods || "S/N",
+            cop: item.codigo_art || "",
+            locacion: item.locacion_nombre || "POR DEFINIR",
+            fechaEvento: item.fecha_montaje || "",
+            nombreArticulo: item.nombre_art || "",
+            incluirLogo: incluirLogo
+          });
+
+          const encodedImage = ImageEncoder.encodeCanvas(canvas, colorMode, printDirection);
+          const printTask = NIIMBOT_BLE_CLIENT.protocol.newPrintTask(taskType, {
+            totalPages: copias,
+            density: 3,
+            labelType: 1,
+            statusPollIntervalMs: 100,
+            statusTimeoutMs: Math.max(8000, copias * 4500),
+            pageColor: colorMode
+          });
+
+          await printTask.printInit();
+          await printTask.printPage(encodedImage, copias);
+          await printTask.waitForFinished();
+
+          impresas += copias;
+          const pct = Math.min(100, Math.round((impresas / totalEtiquetas) * 100));
+          if (bar) bar.style.width = pct + "%";
+
+          // Pausa breve entre diseños distintos para estabilidad de firmware Niimbot B1
+          if (i < cola.length - 1) {
+            await new Promise(r => setTimeout(r, 300));
+          }
+        }
+
+        if (msg) {
+          msg.className = "small fw-bold text-center mt-2 text-success";
+          msg.textContent = `✅ ¡Lote completado! Se imprimieron ${impresas} etiquetas (${cola.length} artículos).`;
+        }
+        LOTE_ETQ_SELECCION_ZONA = {};
+        actualizarBadgeLoteEtqZona();
+        renderizarZonaActiva();
+      } catch (err) {
+        console.error("Error Lote Bluetooth Niimbot:", err);
+        if (NIIMBOT_BLE_CLIENT && (!NIIMBOT_BLE_CLIENT.isConnected() || String(err.message || "").includes("GATT") || String(err.message || "").includes("Channel"))) {
+          try { await NIIMBOT_BLE_CLIENT.disconnect(); } catch (e) {}
+        }
+        if (msg) {
+          msg.className = "small fw-bold text-center mt-2 text-danger";
+          msg.textContent = "Fallo Bluetooth en lote: " + (err && err.message ? err.message : String(err));
+        }
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
   </script>
