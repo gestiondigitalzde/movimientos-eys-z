@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zúñiga Deco Cancún · Control de Inventario, Entradas y Salidas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-backdrop" aria-hidden="true"></div>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- BARRA FLOTANTE SUPERIOR -->
+  <header class="top-island-bar">
+    <div class="island-pill brand-chip">
+      <div class="brand-logo-wrap">
+        <img
+          id="nav-brand-logo"
+          src="https://drive.google.com/thumbnail?id=1eFvxd-Z325JIwTU1VNFm-8fgX_twcIO0&sz=w200"
+          referrerpolicy="no-referrer"
+          alt="Zúñiga Deco Cancún"
+          onerror="this.style.display='none'; document.getElementById('nav-brand-fallback').style.display='flex';"
+        />
+        <span id="nav-brand-fallback" style="display:none; font-family:var(--font-display); font-weight:800; font-size:13px; color:#060911;">Z</span>
+      </div>
+      <div class="brand-meta">
+        <span class="brand-name">ZÚÑIGA DECO CANCÚN</span>
+        <span class="brand-sub">Control de Inventario y Movimientos</span>
+      </div>
+    </div>
+
+    <div class="island-pill island-controls">
+      <button type="button" class="icon-pill-btn" id="btn-overview" title="Ver índice de escenas (Tecla G)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Escenas</span>
+      </button>
+      <button type="button" class="icon-pill-btn" id="btn-fullscreen" title="Pantalla completa (Tecla F)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+        <span>Pantalla</span>
+      </button>
+      <span class="slide-counter-pill" id="slide-counter">01 / 10</span>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR DE LAS 10 ESCENAS -->
+  <main class="deck-viewport" id="deck-viewport">
+
+    <!-- ====================================================================
+         ESCENA 1 · PORTADA ZÚÑIGA DECO
+         ==================================================================== -->
+    <section class="slide is-active" data-slide="0" data-title="Portada · ¿Dónde está nuestro mobiliario hoy?" data-min="1 min">
+      <div class="split-hero">
+        <div>
+          <div class="hero-logo-badge">
+            <div class="hero-logo-circle">
+              <img
+                src="https://drive.google.com/thumbnail?id=1eFvxd-Z325JIwTU1VNFm-8fgX_twcIO0&sz=w200"
+                referrerpolicy="no-referrer"
+                alt="Logo Zúñiga Deco"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+              />
+              <span style="display:none; font-family:var(--font-display); font-weight:800; font-size:20px; color:#060911;">Z</span>
+            </div>
+            <div>
+              <div style="font-size:12px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--brand-cyan);">Presentación Ejecutiva</div>
+              <div style="font-size:13px; color:var(--text-secondary);">Dirección Administrativa · Zúñiga Deco Cancún</div>
+            </div>
+          </div>
+
+          <h1 class="hero-display-title">
+            ¿Dónde está nuestro <span class="accent-cyan">mobiliario</span> hoy?
+          </h1>
+          <p class="hero-lead">
+            Una guía visual y sencilla sobre por qué identificar cada pieza, registrar sus entradas y salidas y preparar bien la base desde el inicio protege directamente el patrimonio de la empresa.
+          </p>
+
+          <button type="button" class="cta-pill" id="btn-hero-start">
+            <span>Comenzar recorrido visual</span>
+            <span class="cta-orb">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+
+          <div class="hero-meta-row">
+            <span class="meta-tag">Bonfil · CEDIS · Puerto Aventuras</span>
+            <span class="meta-tag">Identificación + QR</span>
+            <span class="meta-tag">Entradas y Salidas</span>
+            <span class="meta-tag">Cimientos sólidos</span>
+          </div>
+        </div>
+
+        <div class="bezel-shell">
+          <div class="bezel-core" style="padding: 18px;">
+            <div class="stage-svg-box" id="stage-hero-svg"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ESCENA 2 · EL JUEGO DE LAS 10 SILLAS
+         ==================================================================== -->
+    <section class="slide" data-slide="1" data-title="El Juego de las 10 Sillas" data-min="2 min">
+      <div class="slide-header-row">
+        <div>
+          <div class="slide-eyebrow"><span class="dot"></span>Escena 02 · El problema en 10 segundos</div>
+          <h2 class="slide-title">El Juego de las <span class="accent-cyan">10 Sillas</span></h2>
+          <p class="slide-subtitle">Imagina que la empresa compró 10 sillas iguales y hoy un cliente pide rentar 7.</p>
+        </div>
+        <div class="segmented-control" role="tablist" aria-label="Comparativa de control">
+          <button type="button" class="seg-btn is-active-danger" id="btn-chairs-chaos">Escenario Sin Control</button>
+          <button type="button" class="seg-btn" id="btn-chairs-order">Escenario Con Control</button>
+        </div>
+      </div>
+
+      <div class="split-60-40">
+        <div class="bezel-shell">
+          <div class="bezel-core" style="padding: 16px;">
+            <div class="stage-svg-box" id="stage-chairs-svg"></div>
+          </div>
+        </div>
+
+        <div class="bezel-shell">
+          <div class="bezel-core" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); font-weight:700;">Estado real del inventario</div>
+              <div class="chairs-stat-grid" id="chairs-stats-grid">
+                <div class="stat-tile">
+                  <div class="stat-num accent-danger" id="stat-chair-free">?</div>
+                  <div class="stat-lbl">Libres en Bodega</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="stat-num accent-warn" id="stat-chair-prep">?</div>
+                  <div class="stat-lbl">En Alistamiento</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="stat-num accent-ok" id="stat-chair-event">?</div>
+                  <div class="stat-lbl">En Evento / Hotel</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="stat-num accent-danger" id="stat-chair-dmg">?</div>
+                  <div class="stat-lbl">En Revisión / Daño</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="question-box is-chaos" id="chairs-question-box">
+              <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-secondary); margin-bottom:6px;">Pregunta clave del día</div>
+              <div style="font-size:16px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">"¿Podemos rentar 7 sillas hoy?"</div>
+              <div id="chairs-answer-text" style="font-size:13.5px; color:#fca5a5; line-height:1.45;">
+                No sabemos. Hay que mandar a alguien a contar a pie, llamar a choferes y cruzar los dedos.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="takeaway-strip">
+        <div class="takeaway-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        </div>
+        <div class="takeaway-text">Si tenemos 10 sillas pero no sabemos dónde están 4, no sabemos si podemos rentar 7… ni si ya nos faltan 2.</div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ESCENA 3 · EL ACTA DE NACIMIENTO (CÓDIGO + FOTO + QR)
+         ==================================================================== -->
+    <section class="slide" data-slide="2" data-title="El Acta de Nacimiento: Código + Foto + QR" data-min="2.5 min">
+      <div class="slide-header-row">
+        <div>
+          <div class="slide-eyebrow"><span class="dot"></span>Escena 03 · Identificación Única</div>
+          <h2 class="slide-title">El <span class="accent-cyan">"Acta de Nacimiento"</span> de cada pieza</h2>
+          <p class="slide-subtitle">Sin código y sin foto, tres muebles distintos se llaman igual y se confunden en bodega.</p>
+        </div>
+        <button type="button" class="cta-pill" id="btn-scan-qr">
+          <span>Simular escaneo de QR</span>
+          <span class="cta-orb">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <div class="split-50-50">
+        <!-- Izquierda: Sin identificación -->
+        <div class="bezel-shell">
+          <div class="bezel-core">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+              <span style="font-size:13px; font-weight:700; color:#fca5a5;">ANTES · SOLO UN NOMBRE ESCRITO</span>
+              <span style="font-size:11px; font-family:var(--font-mono); color:var(--state-danger); padding:3px 9px; border-radius:999px; background:var(--state-danger-soft);">ALTO ERROR</span>
+            </div>
+            <div class="stage-svg-box" id="stage-id-bad"></div>
+          </div>
+        </div>
+
+        <!-- Derecha: Con Código + Foto + QR -->
+        <div class="bezel-shell">
+          <div class="bezel-core">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+              <span style="font-size:13px; font-weight:700; color:#6ee7b7;">AHORA · CÓDIGO + FOTO + ETIQUETA QR</span>
+              <span style="font-size:11px; font-family:var(--font-mono); color:var(--state-ok); padding:3px 9px; border-radius:999px; background:var(--state-ok-soft);">CERO DUDAS</span>
+            </div>
+            <div class="stage-svg-box" id="stage-id-good"></div>
+
+            <!-- Tarjeta que se revela al escanear -->
+            <div class="qr-card-reveal" id="qr-kardex-reveal">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <span style="font-size:12px; font-weight:800; color:var(--brand-cyan); letter-spacing:0.06em;">KARDEX ABIERTO AL INSTANTE</span>
+                <span style="font-size:11px; color:#6ee7b7; font-weight:700;">Ubicación exacta: Bonfil Enfrente · Piso 1</span>
+              </div>
+              <div class="mini-kv-grid">
+                <div class="mini-kv"><small>Stock Total</small><strong>10 pzas</strong></div>
+                <div class="mini-kv"><small>Libres hoy</small><strong style="color:#38bdf8;">7 libres</strong></div>
+                <div class="mini-kv"><small>En Evento</small><strong style="color:#34d399;">3 en hotel</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="takeaway-strip ok">
+        <div class="takeaway-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </div>
+        <div class="takeaway-text">Cada mueble tiene nombre, foto y credencial (QR). Cualquier persona sabe cuál es y exactamente dónde guardarlo.</div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ESCENA 4 · LA HISTORIA DEL VIAJE (5 PARADAS + CAMIONCITO)
+         ==================================================================== -->
+    <section class="slide" data-slide="3" data-title="La Historia del Viaje · Entradas y Salidas" data-min="3 min">
+      <div>
+        <div class="slide-eyebrow"><span class="dot"></span>Escena 04 · Entradas y Salidas paso a paso</div>
+        <h2 class="slide-title">El viaje de un mueble en <span class="accent-cyan">5 paradas</span></h2>
+        <p class="slide-subtitle">Haz clic en cada parada para mover el camión y ver qué pasa si alguien se salta un registro.</p>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px;">
+          <button type="button" class="cta-pill cta-ghost" id="btn-journey-skip" style="min-width:296px; justify-content:space-between;">
+            <span id="btn-journey-skip-lbl">Ver qué pasa si se salta este paso</span>
+            <span class="cta-orb">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+            </span>
+          </button>
+          <button type="button" class="cta-pill cta-ghost" id="btn-journey-prev">
+            <span class="cta-orb" style="margin-left:-10px;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+            </span>
+            <span>Parada anterior</span>
+          </button>
+          <button type="button" class="cta-pill" id="btn-journey-next">
+            <span>Siguiente parada</span>
+            <span class="cta-orb">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bezel-shell" style="margin-top:16px;">
+        <div class="bezel-core" style="padding:18px 20px;">
+          <div class="stage-svg-box" id="stage-journey-svg"></div>
+
+          <div class="stops-rail" id="stops-rail">
+            <button type="button" class="stop-btn is-active" data-stop="0">
+              <div class="stop-num">PARADA 01</div>
+              <div class="stop-name">Bodega Base</div>
+              <div class="stop-sub">Bonfil · CEDIS · Puerto</div>
+            </button>
+            <button type="button" class="stop-btn" data-stop="1">
+              <div class="stop-num">PARADA 02</div>
+              <div class="stop-name">Alistamiento</div>
+              <div class="stop-sub">Separado por ODS + QR</div>
+            </button>
+            <button type="button" class="stop-btn" data-stop="2">
+              <div class="stop-num">PARADA 03</div>
+              <div class="stop-name">En Ruta</div>
+              <div class="stop-sub">Vehículo + Hoja Salida</div>
+            </button>
+            <button type="button" class="stop-btn" data-stop="3">
+              <div class="stop-num">PARADA 04</div>
+              <div class="stop-name">Hotel / Evento</div>
+              <div class="stop-sub">Montado en locación</div>
+            </button>
+            <button type="button" class="stop-btn" data-stop="4">
+              <div class="stop-num">PARADA 05</div>
+              <div class="stop-name">Regreso</div>
+              <div class="stop-sub">Revisión y entrada</div>
+            </button>
+          </div>
+
+          <div id="journey-detail-box" class="takeaway-strip" style="margin-top:14px;">
+            <div class="takeaway-icon" id="journey-detail-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </div>
+            <div>
+              <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.08em; color:var(--brand-cyan); font-weight:700;" id="journey-detail-tag">CON CONTROL · PARADA 01</div>
+              <div class="takeaway-text" id="journey-detail-text">El mueble está registrado en su bodega base con ubicación exacta en el plano y disponible para rentar.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ESCENA 5 · LAS 3 FUGAS DE DINERO INVISIBLES (BENTO ASIMÉTRICO)
+         ==================================================================== -->
+    <section class="slide" data-slide="4" data-title="Las 3 Fugas de Dinero Invisibles" data-min="2 min">
+      <div>
+        <div class="slide-eyebrow"><span class="dot"></span>Escena 05 · Impacto Financiero Oculto</div>
+        <h2 class="slide-title">Las <span class="accent-danger">3 fugas de dinero</span> que casi nadie ve</h2>
+        <p class="slide-subtitle">El desorden cobra factura todos los meses, aunque nunca aparezca con ese nombre en contabilidad.</p>
+      </div>
+
+      <div class="split-60-40">
+        <!-- Escenario ilustrado grande a la izquierda -->
+        <div class="bezel-shell">
+          <div class="bezel-core" style="display:flex; flex-direction:column; justify-content:center;">
+            <div class="stage-svg-box" id="stage-leak-svg"></div>
+          </div>
+        </div>
+
+        <!-- Selector interactivo de 3 fugas a la derecha -->
+        <div class="leak-tab-stack" id="leak-tabs">
+          <button type="button" class="leak-tab is-active" data-leak="0">
+            <div class="leak-badge-num">01</div>
+            <div>
+              <div class="leak-tab-title">Comprar lo que ya teníamos</div>
+              <div class="leak-tab-desc">Se aprueba comprar o fabricar piezas nuevas porque nadie sabía que ya existían en otra bodega.</div>
+            </div>
+          </button>
+
+          <button type="button" class="leak-tab" data-leak="1">
+            <div class="leak-badge-num">02</div>
+            <div>
+              <div class="leak-tab-title">Horas pagadas buscando cosas</div>
+              <div class="leak-tab-desc">Personal dando vueltas en bodega, contando dos veces o preguntando por WhatsApp dónde quedó una mesa.</div>
+            </div>
+          </button>
+
+          <button type="button" class="leak-tab" data-leak="2">
+            <div class="leak-badge-num">03</div>
+            <div>
+              <div class="leak-tab-title">Piezas perdidas o rotas sin aviso</div>
+              <div class="leak-tab-desc">Salen 10 a un hotel, regresan 8 y nadie lo registra. Meses después falta stock y ya no se puede rastrear.</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="takeaway-strip warn">
+        <div class="takeaway-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+        </div>
+        <div class="takeaway-text">Controlar inventario no es un gasto administrativo: es cerrar las tres llaves por donde se escapa el dinero.</div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ESCENA 6 · EL SEMÁFORO DE DAÑOS Y FALTANTES
+         ==================================================================== -->
+    <section class="slide" data-slide="5" data-title="El Semáforo de Daños y Faltantes" data-min="2 min">
+      <div class="slide-header-row">
+        <div>
+          <div class="slide-eyebrow"><span class="dot"></span>Escena 06 · Protección del Patrimonio</div>
+          <h2 class="slide-title">Semáforo de <span class="accent-warn">Daños</span> y <span class="accent-danger">Faltantes</span></h2>
+          <p class="slide-subtitle">Nada se esconde, nada se tira sin permiso y nada se borra del sistema.</p>
+        </div>
+        <div class="segmented-control">
+          <button type="button" class="seg-btn is-active-warn" id="btn-guard-dano">Ruta A · Pieza Dañada</button>
+          <button type="button" class="seg-btn" id="btn-guard-faltante">Ruta B · Faltante en Camión</button>
+        </div>
+      </div>
+
+      <div class="split-60-40">
+        <div class="bezel-shell">
+          <div class="bezel-core" style="display:flex; align-items:center;">
+            <div class="stage-svg-box" id="stage-guard-svg"></div>
+          </div>
+        </div>
+
+        <div class="bezel-shell">
+          <div class="bezel-core">
+            <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.1em; color:var(--brand-cyan); font-weight:700;" id="guard-panel-kicker">REGLA DE ORO · DAÑOS</div>
+            <h3 style="margin:6px 0 8px 0; font-family:var(--font-display); font-size:20px;" id="guard-panel-title">El encargado tiene la última palabra</h3>
+            <div class="flow-steps-list" id="guard-steps-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="takeaway-strip ok">
+        <div class="takeaway-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div class="takeaway-text">Todo daño o faltante queda con fotografía, folio y responsable hasta cerrarse oficialmente.</div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ESCENA 7 · LOS CIMIENTOS: HACERLO BIEN DESDE EL DÍA 1
+         ==================================================================== -->
+    <section class="slide" data-slide="6" data-title="Los Cimientos · Hacerlo Bien desde el Día 1" data-min="2.5 min">
+      <div class="slide-header-row">
+        <div>
+          <div class="slide-eyebrow"><span class="dot"></span>Escena 07 · La clave del éxito</div>
+          <h2 class="slide-title">Los Cimientos: <span class="accent-cyan">hacerlo bien desde el Día 1</span></h2>
+          <p class="slide-subtitle">Arrancar rápido con datos a medias parece avanzar más… hasta que llega el peso real de la operación.</p>
+        </div>
+        <button type="button" class="cta-pill cta-danger" id="btn-stress-test">
+          <span id="btn-stress-lbl">Simular Temporada Alta</span>
+          <span class="cta-orb">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <div class="bezel-shell" style="margin-top:14px;">
+        <div class="bezel-core" style="padding:16px 20px;">
+          <div class="stage-svg-box" id="stage-foundations-svg"></div>
+          <div class="cost-compare-bar">
+            <div class="bezel-shell-sm">
+              <div class="bezel-core-sm" style="display:flex; align-items:center; justify-content:space-between;">
+                <div>
+                  <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:#6ee7b7; font-weight:700;">Corregir 1 dato en preparación</div>
+                  <div style="font-size:13px; color:var(--text-secondary);">Verificar foto, medida y cantidad antes de arrancar</div>
+                </div>
+                <span style="font-family:var(--font-mono); font-size:20px; font-weight:700; color:#34d399;">1 min</span>
+              </div>
+            </div>
+            <div class="bezel-shell-sm">
+              <div class="bezel-core-sm" style="display:flex; align-items:center; justify-content:space-between;">
+                <div>
+                  <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:#fca5a5; font-weight:700;">Corregirlo en medio de un evento</div>
+                  <div style="font-size:13px; color:var(--text-secondary);">Llamadas, retrasos, flete extra y doble trabajo</div>
+                </div>
+                <span style="font-family:var(--font-mono); font-size:20px; font-weight:700; color:#f87171;">2+ hrs</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="takeaway-strip">
+        <div class="takeaway-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+        </div>
+        <div class="takeaway-text">Un sistema moderno cargado con datos mal preparados no arregla el desorden: solo lo hace más rápido.</div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ESCENA 8 · DOS HISTORIAS REALES (MCDONALD'S 1948 Y PANASONIC)
+         ==================================================================== -->
+    <section class="slide" data-slide="7" data-title="Dos Historias Reales · McDonald's y Panasonic" data-min="2.5 min">
+      <div class="slide-header-row">
+        <div>
+          <div class="slide-eyebrow"><span class="dot"></span>Escena 08 · Casos reales de negocio</div>
+          <h2 class="slide-title">Por qué los grandes <span class="accent-cyan">preparan antes de correr</span></h2>
+          <p class="slide-subtitle">Dos empresas gigantes que eligieron invertir tiempo en diseñar la base antes de expandirse.</p>
+        </div>
+        <div class="segmented-control">
+          <button type="button" class="seg-btn is-active-ok" id="btn-story-mcd">1. McDonald's (1948)</button>
+          <button type="button" class="seg-btn" id="btn-story-pana">2. Panasonic (Matsushita)</button>
+        </div>
+      </div>
+
+      <div class="split-50-50">
+        <!-- Escena ilustrada animada de la historia activa -->
+        <div class="bezel-shell">
+          <div class="bezel-core" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div class="stage-svg-box" id="stage-story-svg"></div>
+            <div id="story-metric-strip" style="display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-radius:14px; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); margin-top:12px;">
+              <div>
+                <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.1em; color:#6ee7b7; font-weight:700;" id="story-metric-label">RESULTADO DEL SISTEMA "SPEEDEE"</div>
+                <div style="font-size:12.5px; color:var(--text-secondary);" id="story-metric-sub">Tiempo de entrega tras rediseñar con tiza en una cancha</div>
+              </div>
+              <div class="stopwatch-display accent-ok" id="story-stopwatch">00:30 seg</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Narrativa ultracorta y limpia -->
+        <div class="bezel-shell">
+          <div class="bezel-core" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="font-size:11.5px; font-family:var(--font-mono); color:var(--brand-cyan); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:8px;" id="story-kicker">SISTEMA "SPEEDEE" · 1948</div>
+              <h3 style="margin:0 0 12px 0; font-family:var(--font-display); font-size:24px; line-height:1.18;" id="story-heading">Los hermanos McDonald y la cancha de tenis</h3>
+              <p style="font-size:15px; color:var(--text-secondary); line-height:1.6; margin:0 0 16px 0;" id="story-body">
+                Antes de crecer, cerraron su restaurante durante meses para rediseñar todo desde cero. Dibujaron con tiza el plano de la cocina en una cancha de tenis y ensayaron cada movimiento, borrando y corrigiendo hasta eliminar cualquier paso innecesario.
+              </p>
+              <div style="padding:14px 16px; border-radius:16px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
+                <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); font-weight:700; margin-bottom:4px;">LECCIÓN PARA ZÚÑIGA DECO</div>
+                <div style="font-size:14px; font-weight:600; color:var(--text-primary); line-height:1.45;" id="story-lesson">
+                  Diseñar, medir y corregir en limpio antes de correr convierte una operación lenta en un estándar imparable.
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top:16px;">
+              <button type="button" class="cta-pill cta-ghost" id="btn-story-replay">
+                <span>Repetir animación</span>
+                <span class="cta-orb">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="takeaway-strip ok">
+        <div class="takeaway-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <div class="takeaway-text">Hoy en Zúñiga estamos dibujando nuestra cancha de tenis y afinando el prototipo antes de correr a toda velocidad.</div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ESCENA 9 · EL TRIÁNGULO DEL CONTROL + PERÍODO DE ADAPTACIÓN DEL EQUIPO
+         ==================================================================== -->
+    <section class="slide" data-slide="8" data-title="Solo Puedes Elegir 2 · Y la Adaptación del Equipo" data-min="2 min">
+      <div>
+        <div class="slide-eyebrow"><span class="dot"></span>Escena 09 · Por qué hacerlo bien y con calma</div>
+        <h2 class="slide-title">El triángulo de la realidad: <span class="accent-cyan">solo puedes elegir 2</span></h2>
+        <p class="slide-subtitle">Prueba encender las 3 opciones al mismo tiempo. En cualquier empresa real, intentar correr sin calma siempre sacrifica algo vital.</p>
+      </div>
+
+      <div class="split-50-50">
+        <!-- Izquierda: Juego interactivo de los 3 switches (solo caben 2) -->
+        <div class="bezel-shell">
+          <div class="bezel-core" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="font-size:11.5px; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); font-weight:700; margin-bottom:10px;">
+                Haz clic en los interruptores (máximo 2 activos)
+              </div>
+              <div class="tri-switch-list">
+                <div class="tri-switch-row" id="tri-opt-rapido" data-tri="rapido" role="switch" aria-checked="false" tabindex="0">
+                  <div>
+                    <div style="font-family:var(--font-display); font-size:17px; font-weight:700; color:var(--text-primary);">Rápido</div>
+                    <div style="font-size:12.5px; color:var(--text-secondary);">Arrancar ya mismo, sin tiempo de preparación ni práctica.</div>
+                  </div>
+                  <div class="toggle-pill"></div>
+                </div>
+
+                <div class="tri-switch-row is-on-ok" id="tri-opt-certero" data-tri="certero" role="switch" aria-checked="true" tabindex="0">
+                  <div>
+                    <div style="font-family:var(--font-display); font-size:17px; font-weight:700; color:var(--text-primary);">Certero</div>
+                    <div style="font-size:12.5px; color:var(--text-secondary);">Datos exactos: conteo real, medidas, fotos y stock sin errores.</div>
+                  </div>
+                  <div class="toggle-pill"></div>
+                </div>
+
+                <div class="tri-switch-row is-on-ok" id="tri-opt-organizado" data-tri="organizado" role="switch" aria-checked="true" tabindex="0">
+                  <div>
+                    <div style="font-family:var(--font-display); font-size:17px; font-weight:700; color:var(--text-primary);">Organizado</div>
+                    <div style="font-size:12.5px; color:var(--text-secondary);">Proceso claro que el equipo domina y sostiene todos los días.</div>
+                  </div>
+                  <div class="toggle-pill"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="tri-result-card is-best" id="tri-result-card">
+              <div style="font-size:11px; font-family:var(--font-mono); font-weight:700; letter-spacing:0.08em; color:#6ee7b7; margin-bottom:4px;" id="tri-result-tag">
+                ELECCIÓN INTELIGENTE · CERTERO + ORGANIZADO
+              </div>
+              <div style="font-size:13.5px; color:var(--text-primary); line-height:1.45; font-weight:500;" id="tri-result-text">
+                Toma tiempo de preparación y calma al inicio, pero cuando arranca funciona solo, con datos confiables todos los días.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Derecha: Capacitación y período de adaptación del personal -->
+        <div class="bezel-shell">
+          <div class="bezel-core" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="font-size:11.5px; text-transform:uppercase; letter-spacing:0.1em; color:var(--brand-cyan); font-weight:700; margin-bottom:8px;">
+                EL FACTOR HUMANO · CAPACITACIÓN Y ADAPTACIÓN
+              </div>
+              <h3 style="margin:0 0 10px 0; font-family:var(--font-display); font-size:21px; line-height:1.2;">
+                El proceso debe vivir en el equipo, no en una sola persona
+              </h3>
+
+              <div class="stage-svg-box" id="stage-adaptation-svg" style="margin:10px 0 12px 0;"></div>
+
+              <div style="display:flex; flex-direction:column; gap:8px;">
+                <div class="flow-step-item" style="padding:10px 13px;">
+                  <div class="flow-step-idx" style="color:#38bdf8; background:rgba(0,169,224,0.16);">1</div>
+                  <div style="font-size:13px; color:var(--text-primary); line-height:1.4;">
+                    Yo puedo saberme el proceso perfecto, pero <strong>no soy quien opera todas las bodegas día a día</strong> ni puedo estar en todas partes.
+                  </div>
+                </div>
+                <div class="flow-step-item" style="padding:10px 13px;">
+                  <div class="flow-step-idx" style="color:#34d399; background:rgba(16,185,129,0.16);">2</div>
+                  <div style="font-size:13px; color:var(--text-primary); line-height:1.4;">
+                    Educar al personal y respetar su <strong>período de adaptación</strong> garantiza que ellos mismos lo continúen bien a largo plazo.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="takeaway-strip ok">
+        <div class="takeaway-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div class="takeaway-text">Hacerlo certero, organizado y darle tiempo de adaptación al equipo asegura que el control funcione siempre, esté quien esté.</div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ESCENA 10 · LOS 4 PILARES + CIERRE ZÚÑIGA DECO CON EQUIPO EN VICTORIA
+         ==================================================================== -->
+    <section class="slide" data-slide="9" data-title="Los 4 Pilares + Cierre Zúñiga Deco" data-min="1 min">
+      <div class="slide-header-row">
+        <div>
+          <div class="slide-eyebrow"><span class="dot"></span>Escena 10 · Resumen Ejecutivo</div>
+          <h2 class="slide-title">Los <span class="accent-cyan">4 Pilares</span> de una operación ordenada</h2>
+          <p class="slide-subtitle">Haz clic en cada pilar (o en el botón) para encender la fórmula completa.</p>
+        </div>
+        <button type="button" class="cta-pill" id="btn-light-pillars">
+          <span>Encender siguiente pilar</span>
+          <span class="cta-orb">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </span>
+        </button>
+      </div>
+
+      <div class="pillars-grid" id="pillars-grid" style="margin-top:14px;">
+        <div class="pillar-card" data-pillar="0">
+          <div class="bezel-shell-sm"><div class="bezel-core-sm" style="min-height:178px;">
+            <div class="pillar-num">PILAR 01</div>
+            <div class="pillar-icon-box" style="margin:8px 0;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+            </div>
+            <div style="font-family:var(--font-display); font-size:17px; font-weight:700; margin-bottom:5px;">Identificar</div>
+            <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.4;">Catálogo verificado físicamente con código único, medidas y foto real.</div>
+          </div></div>
+        </div>
+
+        <div class="pillar-card" data-pillar="1">
+          <div class="bezel-shell-sm"><div class="bezel-core-sm" style="min-height:178px;">
+            <div class="pillar-num">PILAR 02</div>
+            <div class="pillar-icon-box" style="margin:8px 0;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v7M14 20h6"/></svg>
+            </div>
+            <div style="font-family:var(--font-display); font-size:17px; font-weight:700; margin-bottom:5px;">Etiquetar (QR)</div>
+            <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.4;">Etiqueta térmica con QR directo a la ficha y ubicación en mapa de bodega.</div>
+          </div></div>
+        </div>
+
+        <div class="pillar-card" data-pillar="2">
+          <div class="bezel-shell-sm"><div class="bezel-core-sm" style="min-height:178px;">
+            <div class="pillar-num">PILAR 03</div>
+            <div class="pillar-icon-box" style="margin:8px 0;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+            </div>
+            <div style="font-family:var(--font-display); font-size:17px; font-weight:700; margin-bottom:5px;">Registrar Movimientos</div>
+            <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.4;">Toda entrada, salida, traslado y regreso deja huella con responsable.</div>
+          </div></div>
+        </div>
+
+        <div class="pillar-card" data-pillar="3">
+          <div class="bezel-shell-sm"><div class="bezel-core-sm" style="min-height:178px;">
+            <div class="pillar-num">PILAR 04</div>
+            <div class="pillar-icon-box" style="margin:8px 0;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <div style="font-family:var(--font-display); font-size:17px; font-weight:700; margin-bottom:5px;">Auditar (Kardex Vivo)</div>
+            <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.4;">Altas, bajas, daños y faltantes con foto y dictamen. Cero pérdidas silenciosas.</div>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="closing-banner" id="closing-victory-banner" style="margin-top:16px; padding:14px 22px;">
+        <div style="display:flex; align-items:center; gap:16px; flex:1; min-width:0;">
+          <div class="hero-logo-circle" style="width:52px; height:52px; flex-shrink:0;">
+            <img
+              src="https://drive.google.com/thumbnail?id=1eFvxd-Z325JIwTU1VNFm-8fgX_twcIO0&sz=w200"
+              referrerpolicy="no-referrer"
+              alt="Zúñiga Deco"
+              onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+            />
+            <span style="display:none; font-family:var(--font-display); font-weight:800; font-size:20px; color:#060911;">Z</span>
+          </div>
+          <div>
+            <div style="font-family:var(--font-display); font-size:clamp(15px, 1.38vw, 19.5px); font-weight:700; color:var(--text-primary); line-height:1.28;">
+              Siguiendo estos 4 pilares en equipo, <span class="accent-ok">Zúñiga gana orden, rentabilidad y tranquilidad todos los días.</span>
+            </div>
+            <div style="font-size:12.5px; color:var(--text-secondary); margin-top:4px;">
+              Zúñiga Deco Cancún · Gracias por su atención
+            </div>
+          </div>
+        </div>
+
+        <!-- Animación de equipo celebrando en victoria -->
+        <div id="stage-victory-svg" style="width:230px; flex-shrink:0;"></div>
+
+        <button type="button" class="cta-pill cta-ghost" id="btn-restart-deck" style="flex-shrink:0;">
+          <span>Volver al inicio</span>
+          <span class="cta-orb">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- DOCK INFERIOR DE NAVEGACIÓN -->
+  <footer class="bottom-dock">
+    <div class="progress-dots-island" id="progress-dots" role="navigation" aria-label="Progreso de diapositivas"></div>
+
+    <div class="hint-kbd">Flechas ← → · Tecla F Pantalla · Tecla G Índice</div>
+
+    <div class="nav-arrows-island">
+      <button type="button" class="dock-arrow-btn" id="btn-prev" disabled>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+        <span>Anterior</span>
+      </button>
+      <button type="button" class="dock-arrow-btn primary" id="btn-next">
+        <span>Siguiente</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+      </button>
+    </div>
+  </footer>
+
+  <!-- OVERLAY DE ÍNDICE RÁPIDO (TECLA G) -->
+  <div class="overview-backdrop" id="overview-backdrop" aria-hidden="true">
+    <div class="overview-panel bezel-shell">
+      <div class="bezel-core">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <div>
+            <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.14em; color:var(--brand-cyan); font-weight:700;">Mapa de Presentación</div>
+            <h3 style="margin:4px 0 0 0; font-family:var(--font-display); font-size:22px;">Saltar a cualquier escena</h3>
+          </div>
+          <button type="button" class="icon-pill-btn" id="btn-close-overview">Cerrar (Esc)</button>
+        </div>
+        <div class="overview-grid" id="overview-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="illustrations.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
